@@ -2,14 +2,15 @@
 <html lang="fr"><head><meta charset="utf-8">
 <title>Tournée d'affichage 91-03</title>
 <meta name="robots" content="noindex,nofollow">
-<meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; connect-src https://rfajeswrceyvcwgwyegd.supabase.co; img-src data:; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; connect-src https://rfajeswrceyvcwgwyegd.supabase.co https://data.geopf.fr; img-src 'self' data: https://tile.openstreetmap.org https://data.geopf.fr; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230b5d63'/%3E%3Crect x='9' y='6' width='14' height='20' fill='%23fff'/%3E%3C/svg%3E">
 <meta name="apple-mobile-web-app-title" content="Affichage">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="leaflet/leaflet.css">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..100,400..800&display=swap">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#fff,#0f1716);--ink:light-dark(#14201f,#e9f1f0);--soft:light-dark(#52625f,#a5b5b2);--line:light-dark(#d5dddb,#2b3a38);--field:light-dark(#0b5d63,#0a4347);--act:light-dark(#0b5d63,#7fd0d3);--onact:light-dark(#fff,#08282a);--hot:light-dark(#b83a14,#ff9470);--panel:light-dark(#eef4f3,#182422)}
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0f1716);--ink:light-dark(#14201f,#e9f1f0);--soft:light-dark(#52625f,#a5b5b2);--line:light-dark(#d5dddb,#2b3a38);--field:light-dark(#0b5d63,#0a4347);--act:light-dark(#0b5d63,#7fd0d3);--onact:light-dark(#fff,#08282a);--hot:light-dark(#b83a14,#ff9470);--panel:light-dark(#eef4f3,#182422);--ok:#0b8f6a;--old:#e4572e;--never:#14201f}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,system-ui,sans-serif;overflow-x:clip}
@@ -23,26 +24,23 @@ a{color:var(--act)}[hidden]{display:none!important}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style></head><body>
 <style>
-header{background:var(--field);color:#fff;padding:24px 0 20px}
-h1{font-size:clamp(32px,7vw,50px);font-weight:800}
-header p{margin:6px 0 16px}
-#wall{display:flex;flex-wrap:wrap;gap:4px;min-height:34px}
-#wall i{width:24px;height:34px;border:2px solid #ffffff80;border-radius:2px}
-#wall i.ok{background:#fff;border-color:#fff}#wall i.old{background:#ff9470;border-color:#ff9470}
-#nums{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:16px}
-#nums b{display:block;font-size:34px;line-height:1;font-stretch:80%}
-#nums span{font-size:14px}
+header{background:var(--field);color:#fff;padding:18px 0 16px}
+h1{font-size:clamp(30px,7vw,44px);font-weight:800}
+header p{margin:4px 0 12px}
+#nums{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+#nums b{display:block;font-size:30px;line-height:1.1;font-stretch:80%}
+#nums span{font-size:14px;display:flex;align-items:center;gap:6px}
+#nums i{flex:none;width:14px;height:14px;border-radius:50%;border:2px solid #fff}
 </style>
 <header><div class="w">
 <h1>Tournée d'affichage</h1>
 <p>3e circonscription de l'Essonne, 47 communes</p>
-<div id="wall" aria-hidden="true"></div>
 <div id="nums"></div>
 </div></header>
 <style>
 .bar{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding-block:16px}
 .tabs{display:flex;gap:8px;flex-wrap:wrap;padding-top:16px}
-.tabs button{flex:1 1 auto}.tabs [aria-pressed=true]{background:var(--act);color:var(--onact);border-color:var(--act)}
+.tabs button{flex:1 1 auto;padding-inline:10px}.tabs [aria-pressed=true]{background:var(--act);color:var(--onact);border-color:var(--act)}
 @media(min-width:800px){.bar{grid-template-columns:2fr 1.4fr 1.4fr 1.4fr}}
 #msg{background:var(--panel);padding:12px 14px;border-radius:6px;margin:0 0 12px}
 </style>
@@ -54,20 +52,41 @@ header p{margin:6px 0 16px}
 <select id="st" aria-label="État"><option value="">Tous les états</option><option value="todo">À coller ou recoller</option><option value="never">Jamais collé</option><option value="ok">À jour</option><option value="x">Masqués</option></select>
 <select id="days" aria-label="Délai avant recollage"><option value="7">Recoller après 7 j</option><option value="14">Recoller après 14 j</option><option value="21">Recoller après 21 j</option><option value="30">Recoller après 30 j</option></select>
 </div>
-<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px"><button id="copy">Copier cette liste</button><button id="new">Ajouter un panneau</button></div>
 <style>
 section h2{font-size:24px;font-weight:700;padding:22px 0 8px;border-bottom:2px solid var(--ink)}
 .r{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}
 .r strong{font-weight:600}.r small{display:block;font-size:14px;color:var(--soft)}
 .r .old{color:var(--hot);font-weight:600}
 </style>
+<style>
+#mapbox{position:relative;isolation:isolate;margin-top:4px}
+#map{height:min(66dvh,640px);min-height:380px;border-radius:8px;border:1px solid var(--line);background:#e8eceb;font:inherit}
+#map .pin{background:none;border:0}#map .pin svg{display:block;filter:drop-shadow(0 1px 2px #0006)}
+.leaflet-popup-content-wrapper,.leaflet-popup-tip{background:var(--bg);color:var(--ink)}
+.leaflet-popup-content{margin:14px 16px;font-size:15px;line-height:1.4}.leaflet-popup-content strong{font-size:17px;display:block;padding-right:16px}
+.leaflet-popup-content small{display:block;font-size:14px;color:var(--soft)}
+.pa{display:flex;gap:8px;margin-top:12px}.pa button,.pa a{flex:1;min-height:44px;display:grid;place-items:center;text-align:center;border-radius:6px;padding:6px 12px;font-size:15px;font-weight:600;text-decoration:none;border:1px solid var(--line);color:var(--ink)!important}
+.pa button{background:#0b5d63;border-color:#0b5d63;color:#fff!important}
+.leaflet-container .leaflet-control-layers{color:#14201f;padding:6px 12px}.leaflet-control-layers input{width:18px!important;height:18px;min-height:0;padding:0;margin:0 6px 0 0!important;vertical-align:middle}.leaflet-control-layers label{font-size:15px;line-height:2}
+#near{position:absolute;z-index:1000;left:10px;bottom:26px;background:#fff;color:#14201f;border-color:#0003;box-shadow:0 1px 4px #0004}
+#cross{position:absolute;z-index:1001;left:50%;top:50%;translate:-50% -100%;pointer-events:none}
+#place{position:absolute;z-index:1002;inset:10px 10px auto;background:#14201f;color:#fff;border-radius:8px;padding:12px 14px}
+#place div{display:flex;gap:8px;margin-top:8px}#place button{color:#14201f;background:#fff;flex:1}
+#nopos button{min-height:44px;margin:4px 6px 0 0}
+</style>
+<div id="mapbox"><div id="map" aria-label="Carte des panneaux"></div><button id="near">Me localiser</button>
+<div id="cross" hidden><svg width="36" height="46" viewBox="0 0 30 38"><path d="M15 37C15 37 28 23 28 14A13 13 0 0 0 2 14C2 23 15 37 15 37Z" fill="#7a2be2" stroke="#fff" stroke-width="2"/><circle cx="15" cy="14" r="5" fill="#fff"/></svg></div>
+<div id="place" hidden><span id="plt"></span><div><button id="plok">Valider ici</button><button id="plno">Annuler</button></div></div></div>
+<div id="nopos"></div>
+<p id="leg" style="font-size:14px;color:var(--soft);margin:8px 0 0">« ? » : adresse non officielle ou position approximative. Pour corriger un point, touchez-le, puis Coller, puis Placer sur la carte.</p>
+<div style="display:flex;gap:8px;flex-wrap:wrap;margin:12px 0 8px"><button id="copy">Copier cette liste</button><button id="new">Ajouter un panneau</button></div>
 <div id="list"></div></div>
 <style>
 .mb{display:grid;gap:6px}.mb button{font-size:14px;padding:6px 10px}.mail{overflow-wrap:anywhere;user-select:all}
 .r .sent{color:var(--hot);font-weight:600}.r .done{color:var(--act);font-weight:600}
 #mt{background:var(--panel);padding:16px;border-radius:6px;margin:16px 0;max-width:70ch}#mt pre{white-space:pre-wrap;font:inherit;margin:10px 0}
 </style>
-<div id="mpane" hidden><p style="max-width:70ch">45 communes sur 47 n'ont pas de liste officielle trouvée en ligne. Envoyez ce message, puis ajoutez les adresses reçues dans l'onglet Panneaux.</p>
+<div id="mpane" hidden><p style="max-width:70ch">45 communes sur 47 n'ont pas de liste officielle trouvée en ligne. Envoyez ce message, puis ajoutez les adresses reçues avec « Ajouter un panneau ».</p>
 <div id="mt"><label for="sg"><b>Votre nom, pour la signature</b></label><input id="sg" maxlength="80" autocomplete="name"><p style="margin:12px 0 0"><b>Objet :</b> <span id="mo"></span></p><pre id="mx"></pre><button class="go" id="mc">Copier le message</button></div>
 <div id="ml"></div></div>
 <style>
@@ -85,6 +104,7 @@ section h2{font-size:24px;font-weight:700;padding:22px 0 8px;border-bottom:2px s
 <li><b>Source mairie</b> : 9 panneaux publiés par la <a href="https://www.ville-lardy.fr/culture-sports-et-loisirs/vie-associative/affichage-libre/">ville de Lardy</a> et 5 par la <a href="https://www.ville-breuillet.fr/RLP-(R%C3%A8glement-Local-de-Publicit%C3%A9)-/248/">ville de Breuillet</a>.</li>
 <li><b>Source non officielle</b> : 9 panneaux recensés par <a href="https://www.absurdediffusion.eu/annuaire?dept=91">Absurde Diffusion</a> à Brétigny, Égly et Saint-Germain-lès-Arpajon. À confirmer sur place ou auprès de la mairie.</li>
 <li><b>Adresses des mairies</b> : <a href="https://ume.asso.fr/IMG/pdf/liste-maires-site-2026-2032.pdf">Union des maires de l'Essonne</a>, liste du 17 décembre 2026. Pour Arpajon : <a href="https://www.banatic.interieur.gouv.fr/commune/91021-Arpajon">ministère de l'Intérieur</a>.</li>
+<li><b>Positions sur la carte</b> : Base adresse nationale et <a href="https://geoservices.ign.fr/">IGN</a>, complétées avec OpenStreetMap.</li>
 </ul>
 <p>Depuis le 1er octobre 2026 et jusqu'à la fin de la présidentielle, toute affiche liée à l'élection est interdite hors des panneaux d'expression libre et des emplacements officiels (article L. 51 du code électoral).</p></div></div>
 <style>
@@ -95,7 +115,7 @@ dialog label{display:block;margin-top:12px;font-weight:600}dialog label :is(inpu
 .ck{display:flex!important;gap:10px;align-items:center}.ck input{width:24px;min-height:24px;margin:0!important}
 .act{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
 #toast{position:fixed;inset:auto 12px 16px;margin:auto;max-width:480px;background:var(--ink);color:var(--bg);padding:8px 8px 8px 16px;border-radius:8px;display:flex;justify-content:space-between;align-items:center;gap:12px}
-#toast button{background:none;color:inherit;border-color:currentColor}
+#toast button{flex:none;background:none;color:inherit;border-color:currentColor}
 </style>
 <dialog id="dlg" aria-labelledby="dt"><form id="df">
 <h2 id="dt"></h2><p id="dp" style="margin:0"></p><a id="dm">Ouvrir dans Google Maps</a>
@@ -108,9 +128,11 @@ dialog label{display:block;margin-top:12px;font-weight:600}dialog label :is(inpu
 <label>Fiabilité de l'adresse<select id="fk"><option value="m">Source mairie</option><option value="v">Vérifié sur place</option><option value="s">Source non officielle, à confirmer</option><option value="x">N'existe pas : masquer</option></select></label>
 <label>Note<textarea id="fo" rows="2" maxlength="400"></textarea></label>
 <div id="hi"></div>
-<div class="act"><button id="sv">Enregistrer les infos</button><button type="button" id="un">Effacer le dernier collage</button><button type="button" id="cl">Fermer</button></div>
+<div class="act"><button type="button" id="pl2">Placer sur la carte</button></div>
+<div class="act" style="margin-top:8px"><button id="sv">Enregistrer les infos</button><button type="button" id="un">Effacer le dernier collage</button><button type="button" id="cl">Fermer</button></div>
 </form></dialog>
 <div id="toast" role="status" hidden><span id="tt"></span><button id="tu">Annuler</button></div>
+<script src="leaflet/leaflet.js"></script>
 <script>
 {
 const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
@@ -169,38 +191,77 @@ Villeneuve-sur-Auvers|mairie-villeneuve-sur-auvers@wanadoo.fr|01 60 80 42 25`.sp
 const slug=s=>s.normalize('NFD').replace(/[^a-zA-Z]+/g,'').toLowerCase();
 const BASE=[];
 for(const k in FREE)for(const l of FREE[k].split('\n')){const[c,...a]=l.split('|');a.forEach((p,i)=>BASE.push({id:k+'-'+slug(c)+'-'+(i+1),c,p,k}))}
+const POS={'s-bretignysurorge-1':[48.622537,2.313917],'s-bretignysurorge-2':[48.609318,2.281319],'s-bretignysurorge-3':[48.602297,2.305764],'s-bretignysurorge-4':[48.607604,2.305962],'s-bretignysurorge-5':[48.611587,2.305127],'s-bretignysurorge-6':[48.611587,2.305377,1],
+'s-egly-1':[48.580749,2.23114],'s-saintgermainlesarpajon-1':[48.606003,2.255496],'s-saintgermainlesarpajon-2':[48.597867,2.275127],
+'m-breuillet-1':[48.574537,2.194788],'m-breuillet-2':[48.569684,2.171942],'m-breuillet-3':[48.573866,2.179283],'m-breuillet-4':[48.564941,2.171712],'m-breuillet-5':[48.569395,2.17952],
+'m-lardy-1':[48.532239,2.294152],'m-lardy-2':[48.523569,2.293064],'m-lardy-3':[48.52237,2.28825,1],'m-lardy-4':[48.533205,2.290633],'m-lardy-5':[48.530395,2.288424],'m-lardy-6':[48.5272,2.2887,1],'m-lardy-7':[48.520632,2.265138],'m-lardy-8':[48.520681,2.255786],'m-lardy-9':[48.51706,2.25282]};
 const COM=MA.map(m=>m.c).sort((a,b)=>a.localeCompare(b,'fr'));
 const K={m:'Source mairie',v:'Vérifié sur place',s:'Source non officielle, à confirmer',x:'Masqué'};
-const TAB=[['f','Panneaux'],['m','Mairies à contacter']];
+const TAB=[['c','Carte'],['f','Liste'],['m','Mairies']];
 const OFF={Lardy:1,Breuillet:1};
 let ls={};try{ls=JSON.parse(localStorage.getItem('aff')||'{}')}catch{}
-let tab=ls.tab=='m'?'m':'f',db=null,ready=false,docs={},posters={},mair={},cur=null,undo=null,tm;
+let tab=ls.vue||'c',db=null,ready=false,docs={},posters={},mair={},cur=null,undo=null,tm;
 $('days').value=ls.days||'14';
 // Le code d'accès arrive dans le lien (#acces=...), qui n'est jamais envoyé au serveur web.
 {const m=location.hash.match(/^#acces=([\w-]+)$/);try{if(m)localStorage.setItem('affcode',m[1]);db=m?m[1]:localStorage.getItem('affcode')}catch{db=m?m[1]:null}}
-const keep=()=>{try{localStorage.setItem('aff',JSON.stringify({tab,days:$('days').value}))}catch{}};
+const keep=()=>{try{localStorage.setItem('aff',JSON.stringify({vue:tab,days:$('days').value}))}catch{}};
 $('com').innerHTML='<option value="">Toutes les communes</option>'+COM.map(c=>`<option>${esc(c)}</option>`).join('');
 $('nc').innerHTML=COM.map(c=>`<option>${esc(c)}</option>`).join('');
-const all=()=>[...BASE,...Object.entries(docs).filter(([,d])=>d.c&&d.p).map(([id,d])=>({id,c:String(d.c),p:String(d.p),k:'m'}))].map(b=>{const d=docs[b.id]||{},h=Array.isArray(d.h)?d.h:[];return{...b,k:K[d.k]?d.k:b.k,h,gone:!!d.gone,note:d.note||''}});
+const all=()=>[...BASE,...Object.entries(docs).filter(([,d])=>d.c&&d.p).map(([id,d])=>({id,c:String(d.c),p:String(d.p),k:'m'}))].map(b=>{const d=docs[b.id]||{},h=Array.isArray(d.h)?d.h:[];const q=Number.isFinite(d.la)&&Number.isFinite(d.lo)?[d.la,d.lo,d.ap?1:0]:POS[b.id];return{...b,k:K[d.k]?d.k:b.k,h,gone:!!d.gone,note:d.note||'',pos:q}});
 const state=x=>!x.h.length?'never':x.gone||Date.now()-x.h[0].at>$('days').value*864e5?'old':'ok';
 const when=t=>new Date(t).toLocaleString('fr-FR',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
 const ago=t=>{const m=Math.floor((Date.now()-t)/6e4);return m<1?"à l'instant":m<60?`il y a ${m} min`:m<1440?`il y a ${Math.floor(m/60)} h`:`il y a ${Math.floor(m/1440)} j`};
-const maps=x=>'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(x.p+', '+x.c+', Essonne');
+const maps=x=>'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(x.pos&&!x.pos[2]?x.pos[0]+','+x.pos[1]:x.p+', '+x.c+', Essonne');
+const route=x=>'https://www.google.com/maps/dir/?api=1&destination='+encodeURIComponent(x.pos&&!x.pos[2]?x.pos[0]+','+x.pos[1]:x.p+', '+x.c+', Essonne');
 const scope=()=>all().filter(x=>x.k!='x'||$('st').value=='x');
 const norm=s=>String(s).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
 const mst=m=>mair[slug(m.c)]?.s||(OFF[m.c]?'done':'');
-const view=()=>{const q=norm($('q').value.trim()),s=$('st').value,c=$('com').value;
+const view=()=>{const q=tab=='c'?'':norm($('q').value.trim()),s=$('st').value,c=$('com').value;
 return scope().filter(x=>(!c||x.c==c)&&(!s||(s=='x'?x.k=='x':s=='todo'?state(x)!='ok':state(x)==s))&&(!q||norm([x.c,x.p,x.h[0]?.p||'',x.note].join(' ')).includes(q)))};
+const COL={ok:'#0b8f6a',old:'#e4572e',never:'#14201f'};
+let map=null,mk={},fit=null,placing=null,me=null;
+const pop=id=>{const x=all().find(a=>a.id==id);if(!x)return'';const l=x.h[0],s=state(x);
+ return`<strong>${esc(x.p)}</strong><small>${esc(x.c)}</small><div style="margin-top:8px">${l?`${esc(l.p)}<small>${esc(when(l.at))}, ${ago(l.at)}${x.gone?', recouverte ou arrachée':s=='old'?', à recoller':''}</small>`:'Jamais collé'}</div>${x.k=='s'?'<small>Source non officielle, à confirmer</small>':''}${x.pos?.[2]?'<small>Position approximative</small>':''}${x.note?`<small>${esc(x.note)}</small>`:''}<div class="pa"><button data-id="${esc(x.id)}">Coller</button><a href="${esc(route(x))}" target="_blank" rel="noopener">Y aller</a></div>`};
+function pins(){
+ if(tab!='c'||!window.L)return;
+ if(!map){
+  map=L.map('map',{zoomControl:false,center:[48.56,2.22],zoom:11});L.control.zoom({position:'topleft',zoomInTitle:'Zoomer',zoomOutTitle:'Dézoomer'}).addTo(map);
+  const plan=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'}).addTo(map);
+  const sat=L.tileLayer('https://data.geopf.fr/wmts?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER=ORTHOIMAGERY.ORTHOPHOTOS&STYLE=normal&FORMAT=image/jpeg&TILEMATRIXSET=PM&TILEMATRIX={z}&TILEROW={y}&TILECOL={x}',{maxZoom:19,attribution:'© <a href="https://geoservices.ign.fr/">IGN</a>'});
+  L.control.layers({Plan:plan,Satellite:sat},null,{collapsed:false}).addTo(map);
+  map.attributionControl.setPrefix(false)}
+ map.invalidateSize();
+ const V=view(),on={};
+ for(const x of V){if(!x.pos)continue;on[x.id]=1;const s=state(x),q=x.k=='s'||x.pos[2],sig=s+q+x.pos;
+  if(mk[x.id]&&mk[x.id].sig!=sig&&!mk[x.id].isPopupOpen()){mk[x.id].remove();delete mk[x.id]}
+  if(!mk[x.id]){const ic=L.divIcon({className:'pin',iconSize:[34,43],iconAnchor:[17,42],popupAnchor:[0,-38],html:`<svg width="34" height="43" viewBox="0 0 30 38"><path d="M15 37C15 37 28 23 28 14A13 13 0 0 0 2 14C2 23 15 37 15 37Z" fill="${COL[s]}" stroke="#fff" stroke-width="2"/>${q?'<text x="15" y="20" text-anchor="middle" font-size="17" font-weight="800" fill="#fff" font-family="Archivo,sans-serif">?</text>':'<circle cx="15" cy="14" r="5" fill="#fff"/>'}</svg>`});
+   mk[x.id]=L.marker([x.pos[0],x.pos[1]],{icon:ic,title:x.p+', '+x.c,alt:x.p+', '+x.c,riseOnHover:true}).bindPopup(()=>pop(x.id),{maxWidth:270,minWidth:220}).addTo(map);mk[x.id].sig=sig}}
+ for(const i in mk)if(!on[i]){mk[i].remove();delete mk[i]}
+ const key=$('com').value+'|'+$('st').value,P=V.filter(x=>x.pos).map(x=>[x.pos[0],x.pos[1]]);
+ if(fit!==key&&!placing){fit=key;if(P.length)map.fitBounds(P,{padding:[36,48],maxZoom:16})}
+ const N=V.filter(x=>!x.pos);
+ $('nopos').innerHTML=N.length?`<p style="margin:10px 0 0"><b>${N.length} sans position sur la carte.</b> Touchez une adresse pour la placer.</p>`+N.map(x=>`<button data-pl="${esc(x.id)}">${esc(x.c)}, ${esc(x.p)}</button>`).join(''):'';
+}
+function place(id){const x=all().find(a=>a.id==id);if(!x)return;tab='c';keep();draw();placing=id;map.closePopup();
+ if(x.pos)map.setView([x.pos[0],x.pos[1]],18);
+ else{const B=all().filter(a=>a.c==x.c&&a.pos).map(a=>[a.pos[0],a.pos[1]]);if(B.length)map.fitBounds(B,{maxZoom:15});else geo('',x.c).then(g=>g&&placing==id&&map.setView([g.la,g.lo],14))}
+ $('plt').textContent='Déplacez la carte pour mettre la pointe sur : '+x.p+', '+x.c;$('cross').hidden=$('place').hidden=false;$('near').hidden=true;$('mapbox').scrollIntoView({block:'center'})}
+const unplace=()=>{placing=null;$('cross').hidden=$('place').hidden=true;$('near').hidden=false};
+// Géocodage officiel (IGN / Base adresse nationale). N'accepte que la bonne commune.
+async function geo(p,c){try{const j=await(await fetch('https://data.geopf.fr/geocodage/search?limit=5&q='+encodeURIComponent((p+' '+c+' Essonne').trim()),{signal:AbortSignal.timeout(8000)})).json();
+ const f=j.features.find(f=>f.properties.depcode=='91'&&slug(f.properties.city||'')==slug(c)&&(!p||f.properties.score>.55&&f.properties.type!='municipality'));
+ return f?{la:f.geometry.coordinates[1],lo:f.geometry.coordinates[0],ap:f.properties.type!='housenumber'}:null}catch{return null}}
 function draw(){
  const todo=MA.filter(m=>mst(m)!='done').length,A=all().filter(x=>x.k!='x');
- $('tabs').innerHTML=TAB.map(([i,t])=>`<button data-t="${i}" aria-pressed="${i==tab}">${t} (${i=='f'?A.length:todo})</button>`).join('');
- $('pane').hidden=tab!='f';$('mpane').hidden=tab!='m';
+ $('tabs').innerHTML=TAB.map(([i,t])=>`<button data-t="${i}" aria-pressed="${i==tab}">${t}${i=='c'?'':` (${i=='f'?A.length:todo})`}</button>`).join('');
+ $('pane').hidden=tab=='m';$('list').hidden=$('q').hidden=$('days').hidden=tab!='f';$('mapbox').hidden=$('leg').hidden=$('nopos').hidden=tab!='c';$('mpane').hidden=tab!='m';
  $('ml').innerHTML=MA.map(m=>{const s=mst(m),d=mair[slug(m.c)];return`<div class="r"><div><strong>${esc(m.c)}</strong><small class="mail">${esc(m.m)}</small><small>${esc(m.t)}</small><small class="${s}">${s=='done'?(d?'Réponse reçue':'Liste déjà en ligne'):s=='sent'?'Demandé, '+esc(when(d.at)):'À contacter'}</small></div><div class="mb"><button data-cp="${esc(m.m)}">Copier l'adresse</button><button data-ms="${esc(m.c)}">${s=='done'?'Rouvrir':s=='sent'?'Réponse reçue':'Marquer envoyé'}</button></div></div>`}).join('');
  const S=A,ct={ok:0,old:0,never:0};S.forEach(x=>ct[state(x)]++);
- $('wall').innerHTML=S.map(x=>`<i class="${state(x)}"></i>`).join('');
- $('nums').innerHTML=[['ok','à jour'],['old','à recoller'],['never','jamais collés']].map(([k,t])=>`<div><b>${ready?ct[k]:'–'}</b><span>${t}</span></div>`).join('');
+
+ $('nums').innerHTML=[['ok','à jour'],['old','à recoller'],['never','jamais collés']].map(([k,t])=>`<div><b>${ready?ct[k]:'–'}</b><span><i style="background:var(--${k})"></i>${t}</span></div>`).join('');
  const g={};view().forEach(x=>(g[x.c]??=[]).push(x));
  $('list').innerHTML=Object.keys(g).sort((a,b)=>a.localeCompare(b,'fr')).map(c=>`<section><h2>${esc(c)}</h2>${g[c].map(x=>{const s=state(x),l=x.h[0];return`<div class="r"><div><strong>${esc(x.p)}</strong><small>${l?`${esc(l.p)}<br><span class="${s}">${esc(when(l.at))}, ${ago(l.at)}${x.gone?', recouverte ou arrachée':s=='old'?', à recoller':''}</span>`:'Jamais collé'}</small><small>${K[x.k]}${x.note?' · '+esc(x.note):''}</small></div><button data-id="${esc(x.id)}" aria-label="Coller ou modifier : ${esc(x.p)}">Coller</button></div>`}).join('')}</section>`).join('')||'<p>Aucun panneau ne correspond à ces filtres.</p>';
+ pins();
  const P=Object.entries(posters).sort((a,b)=>String(a[1].name).localeCompare(String(b[1].name),'fr'));
  $('pl').innerHTML=P.map(([i,p])=>`<li><span>${esc(p.name)}</span><button data-dp="${esc(i)}">Retirer</button></li>`).join('')||"<li>Aucune affiche pour l'instant. Ajoutez la première ici.</li>";
 }
@@ -208,7 +269,7 @@ const names=()=>Object.values(posters).map(p=>String(p.name)).sort((a,b)=>a.loca
 function open(id,v){
  cur=id;const nw=id=='new',x=nw?{c:'',p:'',k:'m',h:[],note:''}:all().find(a=>a.id==id);if(!x)return;
  $('dt').textContent=nw?'Nouveau panneau':x.p;$('dp').textContent=x.c;$('dm').href=maps(x);
- $('dm').hidden=$('cb').hidden=nw;$('nw').hidden=!nw;$('un').hidden=!x.h.length;
+ $('dm').hidden=$('cb').hidden=$('pl2').hidden=nw;$('nw').hidden=!nw;$('un').hidden=!x.h.length;
  const l=x.h[0]?.p,N=[...new Set([...names(),...(l?[l]:[])])];
  $('fp').innerHTML=N.map(n=>`<option>${esc(n)}</option>`).join('')+'<option value="+">Nouvelle affiche…</option>';
  $('fp').value=l||(N[0]??'+');
@@ -230,10 +291,10 @@ async function put(path,data){
  try{await rpc('affichage_ecrire',{chemin:path,data:data||null});n++;return true}
  catch(e){say(e.refus?"Non enregistré : ce lien d'accès n'est plus valable.":'Non enregistré. Vérifiez la connexion et réessayez.');return false}}
 async function save(id,ch,t){const old=docs[id]?JSON.parse(JSON.stringify(docs[id])):null,d={...(old||{}),...ch};
- if(await put('panels/'+id,d)){docs[id]=d;draw();$('dlg').close();say(t,async()=>{if(await put('panels/'+id,old)){old?docs[id]=old:delete docs[id];draw();$('toast').hidden=true}})}}
+ if(await put('panels/'+id,d)){docs[id]=d;map?.closePopup();draw();$('dlg').close();say(t,async()=>{if(await put('panels/'+id,old)){old?docs[id]=old:delete docs[id];draw();$('toast').hidden=true}});return true}return false}
 const nid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 async function addP(n){n=n.trim();if(!n||names().includes(n))return true;const i=nid();if(await put('posters/'+i,{name:n})){posters[i]={name:n};draw();return true}return false}
-$('tabs').onclick=e=>{const t=e.target.dataset.t;if(t){tab=t;keep();draw()}};
+$('tabs').onclick=e=>{const t=e.target.dataset.t;if(t){if(placing)unplace();tab=t;keep();draw()}};
 $('q').oninput=$('com').onchange=$('st').onchange=draw;$('days').onchange=()=>{keep();draw()};
 $('list').onclick=e=>{const b=e.target.closest('[data-id]');if(b)open(b.dataset.id)};
 const MO="Panneaux d'affichage libre sur votre commune",body=()=>`Madame, Monsieur,
@@ -260,9 +321,16 @@ $('paste').onclick=async()=>{const id=cur,n=($('fp').value=='+'?$('fn').value:$(
  if($('fp').value=='+'&&!await addP(n))return;
  const h=[{p:n,at},...(docs[id]?.h||[])].sort((a,b)=>b.at-a.at).slice(0,30);await save(id,{h,gone:false,k,note},'Collage enregistré.')};
 $('df').onsubmit=async e=>{e.preventDefault();const k=$('fk').value,note=$('fo').value.trim();
- if(cur=='new'){const p=$('na').value.trim();if(!p){$('na').focus();return say("Indiquez l'adresse du panneau.")}await save('p-'+nid(),{c:$('nc').value,p,k,note,h:[]},'Panneau ajouté.')}
+ if(cur=='new'){const p=$('na').value.trim();if(!p){$('na').focus();return say("Indiquez l'adresse du panneau.")}const c=$('nc').value,g=await geo(p,c);if(cur!='new')return;await save('p-'+nid(),{c,p,k,note,h:[],...(g||{})},g?(g.ap?'Panneau ajouté, position approximative.':'Panneau ajouté sur la carte.'):'Panneau ajouté. Adresse introuvable : placez-le sur la carte.')}
  else await save(cur,{k,note,gone:$('fg').checked},'Fiche enregistrée.')};
 $('un').onclick=()=>save(cur,{h:(docs[cur]?.h||[]).slice(1),gone:false},'Dernier collage effacé.');
+$('map').onclick=e=>{const b=e.target.closest('[data-id]');if(b)open(b.dataset.id)};
+$('nopos').onclick=e=>{const i=e.target.dataset.pl;if(i)place(i)};
+$('pl2').onclick=()=>{const i=cur;$('dlg').close();place(i)};
+$('plno').onclick=unplace;
+$('plok').onclick=async()=>{const i=placing,c=map.getCenter();if(await save(i,{la:+c.lat.toFixed(6),lo:+c.lng.toFixed(6),ap:false},'Position enregistrée.')){unplace();draw()}};
+$('near').onclick=()=>{if(!map)return;$('near').textContent='Recherche…';const fin=t=>{$('near').textContent='Me localiser';if(t)say(t)};
+ map.off('locationfound locationerror').on('locationfound',e=>{fin();me?me.setLatLng(e.latlng):me=L.circleMarker(e.latlng,{radius:9,color:'#fff',weight:3,fillColor:'#1a73e8',fillOpacity:1}).addTo(map);map.setView(e.latlng,15)}).on('locationerror',()=>fin('Position indisponible. Autorisez la localisation pour ce site.'));map.locate({enableHighAccuracy:true,timeout:12000})};
 $('tu').onclick=()=>undo&&undo();
 $('pf').onsubmit=async e=>{e.preventDefault();if(await addP($('pn').value))$('pn').value=''};
 $('pl').onclick=async e=>{const i=e.target.dataset.dp;if(!i)return;const o=posters[i];if(await put('posters/'+i)){delete posters[i];draw();say('Affiche retirée de la liste.',async()=>{if(await put('posters/'+i,{name:o.name})){posters[i]={name:o.name};draw();$('toast').hidden=true}})}};

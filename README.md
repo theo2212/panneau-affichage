@@ -3,6 +3,7 @@
 Suivi des panneaux d'affichage libre de la 3e circonscription de l'Essonne : quelle affiche est collée où, depuis quand, et quelles mairies restent à contacter.
 
 - `public/index.html` : toute l'application (HTML, CSS et JS, sans étape de build). Render sert ce dossier.
+- `public/leaflet/` : Leaflet 1.9.4 (licence BSD), pour la carte. Fonds de carte : OpenStreetMap et IGN.
 - `supabase/schema.sql` : la base. Les données sont dans un schéma privé, accessible seulement par deux fonctions qui demandent un code d'accès.
 
 ## Accès
@@ -18,4 +19,4 @@ insert into prive.acces values (encode(sha256(convert_to('NOUVEAU_CODE', 'UTF8')
 
 ## Modifier la liste des panneaux
 
-Les panneaux de départ et les adresses des mairies sont en haut du script de `public/index.html`. Les panneaux ajoutés depuis la page vont dans la base. Chaque push sur `main` met le site à jour.
+Les panneaux de départ et les adresses des mairies sont en haut du script de `public/index.html`, avec leur position GPS (`POS`). Un panneau ajouté depuis la page est placé automatiquement grâce au géocodage de l'IGN, et sa position se corrige avec « Placer sur la carte ». Les panneaux ajoutés depuis la page vont dans la base. Chaque push sur `main` met le site à jour.
