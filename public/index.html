@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8">
+<title>Tournée d'affichage 91-03</title>
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; connect-src https://rfajeswrceyvcwgwyegd.supabase.co; img-src data:; base-uri 'none'; form-action 'none'">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230b5d63'/%3E%3Crect x='9' y='6' width='14' height='20' fill='%23fff'/%3E%3C/svg%3E">
+<meta name="apple-mobile-web-app-title" content="Affichage">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..100,400..800&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0f1716);--ink:light-dark(#14201f,#e9f1f0);--soft:light-dark(#52625f,#a5b5b2);--line:light-dark(#d5dddb,#2b3a38);--field:light-dark(#0b5d63,#0a4347);--act:light-dark(#0b5d63,#7fd0d3);--onact:light-dark(#fff,#08282a);--hot:light-dark(#b83a14,#ff9470);--panel:light-dark(#eef4f3,#182422)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,system-ui,sans-serif;overflow-x:clip}
+.w{max-width:1080px;margin:auto;padding-inline:16px}
+h1,h2{font-stretch:80%;line-height:1.05;margin:0}
+button,select,input,textarea{font:inherit;font-size:16px;color:inherit;min-height:44px;border-radius:6px;border:1px solid var(--line);background:var(--bg);padding:8px 12px;width:100%}
+button{cursor:pointer;width:auto;font-weight:600}
+.go{background:var(--act);color:var(--onact);border-color:var(--act)}
+:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+a{color:var(--act)}[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+header{background:var(--field);color:#fff;padding:24px 0 20px}
+h1{font-size:clamp(32px,7vw,50px);font-weight:800}
+header p{margin:6px 0 16px}
+#wall{display:flex;flex-wrap:wrap;gap:4px;min-height:34px}
+#wall i{width:24px;height:34px;border:2px solid #ffffff80;border-radius:2px}
+#wall i.ok{background:#fff;border-color:#fff}#wall i.old{background:#ff9470;border-color:#ff9470}
+#nums{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:16px}
+#nums b{display:block;font-size:34px;line-height:1;font-stretch:80%}
+#nums span{font-size:14px}
+</style>
+<header><div class="w">
+<h1>Tournée d'affichage</h1>
+<p>3e circonscription de l'Essonne, 47 communes</p>
+<div id="wall" aria-hidden="true"></div>
+<div id="nums"></div>
+</div></header>
+<style>
+.bar{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding-block:16px}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;padding-top:16px}
+.tabs button{flex:1 1 auto}.tabs [aria-pressed=true]{background:var(--act);color:var(--onact);border-color:var(--act)}
+@media(min-width:800px){.bar{grid-template-columns:2fr 1.4fr 1.4fr 1.4fr}}
+#msg{background:var(--panel);padding:12px 14px;border-radius:6px;margin:0 0 12px}
+</style>
+<main class="w">
+<div class="tabs" id="tabs"></div><p id="msg" role="status" style="margin-top:12px">Chargement des collages…</p>
+<div id="pane"><div class="bar">
+<input id="q" type="search" placeholder="Rue, commune, affiche" aria-label="Rechercher">
+<select id="com" aria-label="Commune"></select>
+<select id="st" aria-label="État"><option value="">Tous les états</option><option value="todo">À coller ou recoller</option><option value="never">Jamais collé</option><option value="ok">À jour</option><option value="x">Masqués</option></select>
+<select id="days" aria-label="Délai avant recollage"><option value="7">Recoller après 7 j</option><option value="14">Recoller après 14 j</option><option value="21">Recoller après 21 j</option><option value="30">Recoller après 30 j</option></select>
+</div>
+<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px"><button id="copy">Copier cette liste</button><button id="new">Ajouter un panneau</button></div>
+<style>
+section h2{font-size:24px;font-weight:700;padding:22px 0 8px;border-bottom:2px solid var(--ink)}
+.r{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}
+.r strong{font-weight:600}.r small{display:block;font-size:14px;color:var(--soft)}
+.r .old{color:var(--hot);font-weight:600}
+</style>
+<div id="list"></div></div>
+<style>
+.mb{display:grid;gap:6px}.mb button{font-size:14px;padding:6px 10px}.mail{overflow-wrap:anywhere;user-select:all}
+.r .sent{color:var(--hot);font-weight:600}.r .done{color:var(--act);font-weight:600}
+#mt{background:var(--panel);padding:16px;border-radius:6px;margin:16px 0;max-width:70ch}#mt pre{white-space:pre-wrap;font:inherit;margin:10px 0}
+</style>
+<div id="mpane" hidden><p style="max-width:70ch">45 communes sur 47 n'ont pas de liste officielle trouvée en ligne. Envoyez ce message, puis ajoutez les adresses reçues dans l'onglet Panneaux.</p>
+<div id="mt"><label for="sg"><b>Votre nom, pour la signature</b></label><input id="sg" maxlength="80" autocomplete="name"><p style="margin:12px 0 0"><b>Objet :</b> <span id="mo"></span></p><pre id="mx"></pre><button class="go" id="mc">Copier le message</button></div>
+<div id="ml"></div></div>
+<style>
+.b{background:var(--panel);margin-top:40px;padding:28px 0}
+.b h2{font-size:26px;margin-bottom:10px}.b p,.b li{max-width:70ch}
+#pl{list-style:none;padding:0;margin:0 0 12px}#pl li{display:flex;justify-content:space-between;align-items:center;gap:12px;border-bottom:1px solid var(--line);padding:6px 0}
+.add{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;max-width:520px}
+</style>
+</main>
+<div class="b"><div class="w"><h2>Mes affiches</h2>
+<ul id="pl"></ul>
+<form id="pf" class="add"><input id="pn" maxlength="80" placeholder="Nom de l'affiche" aria-label="Nom de l'affiche" required><button class="go">Ajouter</button></form></div></div>
+<div class="b" style="margin-top:0;border-top:1px solid var(--line)"><div class="w"><h2>D'où vient la liste</h2>
+<ul style="padding-left:20px">
+<li><b>Source mairie</b> : 9 panneaux publiés par la <a href="https://www.ville-lardy.fr/culture-sports-et-loisirs/vie-associative/affichage-libre/">ville de Lardy</a> et 5 par la <a href="https://www.ville-breuillet.fr/RLP-(R%C3%A8glement-Local-de-Publicit%C3%A9)-/248/">ville de Breuillet</a>.</li>
+<li><b>Source non officielle</b> : 9 panneaux recensés par <a href="https://www.absurdediffusion.eu/annuaire?dept=91">Absurde Diffusion</a> à Brétigny, Égly et Saint-Germain-lès-Arpajon. À confirmer sur place ou auprès de la mairie.</li>
+<li><b>Adresses des mairies</b> : <a href="https://ume.asso.fr/IMG/pdf/liste-maires-site-2026-2032.pdf">Union des maires de l'Essonne</a>, liste du 17 décembre 2026. Pour Arpajon : <a href="https://www.banatic.interieur.gouv.fr/commune/91021-Arpajon">ministère de l'Intérieur</a>.</li>
+</ul>
+<p>Depuis le 1er octobre 2026 et jusqu'à la fin de la présidentielle, toute affiche liée à l'élection est interdite hors des panneaux d'expression libre et des emplacements officiels (article L. 51 du code électoral).</p></div></div>
+<style>
+dialog{border:0;border-radius:10px;background:var(--bg);color:var(--ink);width:min(520px,calc(100vw - 24px));max-height:90dvh;overflow:auto;padding:20px}
+dialog::backdrop{background:#0009}
+dialog h2{font-size:24px;margin-bottom:4px}
+dialog label{display:block;margin-top:12px;font-weight:600}dialog label :is(input,select,textarea){font-weight:400;margin-top:4px}
+.ck{display:flex!important;gap:10px;align-items:center}.ck input{width:24px;min-height:24px;margin:0!important}
+.act{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
+#toast{position:fixed;inset:auto 12px 16px;margin:auto;max-width:480px;background:var(--ink);color:var(--bg);padding:8px 8px 8px 16px;border-radius:8px;display:flex;justify-content:space-between;align-items:center;gap:12px}
+#toast button{background:none;color:inherit;border-color:currentColor}
+</style>
+<dialog id="dlg" aria-labelledby="dt"><form id="df">
+<h2 id="dt"></h2><p id="dp" style="margin:0"></p><a id="dm">Ouvrir dans Google Maps</a>
+<div id="nw"><label>Commune<select id="nc"></select></label><label>Adresse ou repère<input id="na" maxlength="160"></label></div>
+<div id="cb"><label>Affiche collée<select id="fp"></select></label>
+<label id="onl">Nom de la nouvelle affiche<input id="fn" maxlength="80"></label>
+<label>Date et heure du collage (vide = maintenant)<input id="fd" type="datetime-local"></label>
+<div class="act"><button type="button" class="go" id="paste">Enregistrer le collage</button></div>
+<label class="ck"><input type="checkbox" id="fg">Affiche recouverte ou arrachée</label></div>
+<label>Fiabilité de l'adresse<select id="fk"><option value="m">Source mairie</option><option value="v">Vérifié sur place</option><option value="s">Source non officielle, à confirmer</option><option value="x">N'existe pas : masquer</option></select></label>
+<label>Note<textarea id="fo" rows="2" maxlength="400"></textarea></label>
+<div id="hi"></div>
+<div class="act"><button id="sv">Enregistrer les infos</button><button type="button" id="un">Effacer le dernier collage</button><button type="button" id="cl">Fermer</button></div>
+</form></dialog>
+<div id="toast" role="status" hidden><span id="tt"></span><button id="tu">Annuler</button></div>
+<script>
+{
+const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const FREE={m:`Lardy|Mairie annexe, 5 bis route de Saint-Vrain|Parking du collège Germaine Tillion, face au 48 rue de Cochet|76 rue de Cochet, dans le virage après la nationale|Gare de Bouray, parvis (Lardy Pâté)|Rue Jacques Cartier, en face de Roady|Rue Jacques Cartier, devant la future salle polyvalente|Grande Rue, face à la mairie|Gare du Bourg, rue de la Roche qui Tourne|Gymnase Grenault, rue de Panserot
+Breuillet|École Port-Sud, avenue Surcouf|École Camille Magné, rue des Écoles|Terres Solles, angle rue des Vendanges et rue des Terres Solles|Passage à niveau de la gare Breuillet-Village, face à l'arrêt de bus|Gymnase, rue des Prairies`,
+s:`Brétigny-sur-Orge|100 avenue Salvador Allende|2 rue de la Côte de Valorge|4 avenue du Colonel Rozanoff|4 rue Victor Hugo|45 rue de la Mairie|45 rue de la Mairie (2e fiche, doublon possible)
+Égly|26 rue Molière
+Saint-Germain-lès-Arpajon|1 rue de la Commune de Paris|5 rue des Cendrennes`};
+const MA=`Angervilliers|contact@ville-angervilliers.fr|01 64 59 02 06
+Arpajon|standard@arpajon91.fr|01 69 26 15 05
+Authon-la-Plaine|mairiedauthonlaplaine@orange.fr|01 64 95 51 07
+Auvers-Saint-Georges|mairie@auvers-saint-georges.fr|01 60 80 34 01
+Avrainville|mairie@avrainville.fr|01 64 91 30 08
+Boissy-sous-Saint-Yon|mairie@boissy-ssy.fr|01 64 91 92 93
+Bouray-sur-Juine|accueil.mairie@bouraysurjuine.fr|01 69 27 44 36
+Brétigny-sur-Orge|contact@mairie-bretigny91.fr|01 69 88 40 40
+Breuillet|mairie@ville-breuillet.fr|01 69 94 60 40
+Breux-Jouy|mairie@breux-jouy.fr|01 64 58 41 41
+Chamarande|mairie@chamarande.fr|01 60 82 20 11
+Chatignonville|mairiechatignonville@orange.fr|01 64 95 51 80
+Chauffour-lès-Étréchy|mairiechauffour@wanadoo.fr|01 60 80 26 26
+Cheptainville|accueil@cheptainville.fr|01 69 14 82 12
+Corbreuse|mairie@corbreuse.fr|01 64 59 40 63
+Dourdan|maire@dourdan.fr|01 60 81 14 14
+Égly|mairie-egly@mairie-egly.fr|01 69 26 28 00
+Étréchy|secretariat@ville-etrechy.fr|01 60 80 33 77
+Guibeville|mairie.guibeville@wanadoo.fr|01 64 90 26 33
+Janville-sur-Juine|mairie@janville-sur-juine.fr|01 69 27 40 13
+La Forêt-le-Roi|laforetleroi@wanadoo.fr|01 64 95 71 22
+La Norville|mairie@lanorville91.fr|01 69 26 19 00
+Lardy|maire@ville-lardy.fr|01 69 27 14 00
+Le Plessis-Pâté|mairie@leplessispate.fr|01 60 85 59 00
+Le Val-Saint-Germain|courrieradm@mairie-du-val-st-germain.com|01 64 59 00 10
+Les Granges-le-Roi|accueil@lesgrangesleroi.com|01 64 59 73 54
+Leudeville|mairie@leudeville.fr|01 69 14 81 52
+Leuville-sur-Orge|mairie@leuville.fr|01 60 85 29 60
+Marolles-en-Hurepoix|mairie@marolles-en-hurepoix.fr|01 69 14 14 40
+Mauchamps|mairie@mauchamps.org|01 60 82 20 79
+Mérobert|mairie.merobert@wanadoo.fr|09 62 32 20 17
+Plessis-Saint-Benoist|mairie.plessis-saint-benoit@wanadoo.fr|01 64 95 51 26
+Richarville|mairie-richarville@wanadoo.fr|01 64 95 70 67
+Roinville|contact@mairie-roinville.fr|01 64 59 72 82
+Saint-Chéron|contact@saint-cheron.fr|01 69 14 13 00
+Saint-Cyr-sous-Dourdan|mairie@saint-cyr-sous-dourdan.fr|01 64 59 01 29
+Saint-Escobille|mairieescobille@wanadoo.fr|01 64 95 52 62
+Saint-Germain-lès-Arpajon|maire@ville-sgla.fr|01 69 26 26 20
+Saint-Maurice-Montcouronne|accueil@mairie-smm91.fr|01 64 58 91 55
+Saint-Sulpice-de-Favières|mairie@saint-sulpice-de-favieres.fr|01 64 58 42 33
+Saint-Vrain|mairie@saint-vrain91.fr|01 64 56 13 63
+Saint-Yon|mairie@saint-yon.fr|01 64 58 40 54
+Sermaise|secretariat@sermaise.fr|01 64 59 82 27
+Souzy-la-Briche|mairie@souzylabriche.fr|01 60 80 36 25
+Torfou|mairie.torfou@wanadoo.fr|01 60 82 39 40
+Villeconin|mairie.villeconin@wanadoo.fr|01 60 80 36 08
+Villeneuve-sur-Auvers|mairie-villeneuve-sur-auvers@wanadoo.fr|01 60 80 42 25`.split('\n').map(l=>{const[c,m,t]=l.split('|');return{c,m,t}});
+const slug=s=>s.normalize('NFD').replace(/[^a-zA-Z]+/g,'').toLowerCase();
+const BASE=[];
+for(const k in FREE)for(const l of FREE[k].split('\n')){const[c,...a]=l.split('|');a.forEach((p,i)=>BASE.push({id:k+'-'+slug(c)+'-'+(i+1),c,p,k}))}
+const COM=MA.map(m=>m.c).sort((a,b)=>a.localeCompare(b,'fr'));
+const K={m:'Source mairie',v:'Vérifié sur place',s:'Source non officielle, à confirmer',x:'Masqué'};
+const TAB=[['f','Panneaux'],['m','Mairies à contacter']];
+const OFF={Lardy:1,Breuillet:1};
+let ls={};try{ls=JSON.parse(localStorage.getItem('aff')||'{}')}catch{}
+let tab=ls.tab=='m'?'m':'f',db=null,ready=false,docs={},posters={},mair={},cur=null,undo=null,tm;
+$('days').value=ls.days||'14';
+// Le code d'accès arrive dans le lien (#acces=...), qui n'est jamais envoyé au serveur web.
+{const m=location.hash.match(/^#acces=([\w-]+)$/);try{if(m)localStorage.setItem('affcode',m[1]);db=m?m[1]:localStorage.getItem('affcode')}catch{db=m?m[1]:null}}
+const keep=()=>{try{localStorage.setItem('aff',JSON.stringify({tab,days:$('days').value}))}catch{}};
+$('com').innerHTML='<option value="">Toutes les communes</option>'+COM.map(c=>`<option>${esc(c)}</option>`).join('');
+$('nc').innerHTML=COM.map(c=>`<option>${esc(c)}</option>`).join('');
+const all=()=>[...BASE,...Object.entries(docs).filter(([,d])=>d.c&&d.p).map(([id,d])=>({id,c:String(d.c),p:String(d.p),k:'m'}))].map(b=>{const d=docs[b.id]||{},h=Array.isArray(d.h)?d.h:[];return{...b,k:K[d.k]?d.k:b.k,h,gone:!!d.gone,note:d.note||''}});
+const state=x=>!x.h.length?'never':x.gone||Date.now()-x.h[0].at>$('days').value*864e5?'old':'ok';
+const when=t=>new Date(t).toLocaleString('fr-FR',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
+const ago=t=>{const m=Math.floor((Date.now()-t)/6e4);return m<1?"à l'instant":m<60?`il y a ${m} min`:m<1440?`il y a ${Math.floor(m/60)} h`:`il y a ${Math.floor(m/1440)} j`};
+const maps=x=>'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(x.p+', '+x.c+', Essonne');
+const scope=()=>all().filter(x=>x.k!='x'||$('st').value=='x');
+const norm=s=>String(s).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+const mst=m=>mair[slug(m.c)]?.s||(OFF[m.c]?'done':'');
+const view=()=>{const q=norm($('q').value.trim()),s=$('st').value,c=$('com').value;
+return scope().filter(x=>(!c||x.c==c)&&(!s||(s=='x'?x.k=='x':s=='todo'?state(x)!='ok':state(x)==s))&&(!q||norm([x.c,x.p,x.h[0]?.p||'',x.note].join(' ')).includes(q)))};
+function draw(){
+ const todo=MA.filter(m=>mst(m)!='done').length,A=all().filter(x=>x.k!='x');
+ $('tabs').innerHTML=TAB.map(([i,t])=>`<button data-t="${i}" aria-pressed="${i==tab}">${t} (${i=='f'?A.length:todo})</button>`).join('');
+ $('pane').hidden=tab!='f';$('mpane').hidden=tab!='m';
+ $('ml').innerHTML=MA.map(m=>{const s=mst(m),d=mair[slug(m.c)];return`<div class="r"><div><strong>${esc(m.c)}</strong><small class="mail">${esc(m.m)}</small><small>${esc(m.t)}</small><small class="${s}">${s=='done'?(d?'Réponse reçue':'Liste déjà en ligne'):s=='sent'?'Demandé, '+esc(when(d.at)):'À contacter'}</small></div><div class="mb"><button data-cp="${esc(m.m)}">Copier l'adresse</button><button data-ms="${esc(m.c)}">${s=='done'?'Rouvrir':s=='sent'?'Réponse reçue':'Marquer envoyé'}</button></div></div>`}).join('');
+ const S=A,ct={ok:0,old:0,never:0};S.forEach(x=>ct[state(x)]++);
+ $('wall').innerHTML=S.map(x=>`<i class="${state(x)}"></i>`).join('');
+ $('nums').innerHTML=[['ok','à jour'],['old','à recoller'],['never','jamais collés']].map(([k,t])=>`<div><b>${ready?ct[k]:'–'}</b><span>${t}</span></div>`).join('');
+ const g={};view().forEach(x=>(g[x.c]??=[]).push(x));
+ $('list').innerHTML=Object.keys(g).sort((a,b)=>a.localeCompare(b,'fr')).map(c=>`<section><h2>${esc(c)}</h2>${g[c].map(x=>{const s=state(x),l=x.h[0];return`<div class="r"><div><strong>${esc(x.p)}</strong><small>${l?`${esc(l.p)}<br><span class="${s}">${esc(when(l.at))}, ${ago(l.at)}${x.gone?', recouverte ou arrachée':s=='old'?', à recoller':''}</span>`:'Jamais collé'}</small><small>${K[x.k]}${x.note?' · '+esc(x.note):''}</small></div><button data-id="${esc(x.id)}" aria-label="Coller ou modifier : ${esc(x.p)}">Coller</button></div>`}).join('')}</section>`).join('')||'<p>Aucun panneau ne correspond à ces filtres.</p>';
+ const P=Object.entries(posters).sort((a,b)=>String(a[1].name).localeCompare(String(b[1].name),'fr'));
+ $('pl').innerHTML=P.map(([i,p])=>`<li><span>${esc(p.name)}</span><button data-dp="${esc(i)}">Retirer</button></li>`).join('')||"<li>Aucune affiche pour l'instant. Ajoutez la première ici.</li>";
+}
+const names=()=>Object.values(posters).map(p=>String(p.name)).sort((a,b)=>a.localeCompare(b,'fr'));
+function open(id,v){
+ cur=id;const nw=id=='new',x=nw?{c:'',p:'',k:'m',h:[],note:''}:all().find(a=>a.id==id);if(!x)return;
+ $('dt').textContent=nw?'Nouveau panneau':x.p;$('dp').textContent=x.c;$('dm').href=maps(x);
+ $('dm').hidden=$('cb').hidden=nw;$('nw').hidden=!nw;$('un').hidden=!x.h.length;
+ const l=x.h[0]?.p,N=[...new Set([...names(),...(l?[l]:[])])];
+ $('fp').innerHTML=N.map(n=>`<option>${esc(n)}</option>`).join('')+'<option value="+">Nouvelle affiche…</option>';
+ $('fp').value=l||(N[0]??'+');
+ $('fn').value='';$('fd').value='';$('na').value='';if(nw&&$('com').value)$('nc').value=$('com').value;
+ $('fg').checked=!!x.gone;$('fk').value=x.k;$('fo').value=x.note;
+ $('hi').innerHTML=x.h.length?'<p style="margin:14px 0 0"><b>Derniers collages</b><br>'+x.h.slice(0,5).map(h=>esc(when(h.at))+' : '+esc(h.p)).join('<br>')+'</p>':'';
+ if(v)for(const i in v)if($(i))i=='fg'?$(i).checked=v[i]:$(i).value=v[i];
+ $('onl').hidden=$('fp').value!='+';$('dlg').open||$('dlg').showModal();
+}
+const F=['fp','fn','fd','fg','fk','fo','nc','na'];
+function say(t,u){($('dlg').open?$('dlg'):document.body).append($('toast'));$('tt').textContent=t;undo=u;$('tu').hidden=!u;$('toast').hidden=false;clearTimeout(tm);tm=setTimeout(()=>$('toast').hidden=true,8000)}
+const API='https://rfajeswrceyvcwgwyegd.supabase.co/rest/v1/rpc/',KEY='sb_publishable_RCeoalItQlWLTk18VrN4Og__cm1iiuK';
+async function rpc(f,a){const c=new AbortController(),t=setTimeout(()=>c.abort(),15000);
+ try{const x=await fetch(API+f,{method:'POST',headers:{apikey:KEY,'Content-Type':'application/json'},body:JSON.stringify({code:db,...a}),signal:c.signal});
+  if(!x.ok){const e=new Error(x.status);e.refus=x.status==401||x.status==403;throw e}
+  const b=await x.text();return b?JSON.parse(b):null}finally{clearTimeout(t)}}
+async function put(path,data){
+ n++;if(!db||!ready){say(db?"Chargement en cours : rien n'a été enregistré.":"Rien n'a été enregistré : ouvrez la page avec le lien d'accès reçu.");return false}
+ try{await rpc('affichage_ecrire',{chemin:path,data:data||null});n++;return true}
+ catch(e){say(e.refus?"Non enregistré : ce lien d'accès n'est plus valable.":'Non enregistré. Vérifiez la connexion et réessayez.');return false}}
+async function save(id,ch,t){const old=docs[id]?JSON.parse(JSON.stringify(docs[id])):null,d={...(old||{}),...ch};
+ if(await put('panels/'+id,d)){docs[id]=d;draw();$('dlg').close();say(t,async()=>{if(await put('panels/'+id,old)){old?docs[id]=old:delete docs[id];draw();$('toast').hidden=true}})}}
+const nid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+async function addP(n){n=n.trim();if(!n||names().includes(n))return true;const i=nid();if(await put('posters/'+i,{name:n})){posters[i]={name:n};draw();return true}return false}
+$('tabs').onclick=e=>{const t=e.target.dataset.t;if(t){tab=t;keep();draw()}};
+$('q').oninput=$('com').onchange=$('st').onchange=draw;$('days').onchange=()=>{keep();draw()};
+$('list').onclick=e=>{const b=e.target.closest('[data-id]');if(b)open(b.dataset.id)};
+const MO="Panneaux d'affichage libre sur votre commune",body=()=>`Madame, Monsieur,
+
+Je cherche les adresses des panneaux d'affichage libre de votre commune, pour coller uniquement là où c'est autorisé. Je n'ai pas trouvé cette liste en ligne.
+
+Pourriez-vous m'envoyer l'adresse de chaque panneau, ou l'arrêté du maire qui fixe ces emplacements (article L. 581-13 du code de l'environnement) ?
+
+Je vous remercie de votre aide.
+
+${$('sg').value.trim()||'(votre nom)'}`;
+const sig=()=>{$('mx').textContent=body();try{localStorage.setItem('affsig',$('sg').value)}catch{}};
+try{$('sg').value=localStorage.getItem('affsig')||''}catch{}
+$('mo').textContent=MO;sig();$('sg').oninput=sig;
+const clip=async(t,m)=>{try{await navigator.clipboard.writeText(t);say(m)}catch{say('Copie refusée par le navigateur.')}};
+$('mc').onclick=()=>$('sg').value.trim()?clip(MO+'\n\n'+body(),'Message copié.'):($('sg').focus(),say('Indiquez votre nom pour la signature.'));
+$('ml').onclick=async e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.cp)return clip(b.dataset.cp,'Adresse copiée.');
+ const m=MA.find(x=>x.c==b.dataset.ms),i=slug(m.c),s=mst(m),old=mair[i]?{...mair[i]}:null,d={s:s=='done'?'todo':s=='sent'?'done':'sent',at:Date.now()};
+ if(await put('mairies/'+i,d)){mair[i]=d;draw();say(m.c+' : suivi mis à jour.',async()=>{if(await put('mairies/'+i,old)){old?mair[i]=old:delete mair[i];draw();$('toast').hidden=true}})}};
+$('new').onclick=()=>open('new');$('cl').onclick=()=>$('dlg').close();$('dlg').onclose=()=>cur=null;
+$('fp').onchange=()=>{$('onl').hidden=$('fp').value!='+';if(!$('onl').hidden)$('fn').focus()};
+$('paste').onclick=async()=>{const id=cur,n=($('fp').value=='+'?$('fn').value:$('fp').value).trim();if(!n){$('fn').focus();return say("Indiquez le nom de l'affiche.")}
+ const at=$('fd').value?new Date($('fd').value).getTime():Date.now(),k=$('fk').value,note=$('fo').value.trim();if(at>Date.now()+6e4)return say('Cette date est dans le futur.');
+ if($('fp').value=='+'&&!await addP(n))return;
+ const h=[{p:n,at},...(docs[id]?.h||[])].sort((a,b)=>b.at-a.at).slice(0,30);await save(id,{h,gone:false,k,note},'Collage enregistré.')};
+$('df').onsubmit=async e=>{e.preventDefault();const k=$('fk').value,note=$('fo').value.trim();
+ if(cur=='new'){const p=$('na').value.trim();if(!p){$('na').focus();return say("Indiquez l'adresse du panneau.")}await save('p-'+nid(),{c:$('nc').value,p,k,note,h:[]},'Panneau ajouté.')}
+ else await save(cur,{k,note,gone:$('fg').checked},'Fiche enregistrée.')};
+$('un').onclick=()=>save(cur,{h:(docs[cur]?.h||[]).slice(1),gone:false},'Dernier collage effacé.');
+$('tu').onclick=()=>undo&&undo();
+$('pf').onsubmit=async e=>{e.preventDefault();if(await addP($('pn').value))$('pn').value=''};
+$('pl').onclick=async e=>{const i=e.target.dataset.dp;if(!i)return;const o=posters[i];if(await put('posters/'+i)){delete posters[i];draw();say('Affiche retirée de la liste.',async()=>{if(await put('posters/'+i,{name:o.name})){posters[i]={name:o.name};draw();$('toast').hidden=true}})}};
+$('copy').onclick=()=>{clip(view().map(x=>`${x.c} : ${x.p}\n${K[x.k]}. ${x.h[0]?x.h[0].p+', '+when(x.h[0].at):'Jamais collé'}\n${maps(x)}`).join('\n\n'),'Liste copiée.')};
+draw();setInterval(draw,6e4);
+const err=t=>{$('msg').hidden=false;$('msg').textContent=t};
+let n=0;
+async function load(){
+ if(!db)return;const k=++n;
+ try{const all=await rpc('affichage_lire',{});if(k!=n)return;
+  const o={panels:{},posters:{},mairies:{}};for(const p in all){const[c,i]=p.split('/');if(o[c])o[c][i]=all[p]}
+  docs=o.panels;posters=o.posters;mair=o.mairies;ready=true;$('msg').hidden=true;draw()}
+ catch(e){if(k==n)err(e.refus?"Ce lien d'accès n'est plus valable. Demandez-en un nouveau.":'Connexion impossible pour le moment. Nouvel essai automatique dans 30 secondes.')}}
+db?load():err("Ouvrez la page avec le lien d'accès reçu pour voir et enregistrer les collages.");
+setInterval(()=>{if(!document.hidden&&!$('dlg').open)load()},3e4);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!$('dlg').open)load()});
+addEventListener('hashchange',()=>location.reload());
+}
+</script></body></html>
