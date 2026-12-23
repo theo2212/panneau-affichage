@@ -5,18 +5,33 @@ Suivi des panneaux d'affichage libre de la 3e circonscription de l'Essonne : que
 - `public/index.html` : toute l'application (HTML, CSS et JS, sans étape de build). Render sert ce dossier.
 - `public/leaflet/` : Leaflet 1.9.4 (licence BSD), pour la carte. Fonds de carte : OpenStreetMap et IGN.
 - Tournées : l'ordre des panneaux est calculé dans la page (exact jusqu'à 12 panneaux, optimisé au-delà) avec les temps de route du service FOSSGIS (`routing.openstreetmap.de`, usage modéré, une requête par seconde), puis ouvert dans Google Maps par étapes de 10 arrêts.
-- `supabase/schema.sql` : la base. Les données sont dans un schéma privé, accessible seulement par deux fonctions qui demandent un code d'accès.
+- `supabase/schema.sql` puis `supabase/comptes.sql` : la base. Les données sont dans un schéma privé, accessible seulement par des fonctions SQL qui vérifient les droits de la personne connectée.
+- `supabase/functions/comptes/` : la fonction serveur qui crée un compte à partir d'une invitation, ou change un mot de passe oublié.
 
-## Accès
+## Comptes et droits
 
-On ouvre le site avec un lien du type `https://<site>/#acces=<code>`. Seule l'empreinte SHA-256 du code est stockée dans la base. **Ne mettez jamais le code dans ce dépôt, il est public.**
+Personne ne peut s'inscrire seul. Un administrateur crée un lien d'invitation dans l'onglet « Comptes ». Le lien sert une fois et expire au bout de 7 jours (2 jours pour un nouveau mot de passe).
 
-Pour changer le code, lancez dans l'éditeur SQL de Supabase, avec un code long et aléatoire :
+| Rôle | Peut |
+| --- | --- |
+| Lecture seule | voir la carte et les collages, préparer une tournée |
+| Colleur | + enregistrer ses collages, signaler une affiche arrachée, laisser des remarques |
+| Responsable | + ajouter, déplacer ou supprimer des panneaux, gérer les affiches et les mairies |
+| Administrateur | + gérer les comptes (sauf le sien) |
+
+Les droits sont vérifiés dans la base à chaque action. Masquer un bouton dans la page ne sert qu'au confort.
+
+Il n'y a pas d'e-mail : l'identifiant est transformé en adresse fictive `identifiant@panneau-affichage.invalid` pour Supabase Auth. Seules l'empreinte des mots de passe et celle des liens sont stockées.
+
+Si plus aucun administrateur ne peut se connecter, lancez dans l'éditeur SQL de Supabase :
 
 ```sql
-delete from prive.acces;
-insert into prive.acces values (encode(sha256(convert_to('NOUVEAU_CODE', 'UTF8')), 'hex'));
+select 'https://<site>/#invitation=' || prive.nouveau_lien('compte', 'Prénom', 'admin', null, null);
 ```
+
+**Ne mettez jamais de lien d'invitation ni de clé secrète dans ce dépôt, il est public.** La clé `sb_publishable_…` de `index.html` est faite pour être publique.
+
+L'ancien lien partagé (`#acces=<code>`) marche jusqu'à la première connexion d'un administrateur, puis il est supprimé de la base.
 
 ## Modifier la liste des panneaux
 
