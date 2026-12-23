@@ -3,7 +3,7 @@
 <title>Tournée d'affichage 91-03</title>
 <meta name="robots" content="noindex,nofollow">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; connect-src https://rfajeswrceyvcwgwyegd.supabase.co https://data.geopf.fr; img-src 'self' data: https://tile.openstreetmap.org https://data.geopf.fr; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; connect-src https://rfajeswrceyvcwgwyegd.supabase.co https://data.geopf.fr https://routing.openstreetmap.de; img-src 'self' data: https://tile.openstreetmap.org https://data.geopf.fr; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230b5d63'/%3E%3Crect x='9' y='6' width='14' height='20' fill='%23fff'/%3E%3C/svg%3E">
 <meta name="apple-mobile-web-app-title" content="Affichage">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -75,10 +75,26 @@ section h2{font-size:24px;font-weight:700;padding:22px 0 8px;border-bottom:2px s
 #place div{display:flex;gap:8px;margin-top:8px}#place button{color:#14201f;background:#fff;flex:1}
 #nopos button{min-height:44px;margin:4px 6px 0 0}
 </style>
+<style>
+#tgo{width:100%;margin-bottom:12px}
+#tour{background:var(--panel);border-radius:8px;padding:14px 16px;margin-bottom:12px}#tour h2{font-size:22px;margin-bottom:4px}#tour p{margin:4px 0}
+#tour a.go,#tour .lk{display:grid;place-items:center;min-height:46px;border-radius:6px;padding:8px 14px;font-weight:600;text-decoration:none;text-align:center;background:var(--act);color:var(--onact);margin-top:8px}
+#tour small{font-size:14px;color:var(--soft)}#tour .txt{background:none;border:0;padding:0;margin-top:8px;min-height:36px;text-decoration:underline;font-weight:400;font-size:14px;color:var(--act);text-align:left}
+#steps{list-style:none;margin:0;padding:0}#steps li{display:grid;grid-template-columns:34px minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+#steps b.n{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:#1a56db;color:#fff;font-size:15px}#steps .ok b.n{background:var(--ok)}#steps .ok strong{color:var(--soft)}
+#steps small{display:block;font-size:14px;color:var(--soft)}#steps .q{display:flex;gap:6px}#steps .q>*{min-height:44px;display:grid;place-items:center;border:1px solid var(--line);border-radius:6px;padding:6px 10px;font-size:14px;font-weight:600;text-decoration:none;color:var(--ink);background:var(--bg)}
+#pbar{position:fixed;z-index:1500;inset:auto 0 0;background:var(--ink);color:var(--bg);padding:12px 16px calc(12px + env(safe-area-inset-bottom,0px))}#pbar .w{padding:0;max-width:720px}
+#pbar label{display:flex;gap:10px;align-items:center;margin:6px 0 10px;font-size:15px}#pbar input{width:22px;min-height:22px;margin:0}
+#pbar .act{margin:0;flex-wrap:nowrap}#pbar button{color:inherit;background:none;border-color:currentColor;padding-inline:10px}#pbar button.go{background:#1a56db;color:#fff;border-color:#1a56db;flex:1}#pbar button:disabled{opacity:.5}
+body.pick{padding-bottom:140px}body.pick #toast{bottom:150px}[aria-pressed=true][data-pk]{background:#1a56db;color:#fff;border-color:#1a56db}
+</style>
+<button class="go" id="tgo">Préparer ma tournée</button>
+<div id="tour" hidden></div>
 <div id="mapbox"><div id="map" aria-label="Carte des panneaux"></div><button id="near">Me localiser</button>
 <div id="cross" hidden><svg width="36" height="46" viewBox="0 0 30 38"><path d="M15 37C15 37 28 23 28 14A13 13 0 0 0 2 14C2 23 15 37 15 37Z" fill="#7a2be2" stroke="#fff" stroke-width="2"/><circle cx="15" cy="14" r="5" fill="#fff"/></svg></div>
 <div id="place" hidden><span id="plt"></span><div><button id="plok">Valider ici</button><button id="plno">Annuler</button></div></div></div>
 <div id="nopos"></div>
+<ol id="steps" hidden></ol>
 <p id="leg" style="font-size:14px;color:var(--soft);margin:8px 0 0">« ? » : adresse non officielle ou position approximative. Pour corriger un point, touchez-le, puis Coller, puis Placer sur la carte.</p>
 <div style="display:flex;gap:8px;flex-wrap:wrap;margin:12px 0 8px"><button id="copy">Copier cette liste</button><button id="new">Ajouter un panneau</button><button id="rnew">Faire une remarque</button></div>
 <style>
@@ -117,6 +133,7 @@ section h2{font-size:24px;font-weight:700;padding:22px 0 8px;border-bottom:2px s
 <li><b>Source non officielle</b> : 9 panneaux recensés par <a href="https://www.absurdediffusion.eu/annuaire?dept=91">Absurde Diffusion</a> à Brétigny, Égly et Saint-Germain-lès-Arpajon. À confirmer sur place ou auprès de la mairie.</li>
 <li><b>Adresses des mairies</b> : <a href="https://ume.asso.fr/IMG/pdf/liste-maires-site-2026-2032.pdf">Union des maires de l'Essonne</a>, liste du 17 décembre 2026. Pour Arpajon : <a href="https://www.banatic.interieur.gouv.fr/commune/91021-Arpajon">ministère de l'Intérieur</a>.</li>
 <li><b>Positions sur la carte</b> : Base adresse nationale et <a href="https://geoservices.ign.fr/">IGN</a>, complétées avec OpenStreetMap.</li>
+<li><b>Trajets</b> : données <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>, calcul par le service de <a href="https://routing.openstreetmap.de/about.html">FOSSGIS</a>. Votre position lui est envoyée arrondie à 100 m environ.</li>
 </ul>
 <p>Depuis le 1er octobre 2026 et jusqu'à la fin de la présidentielle, toute affiche liée à l'élection est interdite hors des panneaux d'expression libre et des emplacements officiels (article L. 51 du code électoral).</p></div></div>
 <style>
@@ -148,6 +165,7 @@ dialog label{display:block;margin-top:12px;font-weight:600}dialog label :is(inpu
 <dialog id="rq" aria-labelledby="rqt"><form id="rf"><h2 id="rqt">Faire une remarque</h2><p id="rqp" style="margin:0"></p>
 <label>Votre remarque<textarea id="rx" rows="4" maxlength="1000" placeholder="Un panneau abîmé, une adresse fausse, une idée pour le site…"></textarea></label>
 <div class="act"><button class="go">Enregistrer</button><button type="button" id="rc">Annuler</button></div></form></dialog>
+<div id="pbar" hidden><div class="w"><b id="pn2" role="status"></b><label><input type="checkbox" id="pback">Revenir au point de départ à la fin</label><div class="act"><button id="pall">Tout choisir</button><button class="go" id="pcalc">Calculer le trajet</button><button id="pno">Fermer</button></div></div></div>
 <div id="toast" role="status" hidden><span id="tt"></span><button id="tu">Annuler</button></div>
 <script src="leaflet/leaflet.js"></script>
 <script>
@@ -235,8 +253,21 @@ const norm=s=>String(s).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerC
 const mst=m=>mair[slug(m.c)]?.s||(OFF[m.c]?'done':'');
 const view=()=>{const q=tab=='c'?'':norm($('q').value.trim()),s=$('st').value,c=$('com').value;
 return scope().filter(x=>(!c||x.c==c)&&(!s||(s=='x'?x.k=='x':s=='todo'?state(x)!='ok':state(x)==s))&&(!q||norm([x.c,x.p,x.h[0]?.p||'',x.note].join(' ')).includes(q)))};
+const isDone=x=>!!(tour&&x.h[0]&&x.h[0].at>=tour.at);
+function line(){if(!map)return;const k=!pick&&tour?.geo?tour.at+'':'';if(tl&&tl.k!=k){tl.remove();tl=null}if(k&&!tl){tl=L.layerGroup([L.polyline(tour.geo,{color:'#1a56db',weight:5,opacity:.75,dashArray:tour.road?null:'8 10'}),...(tour.start?[L.circleMarker(tour.start,{radius:8,color:'#fff',weight:3,fillColor:'#1a56db',fillOpacity:1}).bindTooltip('Départ')]:[])]).addTo(map);tl.k=k}}
+function tourUI(){document.body.classList.toggle('pick',!!pick);$('pbar').hidden=!pick;$('tgo').hidden=!!pick||!!tour;$('tour').hidden=!!pick||!tour;$('steps').hidden=!!pick||!tour||tab!='c';
+ if(pick){const n=pick.size;$('pn2').textContent=n?`${n} panneau${n>1?'x':''} choisi${n>1?'s':''}`:'Touchez les panneaux à coller';$('pcalc').disabled=busy||!n;const V=view().filter(x=>x.pos&&x.k!='x');$('pall').textContent=V.length&&V.every(x=>pick.has(x.id))?'Tout retirer':'Tout choisir'}
+ if(!tour||pick)return;
+ const M=Object.fromEntries(all().map(x=>[x.id,x])),T=tour.ids.map(i=>M[i]).filter(x=>x&&x.k!='x'),d=T.filter(isDone).length,G=legs(M),h=Math.floor((tour.min||0)/60),m=Math.round((tour.min||0)%60);
+ const nm=l=>l.a?(l.a==l.b||!l.b?'panneau '+l.a:`panneaux ${l.a} à ${l.b}`)+(l.home?' et retour':''):'retour';
+ $('tour').innerHTML=`<h2>Ma tournée</h2><p>${T.length} panneau${T.length>1?'x':''}${tour.road?`, ${tour.km.toFixed(tour.km<10?1:0).replace('.',',')} km, environ ${h?h+' h ':''}${m} min de route`:''}${tour.back?', retour compris':''}</p>${d?`<p><b>${d} sur ${T.length} collé${d>1?'s':''}</b></p>`:''}
+ ${d==T.length&&T.length?'<p><b>Tous les panneaux sont collés.</b></p>':''}${(d==T.length?[]:G).map((l,i)=>`<a class="go" href="${esc(l.url)}" target="_blank" rel="noopener">${G.length>1?`Google Maps, étape ${i+1} : ${nm(l)}`:'Ouvrir dans Google Maps'}</a>`).join('')}
+ <div class="act" style="margin-top:10px"><button data-t2="mod">Modifier</button><button data-t2="re">Recalculer d'ici</button><button data-t2="end">Terminer</button></div>
+ ${T.length>3?`<button class="txt" data-t2="big">${tour.big===false?"J'ai l'appli Google Maps : étapes de 10 arrêts":"Il manque des arrêts dans Google Maps ? Passer en étapes de 4"}</button>`:''}`;
+ $('steps').innerHTML=tour.ids.map((id,i)=>{const x=M[id];if(!x||x.k=='x')return'';const k=isDone(x);return`<li class="${k?'ok':''}"><b class="n">${i+1}</b><div><strong>${esc(x.p)}</strong><small>${esc(x.c)}${k?', collé '+ago(x.h[0].at):''}</small></div><div class="q"><a href="${esc(route(x))}" target="_blank" rel="noopener">Y aller</a><button data-id="${esc(id)}">Coller</button></div></li>`}).join('')}
 const COL={ok:'#0b8f6a',old:'#e4572e',never:'#14201f'};
 let sw=null,g=null,mute=false;
+let pick=null,tour=null,tl=null;try{tour=JSON.parse(localStorage.getItem('afftour')||'null')}catch{}
 let map=null,mk={},fit=null,placing=null,me=null;
 const remOf=id=>Object.values(rem).filter(m=>m.id==id&&!m.ok);
 const pop=id=>{const x=all().find(a=>a.id==id);if(!x)return'';const l=x.h[0],s=state(x);
@@ -251,13 +282,15 @@ function pins(){
   map.attributionControl.setPrefix(false)}
  map.invalidateSize();
  const V=view(),on={};
- for(const x of V){if(!x.pos)continue;on[x.id]=1;const s=state(x),q=x.k=='s'||x.pos[2],sig=s+q+x.pos;
+ for(const x of V){if(!x.pos)continue;on[x.id]=1;const s=state(x),q=x.k=='s'||x.pos[2],num=!pick&&tour?tour.ids.indexOf(x.id)+1:0,ch=!!pick?.has(x.id),off=!pick&&tour&&!num,sig=[s,q,x.pos,num,ch,off,!!pick].join();
   if(mk[x.id]&&mk[x.id].sig!=sig&&!mk[x.id].isPopupOpen()){mk[x.id].remove();delete mk[x.id]}
-  if(!mk[x.id]){const ic=L.divIcon({className:'pin',iconSize:[34,43],iconAnchor:[17,42],popupAnchor:[0,-38],html:`<svg width="34" height="43" viewBox="0 0 30 38"><path d="M15 37C15 37 28 23 28 14A13 13 0 0 0 2 14C2 23 15 37 15 37Z" fill="${COL[s]}" stroke="#fff" stroke-width="2"/>${q?'<text x="15" y="20" text-anchor="middle" font-size="17" font-weight="800" fill="#fff" font-family="Archivo,sans-serif">?</text>':'<circle cx="15" cy="14" r="5" fill="#fff"/>'}</svg>`});
-   mk[x.id]=L.marker([x.pos[0],x.pos[1]],{icon:ic,title:x.p+', '+x.c,alt:x.p+', '+x.c,riseOnHover:true}).bindPopup(()=>pop(x.id),{maxWidth:270,minWidth:220,autoPanPaddingTopLeft:[8,92],autoPanPaddingBottomRight:[8,8]}).addTo(map);mk[x.id].sig=sig}}
+  if(!mk[x.id]){const ic=L.divIcon({className:'pin',iconSize:[34,43],iconAnchor:[17,42],popupAnchor:[0,-38],html:`<svg width="34" height="43" viewBox="0 0 30 38" style="opacity:${off?.45:1}"><path d="M15 37C15 37 28 23 28 14A13 13 0 0 0 2 14C2 23 15 37 15 37Z" fill="${ch||num&&!isDone(x)?'#1a56db':COL[s]}" stroke="#fff" stroke-width="2"/>${ch?'<path d="M9 14l4.500 4.500L21.500 10" fill="none" stroke="#fff" stroke-width="3.200"/>':num||q?`<text x="15" y="${num?19:20}" text-anchor="middle" font-size="${num>9?13:num?15:17}" font-weight="800" fill="#fff" font-family="Archivo,sans-serif">${num||'?'}</text>`:'<circle cx="15" cy="14" r="5" fill="#fff"/>'}</svg>`});
+   mk[x.id]=L.marker([x.pos[0],x.pos[1]],{icon:ic,title:x.p+', '+x.c,alt:x.p+', '+x.c,riseOnHover:true}).bindPopup(()=>pop(x.id),{maxWidth:270,minWidth:220,autoPanPaddingTopLeft:[8,92],autoPanPaddingBottomRight:[8,8]});
+   const m=mk[x.id];m.off('click',m._openPopup).on('click',()=>pick?choose(x.id):m.openPopup()).addTo(map);m.sig=sig;if(num||ch)m.setZIndexOffset(500)}}
+ line();
  for(const i in mk)if(!on[i]){mk[i].remove();delete mk[i]}
  const key=$('com').value+'|'+$('st').value,P=V.filter(x=>x.pos).map(x=>[x.pos[0],x.pos[1]]);
- if(fit!==key&&!placing){fit=key;if(P.length)map.fitBounds(P,{padding:[36,48],maxZoom:16})}
+ if(fit!==key&&!placing){const B=fit===null&&tour?.geo&&!pick?tour.geo:P;fit=key;if(B.length)map.fitBounds(B,{padding:[36,48],maxZoom:16})}
  const N=V.filter(x=>!x.pos);
  $('nopos').innerHTML=N.length?`<p style="margin:10px 0 0"><b>${N.length} sans position sur la carte.</b> Touchez une adresse pour la placer.</p>`+N.map(x=>`<button data-pl="${esc(x.id)}">${esc(x.c)}, ${esc(x.p)}</button>`).join(''):'';
 }
@@ -279,8 +312,8 @@ function draw(){
 
  $('nums').innerHTML=[['ok','à jour'],['old','à recoller'],['never','jamais collés']].map(([k,t])=>`<div><b>${ready?ct[k]:'–'}</b><span><i style="background:var(--${k})"></i>${t}</span></div>`).join('');
  const g={};view().forEach(x=>(g[x.c]??=[]).push(x));
- sw=null; $('list').innerHTML=Object.keys(g).sort((a,b)=>a.localeCompare(b,'fr')).map(c=>`<section><h2>${esc(c)}</h2>${g[c].map(x=>{const s=state(x),l=x.h[0];const rw=`<div class="r"><div><strong>${esc(x.p)}</strong><small>${l?`${esc(l.p)}<br><span class="${s}">${esc(when(l.at))}, ${ago(l.at)}${x.gone?', recouverte ou arrachée':s=='old'?', à recoller':''}</span>`:'Jamais collé'}</small><small>${K[x.k]}${x.note?' · '+esc(x.note):''}</small></div><button data-id="${esc(x.id)}" aria-label="Coller ou modifier : ${esc(x.p)}">${x.k=='x'?'Voir':'Coller'}</button></div>`;return x.k=='x'?rw:`<div class="sw" data-sw="${esc(x.id)}"><button class="sd" tabindex="-1" aria-hidden="true">Supprimer</button>${rw}</div>`}).join('')}</section>`).join('')||'<p>Aucun panneau ne correspond à ces filtres.</p>';
- pins();
+ sw=null; $('list').innerHTML=Object.keys(g).sort((a,b)=>a.localeCompare(b,'fr')).map(c=>`<section><h2>${esc(c)}</h2>${g[c].map(x=>{const s=state(x),l=x.h[0];const rw=`<div class="r"><div><strong>${esc(x.p)}</strong><small>${l?`${esc(l.p)}<br><span class="${s}">${esc(when(l.at))}, ${ago(l.at)}${x.gone?', recouverte ou arrachée':s=='old'?', à recoller':''}</span>`:'Jamais collé'}</small><small>${K[x.k]}${x.note?' · '+esc(x.note):''}</small></div><button data-id="${esc(x.id)}" aria-label="Coller ou modifier : ${esc(x.p)}">${x.k=='x'?'Voir':'Coller'}</button></div>`.replace(/<button data-id=.*<\/button>/s,m=>pick&&x.k!='x'?`<button data-pk="${esc(x.id)}" aria-pressed="${pick.has(x.id)}">${pick.has(x.id)?'Choisi':'Choisir'}</button>`:m);return x.k=='x'?rw:`<div class="sw" data-sw="${esc(x.id)}"><button class="sd" tabindex="-1" aria-hidden="true">Supprimer</button>${rw}</div>`}).join('')}</section>`).join('')||'<p>Aucun panneau ne correspond à ces filtres.</p>';
+ pins();tourUI();
  const R=Object.entries(rem).sort((a,b)=>(a[1].ok?1:0)-(b[1].ok?1:0)||b[1].at-a[1].at);
  $('rl').innerHTML=R.map(([i,m])=>`<article class="${m.ok?'fait':''}"><p>${esc(m.t)}</p><small>${esc(when(m.at))}${m.l?', '+esc(m.l):''}${m.ok?', traitée':''}</small><div class="act"><button data-ok="${esc(i)}">${m.ok?'Rouvrir':'Marquer traitée'}</button><button data-rd="${esc(i)}">Effacer</button></div></article>`).join('')||'<p>Aucune remarque pour l\'instant.</p>';
  const P=Object.entries(posters).sort((a,b)=>String(a[1].name).localeCompare(String(b[1].name),'fr'));
@@ -318,7 +351,7 @@ const nid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 async function addP(n){n=n.trim();if(!n||names().includes(n))return true;const i=nid();if(await put('posters/'+i,{name:n})){posters[i]={name:n};draw();return true}return false}
 $('tabs').onclick=e=>{const t=e.target.dataset.t;if(t){if(placing)unplace();tab=t;keep();draw()}};
 $('q').oninput=$('com').onchange=$('st').onchange=draw;$('days').onchange=()=>{keep();draw()};
-$('list').onclick=e=>{const b=e.target.closest('[data-id]');if(b)open(b.dataset.id)};
+$('list').onclick=e=>{const b=e.target.closest('[data-id],[data-pk]');if(!b)return;b.dataset.pk?choose(b.dataset.pk):open(b.dataset.id)};
 const MO="Panneaux d'affichage libre sur votre commune",body=()=>`Madame, Monsieur,
 
 Je cherche les adresses des panneaux d'affichage libre de votre commune, pour coller uniquement là où c'est autorisé. Je n'ai pas trouvé cette liste en ligne.
@@ -362,6 +395,54 @@ const drop=v=>{if(!g||!v.isPrimary)return;const{e,on,b,x,t}=g;g=null;if(!on){if(
 addEventListener('pointerup',drop);addEventListener('pointercancel',drop);
 addEventListener('scroll',()=>{if(sw&&!g)shut()},{passive:true});
 $('list').addEventListener('click',v=>{if(mute){mute=false;v.stopPropagation();v.preventDefault()}else if(v.target.closest('.sd')){v.stopPropagation();swDel(v.target.closest('.sw'))}},true);
+// ---- Tournée : choix des panneaux, ordre le plus court, liens Google Maps
+const BLUE='#1a56db',pt=x=>x[0]+','+x[1],byId=()=>Object.fromEntries(all().map(x=>[x.id,x]));
+const keepT=()=>{try{tour?localStorage.setItem('afftour',JSON.stringify(tour)):localStorage.removeItem('afftour')}catch{}};
+try{$('pback').checked=localStorage.getItem('affback')!='0'}catch{$('pback').checked=true}
+function choose(id){const x=byId()[id];if(!x?.pos)return say("Ce panneau n'a pas de position. Placez-le d'abord sur la carte.");pick.has(id)?pick.delete(id):pick.add(id);draw()}
+function startPick(){if(placing)unplace();pick=new Set(tour?tour.ids:[]);if(tab=='m')tab='c';map?.closePopup();draw()}
+const stopPick=()=>{pick=null;draw()};
+$('tgo').onclick=startPick;$('pno').onclick=stopPick;
+$('pall').onclick=()=>{const V=view().filter(x=>x.pos&&x.k!='x'),full=V.length&&V.every(x=>pick.has(x.id));V.forEach(x=>full?pick.delete(x.id):pick.add(x.id));draw()};
+$('pback').onchange=()=>{try{localStorage.setItem('affback',$('pback').checked?'1':'0')}catch{}};
+const here=()=>new Promise(r=>navigator.geolocation?navigator.geolocation.getCurrentPosition(p=>r([p.coords.latitude,p.coords.longitude]),()=>r(null),{enableHighAccuracy:true,timeout:9000,maximumAge:60000}):r(null));
+const km=(a,b)=>{const R=Math.PI/180,x=(b[1]-a[1])*R*Math.cos((a[0]+b[0])/2*R),y=(b[0]-a[0])*R;return Math.hypot(x,y)*6371};
+const osrm=async(what,P,q)=>{const x=await fetch(`https://routing.openstreetmap.de/routed-car/${what}/v1/driving/${P.map(p=>p[1].toFixed(5)+','+p[0].toFixed(5)).join(';')}?${q}`,{signal:AbortSignal.timeout(12000)});const j=await x.json();if(j.code!='Ok')throw 0;return j};
+// D = temps entre points ; s = 1 si le point 0 est le départ ; back = retour au point 0. Renvoie l'ordre des points à visiter.
+function best(D,s,back){const n=D.length-s,N=[...Array(n).keys()].map(i=>i+s),cost=o=>{let c=s?D[0][o[0]]:0;for(let i=1;i<o.length;i++)c+=D[o[i-1]][o[i]];return c+(back&&s?D[o[o.length-1]][0]:0)};
+ if(n<2)return N;
+ if(n<=12){ // exact
+  const F=1<<n,C=new Float64Array(F*n).fill(Infinity),B=new Int8Array(F*n).fill(-1);
+  for(let i=0;i<n;i++)C[(1<<i)*n+i]=s?D[0][i+s]:0;
+  for(let m=1;m<F;m++)for(let i=0;i<n;i++){const c=C[m*n+i];if(c==Infinity)continue;for(let j=0;j<n;j++)if(!(m>>j&1)){const k=(m|1<<j)*n+j,v=c+D[i+s][j+s];if(v<C[k]){C[k]=v;B[k]=i}}}
+  let e=0,b=Infinity;for(let i=0;i<n;i++){const v=C[(F-1)*n+i]+(back&&s?D[i+s][0]:0);if(v<b){b=v;e=i}}
+  const o=[];for(let m=F-1,i=e;i>=0;){o.unshift(i+s);const q=B[m*n+i];m&=~(1<<i);i=q}return o}
+ let bo=null,bc=Infinity; // au-delà : plusieurs départs + améliorations locales
+ const seeds=N.slice().sort((a,b)=>s?D[0][a]-D[0][b]:0).slice(0,12);
+ for(const f of seeds){const left=new Set(N);let o=[f];left.delete(f);while(left.size){const l=o[o.length-1];let k=null;for(const j of left)if(k===null||D[l][j]<D[l][k])k=j;o.push(k);left.delete(k)}
+  let c=cost(o),go=true;while(go){go=false;
+   for(let i=0;i<n;i++)for(let j=i+1;j<n;j++){const t=[...o.slice(0,i),...o.slice(i,j+1).reverse(),...o.slice(j+1)],v=cost(t);if(v<c-1e-6){o=t;c=v;go=true}}
+   for(let L=1;L<=3;L++)for(let i=0;i+L<=n;i++){const seg=o.slice(i,i+L),rest=[...o.slice(0,i),...o.slice(i+L)];for(let j=0;j<=rest.length;j++){const t=[...rest.slice(0,j),...seg,...rest.slice(j)],v=cost(t);if(v<c-1e-6){o=t;c=v;go=true;break}}}}
+  if(c<bc){bc=c;bo=o}}
+ return bo}
+let busy=false;
+async function calc(ids,back){if(busy)return;const M=byId(),X=ids.map(i=>M[i]).filter(x=>x?.pos&&x.k!='x');if(!X.length)return say('Choisissez au moins un panneau.');if(X.length>80)return say('80 panneaux au maximum par tournée.');
+ busy=true;$('pcalc').disabled=true;$('pcalc').textContent='Calcul…';
+ try{const st=await here(),P=X.map(x=>[x.pos[0],x.pos[1]]),rs=st&&[+st[0].toFixed(3),+st[1].toFixed(3)],A=st?[rs,...P]:P,s=st?1:0;let D,road=true;
+  if(A.length>1){try{D=(await osrm('table',A,'annotations=duration')).durations;if(D.some(l=>l.some(v=>v==null)))throw 0}catch{road=false;D=A.map(a=>A.map(b=>km(a,b)))}}else D=[[0]];
+  const o=best(D,s,back),Q=o.map(i=>A[i]),full=[...(st?[rs]:[]),...Q,...(st&&back?[rs]:[])];
+  tour={ids:o.map(i=>X[i-s].id),at:Date.now(),back:!!(back&&st),want:!!back,start:st,road:false,geo:full.length>1?full:null,big:tour?.big!==false};
+  if(road&&full.length>1)try{await new Promise(r=>setTimeout(r,1100));const z=(await osrm('route',full,'overview=simplified&geometries=geojson&steps=false')).routes[0];tour.geo=z.geometry.coordinates.map(c=>[+c[1].toFixed(5),+c[0].toFixed(5)]);tour.km=z.distance/1000;tour.min=z.duration/60;tour.road=true}catch{}
+  pick=null;tab='c';keep();keepT();draw();if(map&&tour.geo)map.fitBounds(tour.geo,{padding:[36,48],maxZoom:16});$('tour').scrollIntoView({block:'start'});
+  say(!st?'Position non disponible : le trajet part du premier panneau.':tour.road||full.length<2?'Trajet prêt.':"Service de trajet indisponible : ordre calculé à vol d'oiseau.")}
+ finally{busy=false;$('pcalc').disabled=false;$('pcalc').textContent='Calculer le trajet'}}
+$('pcalc').onclick=()=>calc([...pick],$('pback').checked);
+// Google Maps accepte 9 étapes + 1 arrivée dans l'appli, 3 + 1 dans un navigateur mobile.
+function legs(M){const T=tour.ids.map((id,i)=>({n:i+1,x:M[id]})).filter(t=>t.x&&t.x.k!='x'&&t.x.pos&&!isDone(t.x)).map(t=>({n:t.n,p:[t.x.pos[0],t.x.pos[1]]}));if(tour.back&&tour.start&&T.length)T.push({n:0,p:tour.start});
+ const z=tour.big===false?4:10,out=[];for(let i=0;i<T.length;i+=z){const c=T.slice(i,i+z),e=c.pop();out.push({a:(c[0]||e).n,b:e.n||(c.length?c[c.length-1].n:0),home:!e.n,url:'https://www.google.com/maps/dir/?api=1&travelmode=driving&destination='+encodeURIComponent(pt(e.p))+(c.length?'&waypoints='+encodeURIComponent(c.map(q=>pt(q.p)).join('|')):'')})}return out}
+$('tour').onclick=e=>{const b=e.target.dataset.t2;if(b=='mod')startPick();if(b=='re')calc(tour.ids.filter(i=>{const x=byId()[i];return x&&!isDone(x)}),tour.want);if(b=='big'){tour.big=tour.big===false;keepT();draw()}
+ if(b=='end'){const o=tour;tour=null;keepT();fit=null;draw();say('Tournée terminée.',()=>{tour=o;keepT();draw();$('toast').hidden=true})}};
+$('steps').onclick=e=>{const b=e.target.dataset.id;if(b)open(b)};
 let rid=null,did=null;
 const lab=x=>x.p+', '+x.c;
 function remark(id){const x=id&&all().find(a=>a.id==id);rid=x?x.id:null;$('rqp').textContent=x?lab(x):'';$('rq').showModal();$('rx').focus()}

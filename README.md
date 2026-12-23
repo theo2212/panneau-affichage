@@ -4,6 +4,7 @@ Suivi des panneaux d'affichage libre de la 3e circonscription de l'Essonne : que
 
 - `public/index.html` : toute l'application (HTML, CSS et JS, sans étape de build). Render sert ce dossier.
 - `public/leaflet/` : Leaflet 1.9.4 (licence BSD), pour la carte. Fonds de carte : OpenStreetMap et IGN.
+- Tournées : l'ordre des panneaux est calculé dans la page (exact jusqu'à 12 panneaux, optimisé au-delà) avec les temps de route du service FOSSGIS (`routing.openstreetmap.de`, usage modéré, une requête par seconde), puis ouvert dans Google Maps par étapes de 10 arrêts.
 - `supabase/schema.sql` : la base. Les données sont dans un schéma privé, accessible seulement par deux fonctions qui demandent un code d'accès.
 
 ## Accès
