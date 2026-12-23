@@ -3,7 +3,7 @@ revoke all on schema prive from public, anon, authenticated;
 
 create table prive.acces (empreinte text primary key);
 create table prive.docs (
-  chemin text primary key check (chemin ~ '^(panels|posters|mairies)/[a-z0-9-]{1,80}$'),
+  chemin text primary key check (chemin ~ '^(panels|posters|mairies|remarques)/[a-z0-9-]{1,80}$'),
   data jsonb not null check (jsonb_typeof(data) = 'object' and length(data::text) < 20000),
   maj timestamptz not null default now()
 );

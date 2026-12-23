@@ -49,7 +49,7 @@ header p{margin:4px 0 12px}
 <div id="pane"><div class="bar">
 <input id="q" type="search" placeholder="Rue, commune, affiche" aria-label="Rechercher">
 <select id="com" aria-label="Commune"></select>
-<select id="st" aria-label="État"><option value="">Tous les états</option><option value="todo">À coller ou recoller</option><option value="never">Jamais collé</option><option value="ok">À jour</option><option value="x">Masqués</option></select>
+<select id="st" aria-label="État"><option value="">Tous les états</option><option value="todo">À coller ou recoller</option><option value="never">Jamais collé</option><option value="ok">À jour</option><option value="x">Supprimés</option></select>
 <select id="days" aria-label="Délai avant recollage"><option value="7">Recoller après 7 j</option><option value="14">Recoller après 14 j</option><option value="21">Recoller après 21 j</option><option value="30">Recoller après 30 j</option></select>
 </div>
 <style>
@@ -66,6 +66,7 @@ section h2{font-size:24px;font-weight:700;padding:22px 0 8px;border-bottom:2px s
 .leaflet-popup-content{margin:14px 16px;font-size:15px;line-height:1.4}.leaflet-popup-content strong{font-size:17px;display:block;padding-right:16px}
 .leaflet-popup-content small{display:block;font-size:14px;color:var(--soft)}
 .pa{display:flex;gap:8px;margin-top:12px}.pa button,.pa a{flex:1;min-height:44px;display:grid;place-items:center;text-align:center;border-radius:6px;padding:6px 12px;font-size:15px;font-weight:600;text-decoration:none;border:1px solid var(--line);color:var(--ink)!important}
+.pa.two{margin-top:8px}.pa a.bad{color:var(--hot)!important}
 .pa button{background:#0b5d63;border-color:#0b5d63;color:#fff!important}
 .leaflet-container .leaflet-control-layers{color:#14201f;padding:6px 12px}.leaflet-control-layers input{width:18px!important;height:18px;min-height:0;padding:0;margin:0 6px 0 0!important;vertical-align:middle}.leaflet-control-layers label{font-size:15px;line-height:2}
 #near{position:absolute;z-index:1000;left:10px;bottom:26px;background:#fff;color:#14201f;border-color:#0003;box-shadow:0 1px 4px #0004}
@@ -79,7 +80,7 @@ section h2{font-size:24px;font-weight:700;padding:22px 0 8px;border-bottom:2px s
 <div id="place" hidden><span id="plt"></span><div><button id="plok">Valider ici</button><button id="plno">Annuler</button></div></div></div>
 <div id="nopos"></div>
 <p id="leg" style="font-size:14px;color:var(--soft);margin:8px 0 0">« ? » : adresse non officielle ou position approximative. Pour corriger un point, touchez-le, puis Coller, puis Placer sur la carte.</p>
-<div style="display:flex;gap:8px;flex-wrap:wrap;margin:12px 0 8px"><button id="copy">Copier cette liste</button><button id="new">Ajouter un panneau</button></div>
+<div style="display:flex;gap:8px;flex-wrap:wrap;margin:12px 0 8px"><button id="copy">Copier cette liste</button><button id="new">Ajouter un panneau</button><button id="rnew">Faire une remarque</button></div>
 <div id="list"></div></div>
 <style>
 .mb{display:grid;gap:6px}.mb button{font-size:14px;padding:6px 10px}.mail{overflow-wrap:anywhere;user-select:all}
@@ -92,6 +93,7 @@ section h2{font-size:24px;font-weight:700;padding:22px 0 8px;border-bottom:2px s
 <style>
 .b{background:var(--panel);margin-top:40px;padding:28px 0}
 .b h2{font-size:26px;margin-bottom:10px}.b p,.b li{max-width:70ch}
+#rl article{border-bottom:1px solid var(--line);padding:12px 0;max-width:760px}#rl article p{margin:2px 0;white-space:pre-wrap;overflow-wrap:anywhere}#rl small{font-size:14px;color:var(--soft)}#rl .fait p{color:var(--soft)}#rl .act{margin-top:8px}
 #pl{list-style:none;padding:0;margin:0 0 12px}#pl li{display:flex;justify-content:space-between;align-items:center;gap:12px;border-bottom:1px solid var(--line);padding:6px 0}
 .add{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;max-width:520px}
 </style>
@@ -99,6 +101,8 @@ section h2{font-size:24px;font-weight:700;padding:22px 0 8px;border-bottom:2px s
 <div class="b"><div class="w"><h2>Mes affiches</h2>
 <ul id="pl"></ul>
 <form id="pf" class="add"><input id="pn" maxlength="80" placeholder="Nom de l'affiche" aria-label="Nom de l'affiche" required><button class="go">Ajouter</button></form></div></div>
+<div class="b" style="margin-top:0;border-top:1px solid var(--line)"><div class="w"><h2 id="remarques">Remarques</h2>
+<div id="rl"></div></div></div>
 <div class="b" style="margin-top:0;border-top:1px solid var(--line)"><div class="w"><h2>D'où vient la liste</h2>
 <ul style="padding-left:20px">
 <li><b>Source mairie</b> : 9 panneaux publiés par la <a href="https://www.ville-lardy.fr/culture-sports-et-loisirs/vie-associative/affichage-libre/">ville de Lardy</a> et 5 par la <a href="https://www.ville-breuillet.fr/RLP-(R%C3%A8glement-Local-de-Publicit%C3%A9)-/248/">ville de Breuillet</a>.</li>
@@ -109,6 +113,7 @@ section h2{font-size:24px;font-weight:700;padding:22px 0 8px;border-bottom:2px s
 <p>Depuis le 1er octobre 2026 et jusqu'à la fin de la présidentielle, toute affiche liée à l'élection est interdite hors des panneaux d'expression libre et des emplacements officiels (article L. 51 du code électoral).</p></div></div>
 <style>
 dialog{border:0;border-radius:10px;background:var(--bg);color:var(--ink);width:min(520px,calc(100vw - 24px));max-height:90dvh;overflow:auto;padding:20px}
+.bad{color:var(--hot);border-color:currentColor}.bad.go{background:#b83a14;color:#fff;border-color:#b83a14}
 dialog::backdrop{background:#0009}
 dialog h2{font-size:24px;margin-bottom:4px}
 dialog label{display:block;margin-top:12px;font-weight:600}dialog label :is(input,select,textarea){font-weight:400;margin-top:4px}
@@ -125,12 +130,16 @@ dialog label{display:block;margin-top:12px;font-weight:600}dialog label :is(inpu
 <label>Date et heure du collage (vide = maintenant)<input id="fd" type="datetime-local"></label>
 <div class="act"><button type="button" class="go" id="paste">Enregistrer le collage</button></div>
 <label class="ck"><input type="checkbox" id="fg">Affiche recouverte ou arrachée</label></div>
-<label>Fiabilité de l'adresse<select id="fk"><option value="m">Source mairie</option><option value="v">Vérifié sur place</option><option value="s">Source non officielle, à confirmer</option><option value="x">N'existe pas : masquer</option></select></label>
+<label>Fiabilité de l'adresse<select id="fk"><option value="m">Source mairie</option><option value="v">Vérifié sur place</option><option value="s">Source non officielle, à confirmer</option></select></label>
 <label>Note<textarea id="fo" rows="2" maxlength="400"></textarea></label>
 <div id="hi"></div>
-<div class="act"><button type="button" id="pl2">Placer sur la carte</button></div>
+<div class="act"><button type="button" id="pl2">Placer sur la carte</button><button type="button" id="rm2">Remarque</button><button type="button" id="dl" class="bad">Supprimer le panneau</button><button type="button" id="rs" class="go">Restaurer le panneau</button></div>
 <div class="act" style="margin-top:8px"><button id="sv">Enregistrer les infos</button><button type="button" id="un">Effacer le dernier collage</button><button type="button" id="cl">Fermer</button></div>
 </form></dialog>
+<dialog id="cf" aria-labelledby="cft"><h2 id="cft">Supprimer ce panneau ?</h2><p id="cfp" style="margin:6px 0 0"></p><p style="margin:8px 0 0;color:var(--soft)">Il disparaît de la carte et de la liste. Vous pourrez le retrouver avec le filtre « Supprimés ».</p><div class="act"><button class="bad go" id="cfy">Supprimer</button><button id="cfn">Annuler</button></div></dialog>
+<dialog id="rq" aria-labelledby="rqt"><form id="rf"><h2 id="rqt">Faire une remarque</h2><p id="rqp" style="margin:0"></p>
+<label>Votre remarque<textarea id="rx" rows="4" maxlength="1000" placeholder="Un panneau abîmé, une adresse fausse, une idée pour le site…"></textarea></label>
+<div class="act"><button class="go">Enregistrer</button><button type="button" id="rc">Annuler</button></div></form></dialog>
 <div id="toast" role="status" hidden><span id="tt"></span><button id="tu">Annuler</button></div>
 <script src="leaflet/leaflet.js"></script>
 <script>
@@ -196,11 +205,11 @@ const POS={'s-bretignysurorge-1':[48.622537,2.313917],'s-bretignysurorge-2':[48.
 'm-breuillet-1':[48.574537,2.194788],'m-breuillet-2':[48.569684,2.171942],'m-breuillet-3':[48.573866,2.179283],'m-breuillet-4':[48.564941,2.171712],'m-breuillet-5':[48.569395,2.17952],
 'm-lardy-1':[48.532239,2.294152],'m-lardy-2':[48.523569,2.293064],'m-lardy-3':[48.52237,2.28825,1],'m-lardy-4':[48.533205,2.290633],'m-lardy-5':[48.530395,2.288424],'m-lardy-6':[48.5272,2.2887,1],'m-lardy-7':[48.520632,2.265138],'m-lardy-8':[48.520681,2.255786],'m-lardy-9':[48.51706,2.25282]};
 const COM=MA.map(m=>m.c).sort((a,b)=>a.localeCompare(b,'fr'));
-const K={m:'Source mairie',v:'Vérifié sur place',s:'Source non officielle, à confirmer',x:'Masqué'};
+const K={m:'Source mairie',v:'Vérifié sur place',s:'Source non officielle, à confirmer',x:'Supprimé'};
 const TAB=[['c','Carte'],['f','Liste'],['m','Mairies']];
 const OFF={Lardy:1,Breuillet:1};
 let ls={};try{ls=JSON.parse(localStorage.getItem('aff')||'{}')}catch{}
-let tab=ls.vue||'c',db=null,ready=false,docs={},posters={},mair={},cur=null,undo=null,tm;
+let tab=ls.vue||'c',db=null,ready=false,docs={},posters={},mair={},rem={},cur=null,undo=null,tm;
 $('days').value=ls.days||'14';
 // Le code d'accès arrive dans le lien (#acces=...), qui n'est jamais envoyé au serveur web.
 {const m=location.hash.match(/^#acces=([\w-]+)$/);try{if(m)localStorage.setItem('affcode',m[1]);db=m?m[1]:localStorage.getItem('affcode')}catch{db=m?m[1]:null}}
@@ -220,8 +229,9 @@ const view=()=>{const q=tab=='c'?'':norm($('q').value.trim()),s=$('st').value,c=
 return scope().filter(x=>(!c||x.c==c)&&(!s||(s=='x'?x.k=='x':s=='todo'?state(x)!='ok':state(x)==s))&&(!q||norm([x.c,x.p,x.h[0]?.p||'',x.note].join(' ')).includes(q)))};
 const COL={ok:'#0b8f6a',old:'#e4572e',never:'#14201f'};
 let map=null,mk={},fit=null,placing=null,me=null;
+const remOf=id=>Object.values(rem).filter(m=>m.id==id&&!m.ok);
 const pop=id=>{const x=all().find(a=>a.id==id);if(!x)return'';const l=x.h[0],s=state(x);
- return`<strong>${esc(x.p)}</strong><small>${esc(x.c)}</small><div style="margin-top:8px">${l?`${esc(l.p)}<small>${esc(when(l.at))}, ${ago(l.at)}${x.gone?', recouverte ou arrachée':s=='old'?', à recoller':''}</small>`:'Jamais collé'}</div>${x.k=='s'?'<small>Source non officielle, à confirmer</small>':''}${x.pos?.[2]?'<small>Position approximative</small>':''}${x.note?`<small>${esc(x.note)}</small>`:''}<div class="pa"><button data-id="${esc(x.id)}">Coller</button><a href="${esc(route(x))}" target="_blank" rel="noopener">Y aller</a></div>`};
+ return`<strong>${esc(x.p)}</strong><small>${esc(x.c)}</small><div style="margin-top:8px">${l?`${esc(l.p)}<small>${esc(when(l.at))}, ${ago(l.at)}${x.gone?', recouverte ou arrachée':s=='old'?', à recoller':''}</small>`:'Jamais collé'}</div>${x.k=='s'?'<small>Source non officielle, à confirmer</small>':''}${x.pos?.[2]?'<small>Position approximative</small>':''}${x.note?`<small>${esc(x.note)}</small>`:''}${remOf(x.id).map(m=>`<small><b>Remarque :</b> ${esc(m.t)}</small>`).join('')}<div class="pa"><button data-id="${esc(x.id)}">Coller</button><a href="${esc(route(x))}" target="_blank" rel="noopener">Y aller</a></div><div class="pa two"><a href="#" role="button" data-rq="${esc(x.id)}">Remarque</a><a href="#" role="button" class="bad" data-dl="${esc(x.id)}">Supprimer</a></div>`};
 function pins(){
  if(tab!='c'||!window.L)return;
  if(!map){
@@ -235,7 +245,7 @@ function pins(){
  for(const x of V){if(!x.pos)continue;on[x.id]=1;const s=state(x),q=x.k=='s'||x.pos[2],sig=s+q+x.pos;
   if(mk[x.id]&&mk[x.id].sig!=sig&&!mk[x.id].isPopupOpen()){mk[x.id].remove();delete mk[x.id]}
   if(!mk[x.id]){const ic=L.divIcon({className:'pin',iconSize:[34,43],iconAnchor:[17,42],popupAnchor:[0,-38],html:`<svg width="34" height="43" viewBox="0 0 30 38"><path d="M15 37C15 37 28 23 28 14A13 13 0 0 0 2 14C2 23 15 37 15 37Z" fill="${COL[s]}" stroke="#fff" stroke-width="2"/>${q?'<text x="15" y="20" text-anchor="middle" font-size="17" font-weight="800" fill="#fff" font-family="Archivo,sans-serif">?</text>':'<circle cx="15" cy="14" r="5" fill="#fff"/>'}</svg>`});
-   mk[x.id]=L.marker([x.pos[0],x.pos[1]],{icon:ic,title:x.p+', '+x.c,alt:x.p+', '+x.c,riseOnHover:true}).bindPopup(()=>pop(x.id),{maxWidth:270,minWidth:220}).addTo(map);mk[x.id].sig=sig}}
+   mk[x.id]=L.marker([x.pos[0],x.pos[1]],{icon:ic,title:x.p+', '+x.c,alt:x.p+', '+x.c,riseOnHover:true}).bindPopup(()=>pop(x.id),{maxWidth:270,minWidth:220,autoPanPaddingTopLeft:[8,92],autoPanPaddingBottomRight:[8,8]}).addTo(map);mk[x.id].sig=sig}}
  for(const i in mk)if(!on[i]){mk[i].remove();delete mk[i]}
  const key=$('com').value+'|'+$('st').value,P=V.filter(x=>x.pos).map(x=>[x.pos[0],x.pos[1]]);
  if(fit!==key&&!placing){fit=key;if(P.length)map.fitBounds(P,{padding:[36,48],maxZoom:16})}
@@ -260,8 +270,10 @@ function draw(){
 
  $('nums').innerHTML=[['ok','à jour'],['old','à recoller'],['never','jamais collés']].map(([k,t])=>`<div><b>${ready?ct[k]:'–'}</b><span><i style="background:var(--${k})"></i>${t}</span></div>`).join('');
  const g={};view().forEach(x=>(g[x.c]??=[]).push(x));
- $('list').innerHTML=Object.keys(g).sort((a,b)=>a.localeCompare(b,'fr')).map(c=>`<section><h2>${esc(c)}</h2>${g[c].map(x=>{const s=state(x),l=x.h[0];return`<div class="r"><div><strong>${esc(x.p)}</strong><small>${l?`${esc(l.p)}<br><span class="${s}">${esc(when(l.at))}, ${ago(l.at)}${x.gone?', recouverte ou arrachée':s=='old'?', à recoller':''}</span>`:'Jamais collé'}</small><small>${K[x.k]}${x.note?' · '+esc(x.note):''}</small></div><button data-id="${esc(x.id)}" aria-label="Coller ou modifier : ${esc(x.p)}">Coller</button></div>`}).join('')}</section>`).join('')||'<p>Aucun panneau ne correspond à ces filtres.</p>';
+ $('list').innerHTML=Object.keys(g).sort((a,b)=>a.localeCompare(b,'fr')).map(c=>`<section><h2>${esc(c)}</h2>${g[c].map(x=>{const s=state(x),l=x.h[0];return`<div class="r"><div><strong>${esc(x.p)}</strong><small>${l?`${esc(l.p)}<br><span class="${s}">${esc(when(l.at))}, ${ago(l.at)}${x.gone?', recouverte ou arrachée':s=='old'?', à recoller':''}</span>`:'Jamais collé'}</small><small>${K[x.k]}${x.note?' · '+esc(x.note):''}</small></div><button data-id="${esc(x.id)}" aria-label="Coller ou modifier : ${esc(x.p)}">${x.k=='x'?'Voir':'Coller'}</button></div>`}).join('')}</section>`).join('')||'<p>Aucun panneau ne correspond à ces filtres.</p>';
  pins();
+ const R=Object.entries(rem).sort((a,b)=>(a[1].ok?1:0)-(b[1].ok?1:0)||b[1].at-a[1].at);
+ $('rl').innerHTML=R.map(([i,m])=>`<article class="${m.ok?'fait':''}"><p>${esc(m.t)}</p><small>${esc(when(m.at))}${m.l?', '+esc(m.l):''}${m.ok?', traitée':''}</small><div class="act"><button data-ok="${esc(i)}">${m.ok?'Rouvrir':'Marquer traitée'}</button><button data-rd="${esc(i)}">Effacer</button></div></article>`).join('')||'<p>Aucune remarque pour l\'instant.</p>';
  const P=Object.entries(posters).sort((a,b)=>String(a[1].name).localeCompare(String(b[1].name),'fr'));
  $('pl').innerHTML=P.map(([i,p])=>`<li><span>${esc(p.name)}</span><button data-dp="${esc(i)}">Retirer</button></li>`).join('')||"<li>Aucune affiche pour l'instant. Ajoutez la première ici.</li>";
 }
@@ -274,13 +286,14 @@ function open(id,v){
  $('fp').innerHTML=N.map(n=>`<option>${esc(n)}</option>`).join('')+'<option value="+">Nouvelle affiche…</option>';
  $('fp').value=l||(N[0]??'+');
  $('fn').value='';$('fd').value='';$('na').value='';if(nw&&$('com').value)$('nc').value=$('com').value;
- $('fg').checked=!!x.gone;$('fk').value=x.k;$('fo').value=x.note;
+ $('fg').checked=!!x.gone;$('fk').value=x.k=='x'?(docs[id]?.kp||'m'):x.k;$('fo').value=x.note;
+ const del=x.k=='x';$('rs').hidden=!del;$('dl').hidden=$('rm2').hidden=nw||del;if(del)$('cb').hidden=$('pl2').hidden=$('un').hidden=true;$('sv').hidden=del;
  $('hi').innerHTML=x.h.length?'<p style="margin:14px 0 0"><b>Derniers collages</b><br>'+x.h.slice(0,5).map(h=>esc(when(h.at))+' : '+esc(h.p)).join('<br>')+'</p>':'';
  if(v)for(const i in v)if($(i))i=='fg'?$(i).checked=v[i]:$(i).value=v[i];
  $('onl').hidden=$('fp').value!='+';$('dlg').open||$('dlg').showModal();
 }
 const F=['fp','fn','fd','fg','fk','fo','nc','na'];
-function say(t,u){($('dlg').open?$('dlg'):document.body).append($('toast'));$('tt').textContent=t;undo=u;$('tu').hidden=!u;$('toast').hidden=false;clearTimeout(tm);tm=setTimeout(()=>$('toast').hidden=true,8000)}
+function say(t,u){(document.querySelector('dialog[open]')||document.body).append($('toast'));$('tt').textContent=t;undo=u;$('tu').hidden=!u;$('toast').hidden=false;clearTimeout(tm);tm=setTimeout(()=>$('toast').hidden=true,8000)}
 const API='https://rfajeswrceyvcwgwyegd.supabase.co/rest/v1/rpc/',KEY='sb_publishable_RCeoalItQlWLTk18VrN4Og__cm1iiuK';
 async function rpc(f,a){const c=new AbortController(),t=setTimeout(()=>c.abort(),15000);
  try{const x=await fetch(API+f,{method:'POST',headers:{apikey:KEY,'Content-Type':'application/json'},body:JSON.stringify({code:db,...a}),signal:c.signal});
@@ -324,7 +337,21 @@ $('df').onsubmit=async e=>{e.preventDefault();const k=$('fk').value,note=$('fo')
  if(cur=='new'){const p=$('na').value.trim();if(!p){$('na').focus();return say("Indiquez l'adresse du panneau.")}const c=$('nc').value,g=await geo(p,c);if(cur!='new')return;await save('p-'+nid(),{c,p,k,note,h:[],...(g||{})},g?(g.ap?'Panneau ajouté, position approximative.':'Panneau ajouté sur la carte.'):'Panneau ajouté. Adresse introuvable : placez-le sur la carte.')}
  else await save(cur,{k,note,gone:$('fg').checked},'Fiche enregistrée.')};
 $('un').onclick=()=>save(cur,{h:(docs[cur]?.h||[]).slice(1),gone:false},'Dernier collage effacé.');
-$('map').onclick=e=>{const b=e.target.closest('[data-id]');if(b)open(b.dataset.id)};
+let rid=null,did=null;
+const lab=x=>x.p+', '+x.c;
+function remark(id){const x=id&&all().find(a=>a.id==id);rid=x?x.id:null;$('rqp').textContent=x?lab(x):'';$('rq').showModal();$('rx').focus()}
+function ask(id){const x=all().find(a=>a.id==id);if(!x)return;did=id;$('cfp').textContent=lab(x);$('cf').showModal()}
+$('rnew').onclick=()=>remark(null);$('rc').onclick=()=>$('rq').close();$('cfn').onclick=()=>$('cf').close();
+$('rm2').onclick=()=>{const i=cur;$('dlg').close();remark(i)};
+$('dl').onclick=()=>{const i=cur;$('dlg').close();ask(i)};
+$('cfy').onclick=async()=>{const x=all().find(a=>a.id==did);$('cf').close();if(x)await save(x.id,{k:'x',kp:x.k},'Panneau supprimé.')};
+$('rs').onclick=()=>save(cur,{k:docs[cur]?.kp||'m'},'Panneau restauré.');
+const putR=async(i,d,t)=>{const old=rem[i]?{...rem[i]}:null;if(!await put('remarques/'+i,d))return false;d?rem[i]=d:delete rem[i];draw();
+ say(t,async()=>{if(await put('remarques/'+i,old)){old?rem[i]=old:delete rem[i];draw();$('toast').hidden=true}});return true};
+$('rf').onsubmit=async e=>{e.preventDefault();const t=$('rx').value.trim();if(!t){$('rx').focus();return say('Écrivez votre remarque.')}
+ const x=rid&&all().find(a=>a.id==rid);if(await putR('r-'+nid(),{t,at:Date.now(),...(x?{id:x.id,l:lab(x)}:{})},'Remarque enregistrée.')){$('rx').value='';$('rq').close();document.body.append($('toast'));map?.closePopup()}};
+$('rl').onclick=e=>{const b=e.target.dataset;if(b.ok&&rem[b.ok])putR(b.ok,{...rem[b.ok],ok:!rem[b.ok].ok},rem[b.ok].ok?'Remarque rouverte.':'Remarque traitée.');if(b.rd)putR(b.rd,null,'Remarque effacée.')};
+$('map').onclick=e=>{const b=e.target.closest('[data-id],[data-rq],[data-dl]');if(!b)return;const d=b.dataset;if(d.id)return open(d.id);e.preventDefault();d.rq?remark(d.rq):ask(d.dl)};
 $('nopos').onclick=e=>{const i=e.target.dataset.pl;if(i)place(i)};
 $('pl2').onclick=()=>{const i=cur;$('dlg').close();place(i)};
 $('plno').onclick=unplace;
@@ -341,12 +368,12 @@ let n=0;
 async function load(){
  if(!db)return;const k=++n;
  try{const all=await rpc('affichage_lire',{});if(k!=n)return;
-  const o={panels:{},posters:{},mairies:{}};for(const p in all){const[c,i]=p.split('/');if(o[c])o[c][i]=all[p]}
-  docs=o.panels;posters=o.posters;mair=o.mairies;ready=true;$('msg').hidden=true;draw()}
+  const o={panels:{},posters:{},mairies:{},remarques:{}};for(const p in all){const[c,i]=p.split('/');if(o[c])o[c][i]=all[p]}
+  docs=o.panels;posters=o.posters;mair=o.mairies;rem=o.remarques;ready=true;$('msg').hidden=true;draw()}
  catch(e){if(k==n)err(e.refus?"Ce lien d'accès n'est plus valable. Demandez-en un nouveau.":'Connexion impossible pour le moment. Nouvel essai automatique dans 30 secondes.')}}
 db?load():err("Ouvrez la page avec le lien d'accès reçu pour voir et enregistrer les collages.");
-setInterval(()=>{if(!document.hidden&&!$('dlg').open)load()},3e4);
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!$('dlg').open)load()});
+setInterval(()=>{if(!document.hidden&&!document.querySelector('dialog[open]'))load()},3e4);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!document.querySelector('dialog[open]'))load()});
 addEventListener('hashchange',()=>location.reload());
 }
 </script></body></html>
