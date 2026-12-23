@@ -81,6 +81,14 @@ section h2{font-size:24px;font-weight:700;padding:22px 0 8px;border-bottom:2px s
 <div id="nopos"></div>
 <p id="leg" style="font-size:14px;color:var(--soft);margin:8px 0 0">« ? » : adresse non officielle ou position approximative. Pour corriger un point, touchez-le, puis Coller, puis Placer sur la carte.</p>
 <div style="display:flex;gap:8px;flex-wrap:wrap;margin:12px 0 8px"><button id="copy">Copier cette liste</button><button id="new">Ajouter un panneau</button><button id="rnew">Faire une remarque</button></div>
+<style>
+.sw{position:relative;overflow:hidden;border-bottom:1px solid var(--line);touch-action:pan-y}
+.sw .r{position:relative;border:0;background:var(--bg);transition:transform .25s}
+.sd{position:absolute;inset:0 0 0 auto;width:0;min-height:0;padding:0;border:0;border-radius:0;background:#d92638;color:#fff;overflow:hidden;white-space:nowrap;transition:width .25s}
+.sw:not(.on) .sd{visibility:hidden}.sw.drag .r,.sw.drag .sd{transition:none}.sw.on .r{user-select:none;-webkit-user-select:none}
+#tip{font-size:14px;color:var(--soft);margin:4px 0 0}@media(hover:hover) and (pointer:fine){#tip{display:none}}
+</style>
+<p id="tip">Glissez un panneau vers la gauche pour le supprimer.</p>
 <div id="list"></div></div>
 <style>
 .mb{display:grid;gap:6px}.mb button{font-size:14px;padding:6px 10px}.mail{overflow-wrap:anywhere;user-select:all}
@@ -228,6 +236,7 @@ const mst=m=>mair[slug(m.c)]?.s||(OFF[m.c]?'done':'');
 const view=()=>{const q=tab=='c'?'':norm($('q').value.trim()),s=$('st').value,c=$('com').value;
 return scope().filter(x=>(!c||x.c==c)&&(!s||(s=='x'?x.k=='x':s=='todo'?state(x)!='ok':state(x)==s))&&(!q||norm([x.c,x.p,x.h[0]?.p||'',x.note].join(' ')).includes(q)))};
 const COL={ok:'#0b8f6a',old:'#e4572e',never:'#14201f'};
+let sw=null,g=null,mute=false;
 let map=null,mk={},fit=null,placing=null,me=null;
 const remOf=id=>Object.values(rem).filter(m=>m.id==id&&!m.ok);
 const pop=id=>{const x=all().find(a=>a.id==id);if(!x)return'';const l=x.h[0],s=state(x);
@@ -264,13 +273,13 @@ async function geo(p,c){try{const j=await(await fetch('https://data.geopf.fr/geo
 function draw(){
  const todo=MA.filter(m=>mst(m)!='done').length,A=all().filter(x=>x.k!='x');
  $('tabs').innerHTML=TAB.map(([i,t])=>`<button data-t="${i}" aria-pressed="${i==tab}">${t}${i=='c'?'':` (${i=='f'?A.length:todo})`}</button>`).join('');
- $('pane').hidden=tab=='m';$('list').hidden=$('q').hidden=$('days').hidden=tab!='f';$('mapbox').hidden=$('leg').hidden=$('nopos').hidden=tab!='c';$('mpane').hidden=tab!='m';
+ $('pane').hidden=tab=='m';$('list').hidden=$('tip').hidden=$('q').hidden=$('days').hidden=tab!='f';$('mapbox').hidden=$('leg').hidden=$('nopos').hidden=tab!='c';$('mpane').hidden=tab!='m';
  $('ml').innerHTML=MA.map(m=>{const s=mst(m),d=mair[slug(m.c)];return`<div class="r"><div><strong>${esc(m.c)}</strong><small class="mail">${esc(m.m)}</small><small>${esc(m.t)}</small><small class="${s}">${s=='done'?(d?'Réponse reçue':'Liste déjà en ligne'):s=='sent'?'Demandé, '+esc(when(d.at)):'À contacter'}</small></div><div class="mb"><button data-cp="${esc(m.m)}">Copier l'adresse</button><button data-ms="${esc(m.c)}">${s=='done'?'Rouvrir':s=='sent'?'Réponse reçue':'Marquer envoyé'}</button></div></div>`}).join('');
  const S=A,ct={ok:0,old:0,never:0};S.forEach(x=>ct[state(x)]++);
 
  $('nums').innerHTML=[['ok','à jour'],['old','à recoller'],['never','jamais collés']].map(([k,t])=>`<div><b>${ready?ct[k]:'–'}</b><span><i style="background:var(--${k})"></i>${t}</span></div>`).join('');
  const g={};view().forEach(x=>(g[x.c]??=[]).push(x));
- $('list').innerHTML=Object.keys(g).sort((a,b)=>a.localeCompare(b,'fr')).map(c=>`<section><h2>${esc(c)}</h2>${g[c].map(x=>{const s=state(x),l=x.h[0];return`<div class="r"><div><strong>${esc(x.p)}</strong><small>${l?`${esc(l.p)}<br><span class="${s}">${esc(when(l.at))}, ${ago(l.at)}${x.gone?', recouverte ou arrachée':s=='old'?', à recoller':''}</span>`:'Jamais collé'}</small><small>${K[x.k]}${x.note?' · '+esc(x.note):''}</small></div><button data-id="${esc(x.id)}" aria-label="Coller ou modifier : ${esc(x.p)}">${x.k=='x'?'Voir':'Coller'}</button></div>`}).join('')}</section>`).join('')||'<p>Aucun panneau ne correspond à ces filtres.</p>';
+ sw=null; $('list').innerHTML=Object.keys(g).sort((a,b)=>a.localeCompare(b,'fr')).map(c=>`<section><h2>${esc(c)}</h2>${g[c].map(x=>{const s=state(x),l=x.h[0];const rw=`<div class="r"><div><strong>${esc(x.p)}</strong><small>${l?`${esc(l.p)}<br><span class="${s}">${esc(when(l.at))}, ${ago(l.at)}${x.gone?', recouverte ou arrachée':s=='old'?', à recoller':''}</span>`:'Jamais collé'}</small><small>${K[x.k]}${x.note?' · '+esc(x.note):''}</small></div><button data-id="${esc(x.id)}" aria-label="Coller ou modifier : ${esc(x.p)}">${x.k=='x'?'Voir':'Coller'}</button></div>`;return x.k=='x'?rw:`<div class="sw" data-sw="${esc(x.id)}"><button class="sd" tabindex="-1" aria-hidden="true">Supprimer</button>${rw}</div>`}).join('')}</section>`).join('')||'<p>Aucun panneau ne correspond à ces filtres.</p>';
  pins();
  const R=Object.entries(rem).sort((a,b)=>(a[1].ok?1:0)-(b[1].ok?1:0)||b[1].at-a[1].at);
  $('rl').innerHTML=R.map(([i,m])=>`<article class="${m.ok?'fait':''}"><p>${esc(m.t)}</p><small>${esc(when(m.at))}${m.l?', '+esc(m.l):''}${m.ok?', traitée':''}</small><div class="act"><button data-ok="${esc(i)}">${m.ok?'Rouvrir':'Marquer traitée'}</button><button data-rd="${esc(i)}">Effacer</button></div></article>`).join('')||'<p>Aucune remarque pour l\'instant.</p>';
@@ -337,6 +346,22 @@ $('df').onsubmit=async e=>{e.preventDefault();const k=$('fk').value,note=$('fo')
  if(cur=='new'){const p=$('na').value.trim();if(!p){$('na').focus();return say("Indiquez l'adresse du panneau.")}const c=$('nc').value,g=await geo(p,c);if(cur!='new')return;await save('p-'+nid(),{c,p,k,note,h:[],...(g||{})},g?(g.ap?'Panneau ajouté, position approximative.':'Panneau ajouté sur la carte.'):'Panneau ajouté. Adresse introuvable : placez-le sur la carte.')}
  else await save(cur,{k,note,gone:$('fg').checked},'Fiche enregistrée.')};
 $('un').onclick=()=>save(cur,{h:(docs[cur]?.h||[]).slice(1),gone:false},'Dernier collage effacé.');
+// Glisser vers la gauche pour supprimer, comme dans Mail : un peu = bouton, à fond = suppression directe.
+const SW=112,setX=(e,x)=>{e.x=x;e.lastElementChild.style.transform=x?`translateX(${x}px)`:'';e.firstElementChild.style.width=-x+'px'};
+const shut=()=>{const e=sw;if(!e)return;sw=null;e.classList.remove('drag');setX(e,0);setTimeout(()=>{if(sw!=e)e.classList.remove('on')},260)};
+const hush=()=>{mute=true;setTimeout(()=>mute=false,350)};
+const swDel=async e=>{const x=all().find(a=>a.id==e.dataset.sw);if(!x)return shut();setX(e,-e.offsetWidth);await new Promise(r=>setTimeout(r,220));if(!await save(x.id,{k:'x',kp:x.k},'Panneau supprimé.'))shut()};
+$('list').addEventListener('pointerdown',v=>{const e=v.target.closest('.sw');if(sw&&sw!=e){shut();hush();return}
+ if(!e||v.pointerType=='mouse'||!v.isPrimary||v.target.closest('.sd'))return;g={e,x:v.clientX,y:v.clientY,b:e.x||0,t:performance.now(),on:false}});
+addEventListener('pointermove',v=>{if(!g||!v.isPrimary)return;const dx=v.clientX-g.x,dy=v.clientY-g.y;
+ if(!g.on){if(Math.abs(dx)<8||Math.abs(dx)<=Math.abs(dy))return;g.on=true;sw=g.e;g.e.classList.add('on','drag')}
+ setX(g.e,Math.min(0,g.b+dx))});
+const drop=v=>{if(!g||!v.isPrimary)return;const{e,on,b,x,t}=g;g=null;if(!on){if(b){shut();hush()}return}
+ hush();e.classList.remove('drag');const w=e.offsetWidth,vx=(v.clientX-x)/(performance.now()-t);
+ if(v.type=='pointerup'&&e.x<-w*.55)swDel(e);else if(e.x<-SW/2||v.type=='pointerup'&&vx<-.4&&e.x<-16)setX(e,-SW);else shut()};
+addEventListener('pointerup',drop);addEventListener('pointercancel',drop);
+addEventListener('scroll',()=>{if(sw&&!g)shut()},{passive:true});
+$('list').addEventListener('click',v=>{if(mute){mute=false;v.stopPropagation();v.preventDefault()}else if(v.target.closest('.sd')){v.stopPropagation();swDel(v.target.closest('.sw'))}},true);
 let rid=null,did=null;
 const lab=x=>x.p+', '+x.c;
 function remark(id){const x=id&&all().find(a=>a.id==id);rid=x?x.id:null;$('rqp').textContent=x?lab(x):'';$('rq').showModal();$('rx').focus()}
@@ -362,18 +387,18 @@ $('tu').onclick=()=>undo&&undo();
 $('pf').onsubmit=async e=>{e.preventDefault();if(await addP($('pn').value))$('pn').value=''};
 $('pl').onclick=async e=>{const i=e.target.dataset.dp;if(!i)return;const o=posters[i];if(await put('posters/'+i)){delete posters[i];draw();say('Affiche retirée de la liste.',async()=>{if(await put('posters/'+i,{name:o.name})){posters[i]={name:o.name};draw();$('toast').hidden=true}})}};
 $('copy').onclick=()=>{clip(view().map(x=>`${x.c} : ${x.p}\n${K[x.k]}. ${x.h[0]?x.h[0].p+', '+when(x.h[0].at):'Jamais collé'}\n${maps(x)}`).join('\n\n'),'Liste copiée.')};
-draw();setInterval(draw,6e4);
+draw();setInterval(()=>{if(!sw&&!g)draw()},6e4);
 const err=t=>{$('msg').hidden=false;$('msg').textContent=t};
 let n=0;
 async function load(){
  if(!db)return;const k=++n;
- try{const all=await rpc('affichage_lire',{});if(k!=n)return;
+ try{const all=await rpc('affichage_lire',{});if(k!=n||ready&&(sw||g))return;
   const o={panels:{},posters:{},mairies:{},remarques:{}};for(const p in all){const[c,i]=p.split('/');if(o[c])o[c][i]=all[p]}
   docs=o.panels;posters=o.posters;mair=o.mairies;rem=o.remarques;ready=true;$('msg').hidden=true;draw()}
  catch(e){if(k==n)err(e.refus?"Ce lien d'accès n'est plus valable. Demandez-en un nouveau.":'Connexion impossible pour le moment. Nouvel essai automatique dans 30 secondes.')}}
 db?load():err("Ouvrez la page avec le lien d'accès reçu pour voir et enregistrer les collages.");
-setInterval(()=>{if(!document.hidden&&!document.querySelector('dialog[open]'))load()},3e4);
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!document.querySelector('dialog[open]'))load()});
+setInterval(()=>{if(!document.hidden&&!sw&&!g&&!document.querySelector('dialog[open]'))load()},3e4);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!sw&&!g&&!document.querySelector('dialog[open]'))load()});
 addEventListener('hashchange',()=>location.reload());
 }
 </script></body></html>
