@@ -8,7 +8,7 @@ Auvers-Saint-Georges|mairie@auvers-saint-georges.fr|01 60 80 34 01
 Avrainville|mairie@avrainville.fr|01 64 91 30 08
 Boissy-sous-Saint-Yon|mairie@boissy-ssy.fr|01 64 91 92 93
 Bouray-sur-Juine|accueil.mairie@bouraysurjuine.fr|01 69 27 44 36
-Brétigny-sur-Orge|contact@mairie-bretigny91.fr|01 69 88 40 40
+Brétigny-sur-Orge|cabinetdumaire@mairie-bretigny91.fr|01 69 88 40 40
 Breuillet|mairie@ville-breuillet.fr|01 69 94 60 40
 Breux-Jouy|mairie@breux-jouy.fr|01 64 58 41 41
 Chamarande|mairie@chamarande.fr|01 60 82 20 11
@@ -16,7 +16,7 @@ Chatignonville|mairiechatignonville@orange.fr|01 64 95 51 80
 Chauffour-lès-Étréchy|mairiechauffour@wanadoo.fr|01 60 80 26 26
 Cheptainville|accueil@cheptainville.fr|01 69 14 82 12
 Corbreuse|mairie@corbreuse.fr|01 64 59 40 63
-Dourdan|maire@dourdan.fr|01 60 81 14 14
+Dourdan|secretariat-dg@dourdan.fr|01 60 81 14 14
 Égly|mairie-egly@mairie-egly.fr|01 69 26 28 00
 Étréchy|secretariat@ville-etrechy.fr|01 60 80 33 77
 Guibeville|mairie.guibeville@wanadoo.fr|01 64 90 26 33
