@@ -63,13 +63,17 @@ begin
   ville := nullif(split_part(l, '|', 1), ''); lieu := nullif(split_part(l, '|', r + 1), '');
 end $$;
 
--- Une alerte par changement. Rien si aucune affiche à nous n'était en place, ou si c'est déjà signalé.
+-- Partis amis : leur affiche sur un panneau n'est pas un souci.
+create function prive.amis() returns text[]
+language sql immutable set search_path = '' as $$ select array['Rassemblement national', 'Identité-Libertés'] $$;
+
+-- Une alerte par changement : affiche arrachée, ou panneau pris par un parti qui n'est pas ami.
 create function prive.alerter(genre text, panneau text, v jsonb, autre text, m prive.membres) returns void
 language plpgsql security definer set search_path = '' as $$
 declare o record; h jsonb;
 begin
   select x into h from jsonb_array_elements(coalesce(v -> 'h', '[]')) with ordinality a(x, n) where not x ? 'r' order by n limit 1;
-  if h is null then return; end if;
+  if genre = 'arrachee' and h is null or autre = any (prive.amis()) then return; end if;
   o := prive.ou_est(panneau, v);
   if o.ville is null then return; end if;
   if not exists (select 1 from prive.suivis s join prive.appareils a on a.membre = s.membre
@@ -232,7 +236,7 @@ language sql security definer set search_path = '' as $$
   delete from prive.appareils a where a.adresse = srv_appareil_mort.adresse
 $$;
 
-revoke all on function prive.sans_accent(text), prive.ou_est(text, jsonb), prive.alerter(text, text, jsonb, text, prive.membres), prive.prevenir() from public, anon, authenticated;
+revoke all on function prive.amis(), prive.sans_accent(text), prive.ou_est(text, jsonb), prive.alerter(text, text, jsonb, text, prive.membres), prive.prevenir() from public, anon, authenticated;
 revoke all on function public.app_alertes(), public.app_alertes_villes(text[]), public.app_alertes_appareil(text, text, text), public.app_alertes_couper(text), public.app_alertes_essai(text) from public, anon, service_role;
 grant execute on function public.app_alertes(), public.app_alertes_villes(text[]), public.app_alertes_appareil(text, text, text), public.app_alertes_couper(text), public.app_alertes_essai(text) to authenticated;
 revoke all on function public.srv_cle(text, jsonb), public.srv_alertes(), public.srv_appareil_mort(text) from public, anon, authenticated;

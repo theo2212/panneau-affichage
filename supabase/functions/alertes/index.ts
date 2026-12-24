@@ -72,7 +72,7 @@ function message(a: any) {
   const nb = a.nb ? ` Prévoir ${a.nb} affiche${a.nb > 1 ? 's' : ''}.` : '', par = a.par ? ` Signalé par ${a.par}.` : '';
   return a.type === 'arrachee'
     ? { titre: `${a.ville} : affiche arrachée`, corps: `${a.lieu}. L'affiche ${a.affiche} n'est plus là.${nb}${par}`, panneau: a.panneau }
-    : { titre: `${a.ville} : affiche recouverte`, corps: `${a.lieu}. ${a.autre} a collé sur votre affiche ${a.affiche}.${nb}${par}`, panneau: a.panneau };
+    : { titre: `${a.ville} : ${a.affiche ? 'affiche recouverte' : 'panneau pris'}`, corps: `${a.lieu}. ${a.autre} a collé ${a.affiche ? `sur votre affiche ${a.affiche}` : 'sur ce panneau'}.${nb}${par}`, panneau: a.panneau };
 }
 
 async function envoyer() {
