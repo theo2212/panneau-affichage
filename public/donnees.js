@@ -1,11 +1,4 @@
-// Les panneaux et les mairies. Une ligne par commune : Commune|adresse|adresse…
-// m = liste publiée par la mairie, s = source non officielle à confirmer.
-// L'identifiant d'un panneau vient de son rang dans la ligne : ajoutez toujours à la fin, ne réordonnez pas.
-const PANNEAUX={m:`Lardy|Mairie annexe, 5 bis route de Saint-Vrain|Parking du collège Germaine Tillion, face au 48 rue de Cochet|76 rue de Cochet, dans le virage après la nationale|Gare de Bouray, parvis (Lardy Pâté)|Rue Jacques Cartier, en face de Roady|Rue Jacques Cartier, devant la future salle polyvalente|Grande Rue, face à la mairie|Gare du Bourg, rue de la Roche qui Tourne|Gymnase Grenault, rue de Panserot
-Breuillet|École Port-Sud, avenue Surcouf|École Camille Magné, rue des Écoles|Terres Solles, angle rue des Vendanges et rue des Terres Solles|Passage à niveau de la gare Breuillet-Village, face à l'arrêt de bus|Gymnase, rue des Prairies`,
-s:`Brétigny-sur-Orge|100 avenue Salvador Allende|2 rue de la Côte de Valorge|4 avenue du Colonel Rozanoff|4 rue Victor Hugo|45 rue de la Mairie|45 rue de la Mairie (2e fiche, doublon possible)
-Égly|26 rue Molière
-Saint-Germain-lès-Arpajon|1 rue de la Commune de Paris|5 rue des Cendrennes`};
+// Les mairies et les partis. Les adresses des panneaux sont dans la base : il faut un compte pour les lire.
 
 // Commune|e-mail|téléphone
 const MAIRIES=`Angervilliers|contact@ville-angervilliers.fr|01 64 59 02 06
@@ -57,10 +50,6 @@ Villeconin|mairie.villeconin@wanadoo.fr|01 60 80 36 08
 Villeneuve-sur-Auvers|mairie-villeneuve-sur-auvers@wanadoo.fr|01 60 80 42 25`.split('\n').map(l=>{const[c,m,t]=l.split('|');return{c,m,t}});
 
 // Position de chaque panneau : [latitude, longitude, 1 si approximative]
-const POSITIONS={'s-bretignysurorge-1':[48.622537,2.313917],'s-bretignysurorge-2':[48.609318,2.281319],'s-bretignysurorge-3':[48.602297,2.305764],'s-bretignysurorge-4':[48.607604,2.305962],'s-bretignysurorge-5':[48.611587,2.305127],'s-bretignysurorge-6':[48.611587,2.305377,1],
-'s-egly-1':[48.580749,2.23114],'s-saintgermainlesarpajon-1':[48.606003,2.255496],'s-saintgermainlesarpajon-2':[48.597867,2.275127],
-'m-breuillet-1':[48.574537,2.194788],'m-breuillet-2':[48.569684,2.171942],'m-breuillet-3':[48.573866,2.179283],'m-breuillet-4':[48.564941,2.171712],'m-breuillet-5':[48.569395,2.17952],
-'m-lardy-1':[48.532239,2.294152],'m-lardy-2':[48.523569,2.293064],'m-lardy-3':[48.52237,2.28825,1],'m-lardy-4':[48.533205,2.290633],'m-lardy-5':[48.530395,2.288424],'m-lardy-6':[48.5272,2.2887,1],'m-lardy-7':[48.520632,2.265138],'m-lardy-8':[48.520681,2.255786],'m-lardy-9':[48.51706,2.25282]};
 
 // Partis proposés comme affiches : Nom|sigle ou nom court|couleur de repère, par ordre alphabétique.
 // Règle : au moins un député, ou un candidat déclaré à la présidentielle de 2027 (relevé du 24 décembre 2026).
@@ -69,6 +58,7 @@ const PARTIS=`Debout la France|DLF|#3F74C6
 Équinoxe|Équinoxe|#0E8C86
 Génération écologie|GÉ|#5E9E2E
 Horizons|Horizons|#1597B5
+Identité-Libertés|IDL|#4A4E9E
 La Convention|Convention|#B8436B
 La France humaniste|LFH|#64748B
 La France insoumise|LFI|#C2391B

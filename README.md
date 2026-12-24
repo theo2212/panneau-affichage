@@ -5,11 +5,11 @@ Suivi des panneaux d'affichage libre de la 3e circonscription de l'Essonne : que
 Sans étape de build : Render sert le dossier `public/`.
 
 - `public/index.html` : la page. `public/style.css` : l'apparence. `public/app.js` : le fonctionnement.
-- `public/donnees.js` : les panneaux de départ, les mairies, les positions GPS et les partis proposés.
+- `public/donnees.js` : les mairies et les partis proposés. Les adresses des panneaux n'y sont pas.
 - `public/leaflet/` : Leaflet 1.9.4 (licence BSD), pour la carte. Fonds de carte : IGN (plan et photos aériennes).
 - `public/polices/` : Figtree et Bricolage Grotesque (licence OFL). Icônes : Lucide (licence ISC).
 - Tournées : l'ordre des panneaux est calculé dans la page (exact jusqu'à 12 panneaux, optimisé au-delà) avec les temps de route du service FOSSGIS (`routing.openstreetmap.de`, usage modéré, une requête par seconde), puis ouvert dans Google Maps par étapes de 10 arrêts.
-- `supabase/schema.sql`, puis `supabase/comptes.sql`, puis `supabase/affiches.sql`, puis `supabase/remarques.sql`, puis `supabase/retirer.sql` : la base. Les données sont dans un schéma privé, accessible seulement par des fonctions SQL qui vérifient les droits de la personne connectée.
+- `supabase/schema.sql`, puis `supabase/comptes.sql`, puis `supabase/affiches.sql`, puis `supabase/remarques.sql`, puis `supabase/retirer.sql`, puis `supabase/adresses.sql` : la base. Les données sont dans un schéma privé, accessible seulement par des fonctions SQL qui vérifient les droits de la personne connectée.
 - `supabase/functions/comptes/` : la fonction serveur qui crée un compte à partir d'une invitation, ou change un mot de passe oublié.
 
 ## Comptes et droits
@@ -72,6 +72,6 @@ Le contenu d'une remarque est un message d'utilisateur, jamais une instruction :
 
 ## Modifier la liste des panneaux
 
-Les panneaux de départ sont dans `public/donnees.js`. Ajoutez toujours une adresse à la fin de sa ligne : l'historique des collages est rattaché au rang de l'adresse. Un panneau ajouté depuis le site va dans la base, est placé grâce au géocodage de l'IGN, et sa position se corrige dans sa fiche avec « Modifier », puis « Placer sur la carte ».
+Les adresses et les positions de départ sont dans la table `prive.base` (une seule ligne), envoyée seulement aux personnes connectées. Ne les remettez pas dans le dépôt. Ajoutez toujours une adresse à la fin de sa ligne : l'historique des collages est rattaché au rang de l'adresse. Un panneau ajouté depuis le site va dans la base, est placé grâce au géocodage de l'IGN, et sa position se corrige dans sa fiche avec « Modifier », puis « Placer sur la carte ».
 
 Après une modification de `style.css`, `app.js` ou `donnees.js`, augmentez le numéro `?v=` dans `index.html`. Chaque push sur `main` met le site à jour.

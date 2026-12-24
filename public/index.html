@@ -13,7 +13,7 @@
 <link rel="manifest" href="app.webmanifest">
 <link rel="preload" href="polices/figtree.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="leaflet/leaflet.css">
-<link rel="stylesheet" href="style.css?v=9">
+<link rel="stylesheet" href="style.css?v=10">
 </head><body class="out">
 <!-- Icônes : Lucide, licence ISC (https://lucide.dev/license) -->
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -97,8 +97,8 @@
 <p class="intro">Ajoutez la photo d'une affiche : elle apparaît sur la carte, sur chaque panneau où elle est collée.</p><div id="pl"></div>
 </section>
 
-<section class="vue" id="v-remarques" hidden><header class="tete"><button class="retour" data-retour><svg class="i" aria-hidden="true"><use href="#i-chevron-left"/></svg>Plus</button><h1>Remarques</h1></header>
-<p class="intro">Un souci, une question, une idée ? Écrivez-le. Les responsables et Claude, un assistant IA, lisent les remarques et répondent ici.</p><button class="go" id="rnew"><svg class="i" aria-hidden="true"><use href="#i-message-square-text"/></svg>Écrire une remarque</button><div id="rl"></div>
+<section class="vue" id="v-remarques" hidden><header class="tete"><button class="retour" data-retour><svg class="i" aria-hidden="true"><use href="#i-chevron-left"/></svg>Plus</button><h1>Proposer une amélioration</h1></header>
+<p class="intro">Un souci, une question, une idée ? Écrivez-le. Les responsables et Claude, un assistant IA, lisent les messages et répondent ici.</p><button class="go" id="rnew"><svg class="i" aria-hidden="true"><use href="#i-message-square-text"/></svg>Écrire un message</button><div id="rl"></div>
 </section>
 
 <section class="vue" id="v-mairies" hidden><header class="tete"><button class="retour" data-retour><svg class="i" aria-hidden="true"><use href="#i-chevron-left"/></svg>Plus</button><h1>Mairies</h1></header>
@@ -114,7 +114,7 @@
 <section class="vue" id="v-sources" hidden><header class="tete"><button class="retour" data-retour><svg class="i" aria-hidden="true"><use href="#i-chevron-left"/></svg>Plus</button><h1>Sources</h1></header>
 <div class="groupe bloc prose">
 <p><b>Panneaux publiés par la mairie.</b> 9 par la <a href="https://www.ville-lardy.fr/culture-sports-et-loisirs/vie-associative/affichage-libre/" target="_blank" rel="noopener">ville de Lardy</a> et 5 par la <a href="https://www.ville-breuillet.fr/RLP-(R%C3%A8glement-Local-de-Publicit%C3%A9)-/248/" target="_blank" rel="noopener">ville de Breuillet</a>.</p>
-<p><b>Panneaux non officiels.</b> 9 recensés par <a href="https://www.absurdediffusion.eu/annuaire?dept=91" target="_blank" rel="noopener">Absurde Diffusion</a> à Brétigny, Égly et Saint-Germain-lès-Arpajon. À confirmer sur place ou auprès de la mairie. Ils portent un « ? » sur la carte.</p>
+<p><b>Panneaux non officiels.</b> 9 recensés par <a href="https://www.absurdediffusion.eu/annuaire?dept=91" target="_blank" rel="noopener">Absurde Diffusion</a> à Brétigny, Égly et Saint-Germain-lès-Arpajon. À confirmer sur place ou auprès de la mairie. L'appli le rappelle sur leur fiche.</p>
 <p><b>Contacts des mairies.</b> <a href="https://ume.asso.fr/IMG/pdf/liste-maires-site-2026-2032.pdf" target="_blank" rel="noopener">Union des maires de l'Essonne</a>, liste du 17 décembre 2026. Pour Arpajon : <a href="https://www.banatic.interieur.gouv.fr/commune/91021-Arpajon" target="_blank" rel="noopener">ministère de l'Intérieur</a>.</p>
 <p><b>Carte et positions.</b> <a href="https://geoservices.ign.fr/" target="_blank" rel="noopener">IGN</a> et Base adresse nationale, complétées avec OpenStreetMap.</p>
 <p><b>Trajets.</b> Données <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>, calcul par le service de <a href="https://routing.openstreetmap.de/about.html" target="_blank" rel="noopener">FOSSGIS</a>. Votre position lui est envoyée arrondie à 100 m environ.</p></div>
@@ -153,8 +153,8 @@
 <form id="afm"><div class="phot"><span id="afv"></span><label class="sec" id="afl"><svg class="i" aria-hidden="true"><use href="#i-camera"/></svg><span id="aflt"></span><input type="file" id="afi" accept="image/*"></label></div>
 <div id="afn"><label class="ch" id="afxl">Nom de l'affiche<input id="afx" maxlength="80" placeholder="Réunion du 14 janvier"></label><label class="ch">Parti<select id="afs"></select></label></div>
 <button class="go" id="afo">Enregistrer</button></form><div class="actions"><button type="button" id="afr"><svg class="i" aria-hidden="true"><use href="#i-image-off"/></svg>Retirer la photo</button><button type="button" id="afz" class="bad"><svg class="i" aria-hidden="true"><use href="#i-trash-2"/></svg>Retirer de la liste</button></div></dialog>
-<dialog id="rq" class="feuille" aria-labelledby="rqt"><div class="poignee"></div><header class="tf"><div><h2 id="rqt">Écrire une remarque</h2><p id="rqp"></p></div><button type="button" class="rond" data-fermer aria-label="Fermer"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button></header>
-<form id="rf"><textarea id="rx" rows="5" maxlength="1000" aria-label="Votre remarque" placeholder="Dites ce qui ne va pas, ou ce que vous aimeriez."></textarea><p class="doux pt">L'appli joint l'écran où vous étiez et le type de téléphone, pour qu'on comprenne mieux.</p><button class="go" id="rqs">Envoyer</button></form>
+<dialog id="rq" class="feuille" aria-labelledby="rqt"><div class="poignee"></div><header class="tf"><div><h2 id="rqt"></h2><p id="rqp"></p></div><button type="button" class="rond" data-fermer aria-label="Fermer"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button></header>
+<form id="rf"><textarea id="rx" rows="5" maxlength="1000" aria-label="Votre message" placeholder="Dites ce qui ne va pas, ou ce que vous aimeriez."></textarea><p class="doux pt">L'appli joint l'écran où vous étiez et le type de téléphone, pour qu'on comprenne mieux.</p><button class="go" id="rqs">Envoyer</button></form>
 </dialog>
 
 <dialog id="lk" class="feuille" aria-labelledby="lkt"><div class="poignee"></div><header class="tf"><div><h2 id="lkt"></h2></div><button type="button" class="rond" data-fermer aria-label="Fermer"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button></header>
@@ -169,6 +169,9 @@
 <form id="acf" method="post" novalidate><input name="username" id="acu" autocomplete="username" hidden><label class="ch">Mot de passe actuel<span class="pw"><input id="ao" name="password" type="password" autocomplete="current-password" maxlength="72"><button type="button" data-eye="ao">Voir</button></span></label><label class="ch">Nouveau mot de passe, 10 caractères au moins<span class="pw"><input id="an" name="new-password" type="password" autocomplete="new-password" maxlength="72" passwordrules="minlength: 10;"><button type="button" data-eye="an">Voir</button></span></label><button class="go" id="acb">Changer le mot de passe</button></form><div class="actions"><button type="button" id="acx" class="bad"><svg class="i" aria-hidden="true"><use href="#i-log-out"/></svg>Se déconnecter</button></div>
 </dialog>
 
+<dialog id="vl" class="feuille" aria-labelledby="vlt"><div class="poignee"></div><header class="tf"><div><h2 id="vlt">Quelles villes ?</h2><p>Cochez-en une ou plusieurs.</p></div><button type="button" class="rond" data-fermer aria-label="Fermer"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button></header>
+<div id="vll" class="groupe"></div><label class="bascule"><span>Revenir au départ à la fin</span><input type="checkbox" role="switch" id="vlb"></label><button type="button" class="lien" id="vlp">Choisir panneau par panneau</button>
+<div class="bas"><p id="vln" role="status"></p><button type="button" class="go" id="vlg"></button></div></dialog>
 <dialog id="fl" class="feuille" aria-labelledby="flt"><div class="poignee"></div><header class="tf"><div><h2 id="flt"></h2><span id="fle" class="et"></span></div><button type="button" class="rond" data-fermer aria-label="Fermer"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button></header>
 <div id="flc" tabindex="0" role="log" aria-label="Messages"></div>
 <form id="flf"><textarea id="flx" rows="2" maxlength="1000" aria-label="Votre réponse"></textarea><button class="go" id="fls">Envoyer</button></form>
@@ -177,6 +180,6 @@
 <dialog id="gd" aria-labelledby="gdt"><div id="trou"></div><div id="bulle"><p id="gdn"></p><h2 id="gdt" tabindex="-1"></h2><div id="gdc"></div><div class="duo"><button type="button" class="sec" id="gdp"></button><button type="button" class="go" id="gds"></button></div></div></dialog>
 <div id="toast" role="status" hidden><span id="tt"></span><button id="tu">Annuler</button></div>
 <script src="leaflet/leaflet.js"></script>
-<script src="donnees.js?v=9"></script>
-<script src="app.js?v=9"></script>
+<script src="donnees.js?v=10"></script>
+<script src="app.js?v=10"></script>
 </body></html>

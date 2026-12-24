@@ -255,3 +255,8 @@ body.pick #nav{display:grid;visibility:hidden}
 #nbp{display:block;font-weight:650}#nbp:empty{display:none}.nb{margin-top:22px}
 #dlg{max-height:min(84dvh,760px)}
 @media(max-width:350px){.ac{font-size:12.5px;padding-inline:1px}}
+/* Choix des villes */
+#vll{border:2px solid var(--trait);margin-bottom:14px}#vll .r{min-height:70px}#vll .r .co{width:34px;height:34px;border:2.5px solid #5B6690;border-radius:10px}#vll .r[aria-pressed=true]{background:var(--teinte)}#vll .r[aria-pressed=true] .co{border-color:var(--bleu)}#vll>*+*::before{left:0!important}
+#vl .bas{position:sticky;bottom:calc(-22px - var(--bs));z-index:2;margin:10px -20px 0;padding:14px 20px 10px;background:linear-gradient(transparent,var(--carte) 14px);text-align:center}#vl .bas .go{width:100%}#vln{font-weight:650;margin-bottom:8px}#vln:empty{display:none}
+#v-remarques h1{font-size:29px}
+#vll{margin-top:14px}
