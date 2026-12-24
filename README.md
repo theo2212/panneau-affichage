@@ -43,6 +43,12 @@ Une affiche est une photo ajoutée depuis le site, réduite sur le téléphone a
 
 Les partis de `donnees.js` suivent une seule règle : au moins un député, ou un candidat déclaré à la présidentielle de 2027. Ils sont dans l'ordre alphabétique, avec une couleur de repère. Aucun logo ni affiche officielle n'est fourni avec le site.
 
+## Aide et première ouverture
+
+L'onglet « Aide » explique chaque geste, selon le rôle de la personne. Après une inscription sur téléphone, le site montre comment le mettre sur l'écran d'accueil (iPhone ou Android), puis une courte visite guidée s'ouvre. Elle n'apparaît qu'une fois par appareil et se relance depuis « Aide ».
+
+Sur iPhone, l'appli de l'écran d'accueil ne partage pas la connexion de Safari : il faut se reconnecter une fois.
+
 ## Modifier la liste des panneaux
 
 Les panneaux de départ sont dans `public/donnees.js`. Ajoutez toujours une adresse à la fin de sa ligne : l'historique des collages est rattaché au rang de l'adresse. Un panneau ajouté depuis le site va dans la base, est placé grâce au géocodage de l'IGN, et sa position se corrige dans sa fiche avec « Modifier », puis « Placer sur la carte ».
