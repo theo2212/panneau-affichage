@@ -1,6 +1,6 @@
 // Les mairies et les partis. Les adresses des panneaux sont dans la base : il faut un compte pour les lire.
 
-// Commune|e-mail|téléphone
+// Commune|e-mail|téléphone. Les 47 communes de la 3e circonscription, et Ollainville (4e), suivie aussi.
 const MAIRIES=`Angervilliers|contact@ville-angervilliers.fr|01 64 59 02 06
 Arpajon|standard@arpajon91.fr|01 69 26 15 05
 Authon-la-Plaine|mairiedauthonlaplaine@orange.fr|01 64 95 51 07
@@ -32,6 +32,7 @@ Leuville-sur-Orge|mairie@leuville.fr|01 60 85 29 60
 Marolles-en-Hurepoix|mairie@marolles-en-hurepoix.fr|01 69 14 14 40
 Mauchamps|mairie@mauchamps.org|01 60 82 20 79
 Mérobert|mairie.merobert@wanadoo.fr|09 62 32 20 17
+Ollainville|accueil@mairie-ollainville91.fr|01 69 26 19 19
 Plessis-Saint-Benoist|mairie.plessis-saint-benoit@wanadoo.fr|01 64 95 51 26
 Richarville|mairie-richarville@wanadoo.fr|01 64 95 70 67
 Roinville|contact@mairie-roinville.fr|01 64 59 72 82

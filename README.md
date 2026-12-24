@@ -20,7 +20,7 @@ Personne ne peut s'inscrire seul. Un administrateur crée un lien d'invitation d
 | Rôle | Peut |
 | --- | --- |
 | Lecture seule | voir la carte et les collages, préparer une tournée, écrire une remarque |
-| Colleur | + enregistrer ses collages, signaler une affiche arrachée |
+| Colleur | + enregistrer ses collages, signaler une affiche arrachée ou recouverte par un autre parti |
 | Responsable | + ajouter, déplacer ou supprimer des panneaux, gérer les affiches et les mairies |
 | Administrateur | + gérer les comptes (sauf le sien) |
 
@@ -57,6 +57,10 @@ L'appli s'adresse à des personnes âgées : pas de petit texte (14 px au moins,
 ## Nombre d'affiches
 
 Un responsable indique dans la fiche de chaque panneau combien d'affiches prévoir (champ `nb`, de 1 à 99). Sans nombre, l'appli affiche « ? » et n'invente rien. L'onglet Tournée fait le total à emporter.
+
+## Classement
+
+Un panneau collé vaut un point, une fois par jour et par personne. Une affiche retirée moins de 24 heures après est une erreur et ne compte pas. Le calcul se fait dans la page (`points`), à partir de l'historique des panneaux (30 collages gardés par panneau).
 
 ## Remarques
 
