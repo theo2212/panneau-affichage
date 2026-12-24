@@ -20,7 +20,7 @@ const K={m:'Confirmé par la mairie',v:'Vérifié sur place',s:'Non officiel, à
 const OFF={Lardy:1,Breuillet:1}; // communes dont la liste est déjà en ligne
 // Droits. Le serveur les vérifie à chaque action ; ici on ne fait que masquer les boutons inutiles.
 const NIV={lecteur:1,colleur:2,responsable:3,admin:4};
-const ROL={lecteur:['Lecture seule','Voir la carte et les collages, préparer une tournée.'],colleur:['Colleur','Voir la carte, enregistrer des collages, signaler une affiche arrachée.'],responsable:['Responsable','Comme un colleur, et aussi ajouter, déplacer ou supprimer des panneaux, gérer les affiches et les mairies.'],admin:['Administrateur','Tout faire, et gérer les comptes et leurs droits.']};
+const ROL={lecteur:['Lecture seule','Regarder la carte et préparer une tournée, sans rien modifier.'],colleur:['Colleur','Noter ses collages et signaler une affiche arrachée ou recouverte par un autre parti.'],responsable:['Responsable','Tout ce que fait un colleur. En plus : ajouter ou supprimer des panneaux, ajouter des affiches, contacter les mairies.'],admin:['Administrateur','Tout faire. En plus : inviter des personnes et gérer leurs accès.']};
 const droit=i=>(ROL[i]||['?'])[0],R=()=>NIV[moi?.role]||1;
 
 // ---- État
@@ -75,13 +75,13 @@ function repere(x,o={}){const s=state(x),v=o.n?null:vu(x);return v?`<span class=
 const flou=x=>x.k=='s'||!!x.pos?.[2];
 
 // ---- Navigation
-const SOUS=['affiches','remarques','mairies','comptes','sources'],VUES=['carte','liste','tour','aide','plus',...SOUS];
+const SOUS=['classement','affiches','remarques','mairies','comptes','sources'],VUES=['carte','liste','tour','aide','plus',...SOUS];
 const permis=v=>VUES.includes(v)&&(v!='mairies'||R()>2)&&(v!='comptes'||R()>3);
 // Sur grand écran la carte est toujours là : son onglet devient la liste.
 const ici=v=>{v=permis(v)?v:'carte';return v=='carte'&&large.matches?'liste':v};
 let dv='carte'; // dernier écran utile, joint aux remarques
-function aller(v,pousse){if(placing)unplace();if(!undo)tait();const m=v==vue;vue=ici(v);if(pousse)history.pushState({v:vue},'');if(vue!='plus'&&vue!='remarques')dv=vue;keep();draw();$('v-'+vue).scrollTop=0;if(m&&vue=='carte'){fit=null;pins()}if(vue=='comptes')comptes()}
-addEventListener('popstate',e=>{if(SOUS.includes(vue)||e.state?.v){vue=permis(e.state?.v)?e.state.v:'plus';keep();draw();if(vue=='comptes')comptes()}});
+function aller(v,pousse){if(placing)unplace();tait();const m=v==vue;vue=ici(v);if(pousse)history.pushState({v:vue},'');else if(history.state?.v)history.replaceState(null,'');if(vue!='plus'&&vue!='remarques')dv=vue;keep();draw();$('v-'+vue).scrollTop=0;if(m&&vue=='carte'){fit=null;pins()}if(vue=='comptes')comptes()}
+addEventListener('popstate',e=>{const S_=SOUS.includes(vue);if(S_||e.state?.v){vue=!S_&&permis(e.state.v)?e.state.v:'plus';keep();draw();if(vue=='comptes')comptes()}});
 document.addEventListener('click',e=>{const b=e.target.closest('[data-v],[data-retour],[data-compte],[data-t]');if(!b)return;const d=b.dataset;
  if(d.v)aller(d.v,SOUS.includes(d.v));else if('retour'in d)history.state?.v==vue?history.back():aller('plus');else if('compte'in d)compte();else actT(d.t)});
 
@@ -100,19 +100,19 @@ function draw(){
  if(!P.some(p=>p[0]==f.et))f.et='';
  document.querySelectorAll('[data-puces]').forEach(z=>{const a=z.contains(document.activeElement);if(peindre(z,P.map(([k,t])=>`<button class="puce" data-et="${k}" aria-pressed="${k==f.et}"><b>${ready?nb(k):''}</b><span>${t}</span></button>`).join(''))&&a)z.querySelector('[aria-pressed=true]')?.focus()});
  const C={};A.forEach(x=>{if(x.k!='x')C[x.c]=(C[x.c]||0)+1});if(f.com)C[f.com]??=0;
- peindre($('com'),'<option value="">Toutes les communes</option>'+Object.keys(C).sort((a,b)=>a.localeCompare(b,'fr')).map(c=>`<option value="${esc(c)}">${esc(c)} (${C[c]})</option>`).join(''));$('com').value=f.com;
- ({liste:listeUI,tour:tourUI,aide:aideUI,plus:plusUI,affiches:affichesUI,remarques:remarquesUI,mairies:mairiesUI,comptes:comptesUI})[vue]?.();
+ peindre($('com'),'<option value="">Toutes les villes</option>'+Object.keys(C).sort((a,b)=>a.localeCompare(b,'fr')).map(c=>`<option value="${esc(c)}">${esc(c)} (${C[c]})</option>`).join(''));$('com').value=f.com;
+ ({liste:listeUI,tour:tourUI,aide:aideUI,plus:plusUI,classement:classementUI,affiches:affichesUI,remarques:remarquesUI,mairies:mairiesUI,comptes:comptesUI})[vue]?.();
  basUI();pins();choixUI()}
 const initiales=()=>(moi?.nom||'').split(/[\s-]+/).filter(Boolean).slice(0,2).map(m=>m[0].toUpperCase()).join('')||'?';
 document.addEventListener('click',e=>{const b=e.target.closest('[data-et]');if(!b)return;f.et=b.dataset.et;if(f.et=='np'&&vue=='carte')aller('liste');else draw()});
 $('com').onchange=()=>{f.com=$('com').value;draw()};$('q').oninput=()=>{f.q=$('q').value;draw()};
 
 // ---- Liste
-function resume(x){const l=x.h[0];return x.cv?`<small>${l?'Recouverte par ':'Affiche d’un autre : '}${esc(x.cv.p)}, ${ago(x.cv.at)}</small>`:l?`<small>${esc(l.p)}, ${ago(l.at)}${x.gone?'. Arrachée':''}</small>`:'<small>Rien de collé</small>'}
+function resume(x){const l=x.h[0];return x.cv?`<small>${l?'Recouverte par ':'Affiche d’un autre : '}${esc(x.cv.p)}, ${ago(x.cv.at)}</small>`:l?`<small>${esc(l.p)}, ${ago(l.at)}${x.gone?'. Arrachée':''}</small>`:''}
 function ligne(x){const c=pick&&x.k!='x',r=`<button class="r" ${c?`data-pk="${esc(x.id)}" aria-pressed="${pick.has(x.id)}"`:`data-id="${esc(x.id)}"`}>${repere(x,{x:x.k=='x'})}<span class="tx"><strong>${esc(x.p)}</strong>${x.k=='x'?'':etiq(state(x))}${resume(x)}${x.nb&&x.k!='x'&&state(x)!='ok'?`<small>Prévoir ${s_(x.nb,'affiche')}</small>`:''}${x.k=='s'?'<small>Adresse à vérifier sur place</small>':''}${x.note?`<small>${esc(x.note)}</small>`:''}</span>${c?`<span class="co">${ico('check')}</span>`:ico('chevron-right')}</button>`;
  return c||x.k=='x'||R()<3?r:`<div class="sw" data-sw="${esc(x.id)}"><button class="sd" tabindex="-1" aria-hidden="true">Supprimer</button>${r}</div>`}
-function listeUI(){const G={};view().forEach(x=>(G[x.c]??=[]).push(x));
- if(peindre($('list'),Object.keys(G).sort((a,b)=>a.localeCompare(b,'fr')).map(c=>`<h2 class="gt">${esc(c)}<span>${G[c].length}</span></h2><div class="groupe">${G[c].map(ligne).join('')}</div>`).join('')||`<p class="vide">${f.et=='old'?'Rien à refaire pour le moment.':f.et=='ok'?"Aucune affiche en place pour l'instant.":f.et=='never'?'Tous les panneaux ont déjà une affiche.':ready?'Aucun panneau trouvé. Essayez un autre mot ou une autre commune.':'Chargement…'}</p>`))sw=null}
+function listeUI(){$('tv2').hidden=!f.com;$('tv2n').textContent=f.com;const G={};view().forEach(x=>(G[x.c]??=[]).push(x));
+ if(peindre($('list'),Object.keys(G).sort((a,b)=>a.localeCompare(b,'fr')).map(c=>`<h2 class="gt">${esc(c)}<span>${G[c].length}</span></h2><div class="groupe">${G[c].map(ligne).join('')}</div>`).join('')||`<p class="vide">${f.et=='old'?'Rien à refaire pour le moment.':f.et=='ok'?"Aucune affiche en place pour l'instant.":f.et=='never'?'Tous les panneaux ont déjà une affiche.':ready?'Aucun panneau trouvé. Essayez un autre mot ou une autre ville.':'Chargement…'}</p>`))sw=null}
 $('list').onclick=e=>{const b=e.target.closest('[data-id],[data-pk]');if(b)b.dataset.pk?choose(b.dataset.pk):open(b.dataset.id)};
 const clip=async(t,m)=>{try{await navigator.clipboard.writeText(t);say(m)}catch{say('Copie refusée par le navigateur.')}};
 // Glisser vers la gauche pour supprimer, comme dans Mail : un peu = bouton, à fond = suppression directe.
@@ -155,19 +155,20 @@ function parVille(V){if(f.com||tour&&!pick||placing||sel||map.getZoom()>=13)retu
 function villes(G){vm.forEach(m=>m.remove());vm=[];if(!G)return;
  const L_=Object.entries(G).map(([c,X])=>{const la=X.reduce((a,x)=>a+x.pos[0],0)/X.length,lo=X.reduce((a,x)=>a+x.pos[1],0)/X.length,q=map.latLngToContainerPoint([la,lo]);return{c,X,la,lo,x:q.x,y:q.y}}).sort((a,b)=>b.X.length-a.X.length);
  // le nom se met du côté où il ne cache rien
- const pres=Math.min(...L_.flatMap((a,i)=>L_.slice(i+1).map(b=>Math.hypot(a.x-b.x,a.y-b.y)))),D=pres<54?20:28,mots=c=>{const i=c.length>14?c.lastIndexOf('-',Math.ceil(c.length/2)+2):-1;return i>0?[c.slice(0,i+1),c.slice(i+1)]:[c]},B=[];
+ const pres=Math.min(...L_.flatMap((a,i)=>L_.slice(i+1).map(b=>Math.hypot(a.x-b.x,a.y-b.y)))),D=pres<54?20:28,mots=c=>{const i=c.length>14?c.lastIndexOf('-',Math.ceil(c.length/2)+2):-1;return i>0?[c.slice(0,i+1),c.slice(i+1)]:[c]};
  const cache=(a,b)=>Math.max(0,Math.min(a[2],b[2])-Math.max(a[0],b[0]))*Math.max(0,Math.min(a[3],b[3])-Math.max(a[1],b[1])),ronds=L_.map(v=>[v.x-D,v.y-D,v.x+D,v.y+D]);
- for(const v of L_){const w=mots(v.c),l=Math.max(...w.map(m=>m.length))*9.4+8,h=w.length*20+2;
-  const P={b:[v.x-l/2,v.y+D,v.x+l/2,v.y+D+h],h:[v.x-l/2,v.y-D-h,v.x+l/2,v.y-D],d:[v.x+D,v.y-h/2,v.x+D+l,v.y+h/2],g:[v.x-D-l,v.y-h/2,v.x-D,v.y+h/2]};
-  const pr=k=>ronds.reduce((a,o,i)=>a+(L_[i]==v?0:cache(P[k],o)),0)+B.reduce((a,o)=>a+cache(P[k],o),0),k=Object.keys(P).reduce((m,k)=>pr(k)<pr(m)-60?k:m,'b');B.push(P[k]);
-  const n=v.X.length,ch=pick?v.X.filter(x=>pick.has(x.id)).length:0,fini=v.X.every(x=>state(x)=='ok');
+for(const v of L_){const w=v.w=mots(v.c),l=Math.max(...w.map(m=>m.length))*9.4+8,h=w.length*20+2,{x,y}=v,q=D*.72;
+  v.P={b:[x-l/2,y+D,x+l/2,y+D+h],h:[x-l/2,y-D-h,x+l/2,y-D],d:[x+D,y-h/2,x+D+l,y+h/2],g:[x-D-l,y-h/2,x-D,y+h/2],bd:[x+q,y+q,x+q+l,y+q+h],bg:[x-q-l,y+q,x-q,y+q+h],hd:[x+q,y-q-h,x+q+l,y-q],hg:[x-q-l,y-q-h,x-q,y-q]};v.k='b'}
+ const W_=map.getSize(),gene=(v,k)=>{const R_=v.P[k];return L_.reduce((a,o,i)=>a+(o==v?0:3*cache(R_,ronds[i])+cache(R_,o.P[o.k])),0)+40*Math.max(0,4-R_[0],R_[2]-W_.x+4)};
+ for(let t=0;t<4;t++)for(const v of L_)v.k=Object.keys(v.P).reduce((m,k)=>gene(v,k)<gene(v,m)-20?k:m,'b');
+ for(const v of L_){const w=v.w,k=v.k,n=v.X.length,ch=pick?v.X.filter(x=>pick.has(x.id)).length:0,fini=v.X.every(x=>state(x)=='ok');
   vm.push(L.marker([v.la,v.lo],{icon:L.divIcon({className:'ville '+(D<28?'petit ':'')+k+(ch?' ch':fini?' fini':''),iconSize:[2*D,2*D],iconAnchor:[D,D],html:`<span class="vrond">${ch?`${ch}/${n}`:n}</span><span class="vnom">${w.map(esc).join('<br>')}</span>`}),title:`${v.c}, ${px(n)}`,alt:`${v.c}, ${px(n)}`,riseOnHover:true}).on('click',()=>{f.com=v.c;draw()}).addTo(map))}}
-$('tv').onclick=()=>{f.com='';draw()};
+$('tv').onclick=$('tv2').onclick=()=>{f.com='';draw()};
 const cadre=B=>{if(map&&B?.length)map.fitBounds(B,{paddingTopLeft:[34,$('haut').offsetHeight+44],paddingBottomRight:[34,$('bas').offsetHeight+44],maxZoom:16})};
 function line(){if(!map)return;const k=!pick&&tour?.geo?tour.at+'':'';if(tl&&tl.k!=k){tl.remove();tl=null}if(k&&!tl){tl=L.layerGroup([L.polyline(tour.geo,{color:'#fff',weight:9,opacity:.9,interactive:false}),L.polyline(tour.geo,{color:'#2743B5',weight:5,opacity:.85,interactive:false,dashArray:tour.road?null:'8 10'}),...(tour.start?[L.circleMarker(tour.start,{radius:8,color:'#fff',weight:3,fillColor:'#2743B5',fillOpacity:1,interactive:false})]:[])]).addTo(map);tl.k=k}}
 $('fond').onclick=()=>{if(!map)return;const s=!map.hasLayer(map.F[1]);map.removeLayer(map.F[s?0:1]);map.addLayer(map.F[s?1:0]);$('map').classList.toggle('sat',s);$('fond').setAttribute('aria-pressed',s)};
 $('near').onclick=()=>{if(!map)return;$('near').classList.add('att');const fin=t=>{$('near').classList.remove('att');if(t)say(t)};
- map.off('locationfound locationerror').on('locationfound',e=>{fin();moiIci(e.latlng);map.setView(e.latlng,15)}).on('locationerror',()=>fin('Position indisponible. Autorisez la localisation pour ce site.'));map.locate({enableHighAccuracy:true,timeout:12000})};
+ map.off('locationfound locationerror').on('locationfound',e=>{fin();moiIci(e.latlng);map.setView(e.latlng,15)}).on('locationerror',()=>fin('Position introuvable. Autorisez la position dans les réglages du téléphone, puis réessayez.'));map.locate({enableHighAccuracy:true,timeout:12000})};
 // bas de la carte : préparer une tournée, ou le prochain arrêt
 function basUI(){const T=etapes(),d=T.filter(isDone).length,x=T.find(y=>!isDone(y));
  peindre($('bas'),pick?'':!tour?`<button class="go" data-t="villes">${ico('route')}Préparer une tournée</button>`:
@@ -214,20 +215,22 @@ function open(id,a){const x=un(id);if(!x)return;cur=id;depart(x);if(a)aff=a;fich
 let avant=null; // vue de la carte avant l'ouverture d'une fiche
 let aff=null,tous=false; // affiche choisie dans la fiche ; grille de tous les partis ouverte
 const tuile=(nom,ch)=>`<label class="tu"><input type="radio" name="aff" value="${esc(nom)}" ${ch?'checked':''}>${affiche(nom)}<span class="co">${ico('check')}</span><b>${esc(nom)}</b></label>`;
-function grille(){const N=names(),rec=lit('affrec',[]).filter(p=>PN[p]),a=[...N,...rec],b=PA.map(p=>p.nom).filter(p=>!rec.includes(p));
+const courantes=()=>{const C={};for(const x of all())for(const e of x.h)if(PN[e.p])C[e.p]=(C[e.p]||0)+1;return Object.keys(C).sort((a,b)=>C[b]-C[a])};
+function grille(){const N=names(),rec=[...new Set([...lit('affrec',[]).filter(p=>PN[p]),...courantes()])].slice(0,3),a=[...N,...rec],b=PA.map(p=>p.nom).filter(p=>!rec.includes(p));
  $('gaf').innerHTML=`<div class="tus">${a.map(m=>tuile(m,m==aff)).join('')}${R()>2?`<button type="button" class="tu" data-a="neuf"><span class="vi">${ico('camera')}</span><b>Mon affiche en photo</b></button>`:''}${tous?'':`<button type="button" class="tu" data-a="tous"><span class="vi">${ico('layout-grid')}</span><b>Tous les partis</b></button>`}</div>${tous?`<h3 class="st">Tous les partis</h3><div class="tus">${b.map(m=>tuile(m,m==aff)).join('')}</div>`:''}`;
  $('paste').disabled=!aff;$('paste').textContent=aff?"J'ai collé ici":'Choisissez une affiche'}
 function fiche(){const x=un(cur);if(!x)return;const G=R(),s=state(x),l=x.h[0],del=x.k=='x',v=vu(x),colle=G>1&&!del;
- const inf=[x.k=='s'?'Adresse à vérifier sur place : elle ne vient pas de la mairie.':'',!x.pos?'Pas encore placé sur la carte.':x.pos[2]?'Position approximative.':''].filter(Boolean).join(' ');
+ const inf=[x.k=='s'?'Adresse à vérifier sur place : la mairie ne l’a pas confirmée.':'',!x.pos?'Pas encore placé sur la carte.':x.pos[2]?'Placé à peu près sur la carte : regardez aux alentours.':''].filter(Boolean).join(' ');
  $('fi').innerHTML=fr(`<div class="ft"><div><h2 id="fit">${esc(x.p)}</h2><p>${esc(x.c)}</p></div></div>
  ${del?'<div class="vu"><p><b>Panneau supprimé</b></p></div>':`<div class="vu ${s}">${v?affiche(v):''}<p>${etiq(s)}${x.cv?`<b>${esc(x.cv.p)}</b>${l?'A recouvert votre affiche':'Affiche d’un autre'}, ${ago(x.cv.at)}.${l?`<br>Dessous : ${esc(l.p)}, collée ${ago(l.at)}${par(l)}.`:''}`:l?`<b>${esc(l.p)}</b>${x.gone?'Arrachée. Elle avait été collée':'Collée'} ${ago(l.at)}${par(l)}.`:'<b>Rien de collé</b>'}<span id="nbp"></span></p></div>${colle&&(l||x.cv)?`<button class="ret" data-a="ret">${ico('trash-2')}Retirer cette affiche</button>`:''}`}
  ${inf||x.note?`<p class="fe">${esc(inf)}${inf&&x.note?'<br>':''}${esc(x.note)}</p>`:''}${remOf(x.id).map(m=>`<p class="fe"><b>Remarque${par(m)} :</b> ${esc(m.t)}</p>`).join('')}
- <div class="acs"><a class="ac" href="${esc(route(x))}" target="_blank" rel="noopener">${ico('navigation')}Y aller</a>${colle?`<button class="ac" data-a="sig">${ico('flag')}Signaler</button>`:''}${del?'':`<button class="ac" data-a="rem">${ico('message-square-text')}Remarque</button>`}${G>2&&!del?`<button class="ac" data-a="mod">${ico('pencil')}Modifier</button>`:''}</div>
- ${del?(G>2?'<button class="go" data-a="rest">Remettre ce panneau</button>':''):!colle?'':`<form id="cof"><h3 class="st">Quelle affiche ?</h3><div id="gaf"></div>
+ <div class="acs"><a class="ac" href="${esc(route(x))}" target="_blank" rel="noopener">${ico('navigation')}Y aller</a>${colle?`<button class="ac" data-a="sig">${ico('flag')}${l?'Arrachée ou recouverte':'Un autre parti a collé'}</button>`:''}${del?'':`<button class="ac" data-a="rem">${ico('message-square-text')}Écrire une remarque</button>`}${G>2&&!del?`<button class="ac" data-a="mod">${ico('pencil')}Modifier le panneau</button>`:''}</div>
+ ${del?(G>2?'<button class="go" data-a="rest">Remettre ce panneau</button>':''):!colle?'':`<form id="cof"><h3 class="st">Quelle affiche avez-vous collée ?</h3><div id="gaf"></div>
  <label class="ch" id="fdl" hidden>Date et heure du collage<input id="fd" type="datetime-local"></label>
- <button type="button" class="lien" data-a="date">Collé à un autre moment ?</button><div class="bas"><button class="go" id="paste"></button></div></form>`}
+ <button type="button" class="lien" data-a="date">Collé à un autre moment ?</button></form>`}
  ${del?'':G>2?`<div class="nb"><span id="nbt">Affiches à prévoir</span><button type="button" class="rond" data-a="moins" aria-label="Une affiche de moins">−</button><output id="nbv" aria-labelledby="nbt"></output><button type="button" class="rond" data-a="plus" aria-label="Une affiche de plus">+</button></div>`:x.nb?`<div class="nb"><span>Affiches à prévoir</span><b>${x.nb}</b></div>`:''}
- ${x.hist.length?`<div class="hist"><h3>Derniers collages</h3><ul>${x.hist.slice(0,5).map(h=>`<li>${esc(h.p)}<small>${esc(when(h.at))}${par(h)}${h.r?', retirée':''}</small></li>`).join('')}</ul>${!del&&x.hist[0].r&&(G>2||G>1&&x.hist[0].by==moi?.id)?`<button class="lien" data-a="un">${ico('undo-2')}Effacer « ${esc(court(x.hist[0].p))} » de cette liste</button>`:''}</div>`:''}`);
+ ${x.hist.length?`<div class="hist"><h3>Derniers collages</h3><ul>${x.hist.slice(0,5).map(h=>`<li>${esc(h.p)}<small>${esc(when(h.at))}${par(h)}${h.r?', retirée':''}</small></li>`).join('')}</ul>${!del&&x.hist[0].r&&(G>2||G>1&&x.hist[0].by==moi?.id)?`<button class="lien" data-a="un">${ico('undo-2')}Effacer « ${esc(court(x.hist[0].p))} » de cette liste</button>`:''}</div>`:''}
+ ${colle?'<div class="bas"><button class="go" id="paste" form="cof"></button></div>':''}`);
  if(colle)grille();nbUI()}
 // Nombre d'affiches à prévoir : l'écran suit le doigt, l'enregistrement part une fois le nombre choisi.
 let nbT=null;
@@ -238,7 +241,7 @@ async function nbSave(){const t=nbT;if(!t)return;nbT=null;clearTimeout(t.tm);con
  const z=await put('panels/'+t.id,{nb:v||null}),nb=nbT?.id==t.id?docs[t.id]?.nb:z?z.doc?.nb:t.av||null;poser(docs,t.id,{...(z?z.doc:docs[t.id]),nb});draw();if(cur==t.id)nbUI();if($('em').open)emMaj()}
 for(const d of['dlg','em'])$(d).addEventListener('close',nbSave);document.addEventListener('visibilitychange',()=>{if(document.hidden)nbSave()});
 // Au départ : la dernière affiche utilisée sur ce téléphone, sinon celle du panneau.
-function depart(x){const N=names(),ok=m=>m&&(N.includes(m)||PN[m]);aff=[lit('affder',''),x.h[0]?.p,N[0]].find(ok)||null;if(PN[aff]&&!lit('affrec',[]).includes(aff))pose('affrec',[aff,...lit('affrec',[])].slice(0,3));tous=!N.length&&!aff}
+function depart(x){const N=names(),ok=m=>m&&(N.includes(m)||PN[m]);aff=[lit('affder',''),x.h[0]?.p,N[0],courantes()[0]].find(ok)||null;if(PN[aff]&&!lit('affrec',[]).includes(aff))pose('affrec',[aff,...lit('affrec',[])].slice(0,3));tous=!N.length&&!aff}
 $('fi').onchange=e=>{if(e.target.name=='aff'){aff=e.target.value;$('paste').disabled=false;$('paste').textContent="J'ai collé ici"}};
 $('fi').onclick=async e=>{const a=e.target.closest('[data-a]')?.dataset.a,id=cur,x=un(id);if(!a||!x)return;
  if(a=='date'){$('fdl').hidden=false;e.target.hidden=true;$('fd').focus()}
@@ -253,7 +256,7 @@ $('fi').onclick=async e=>{const a=e.target.closest('[data-a]')?.dataset.a,id=cur
  if(a=='un'){const quand=x.hist[0].at,z=await ecrire('app_retirer',{panneau:id,quand});if(z)fait(id,z.doc,'Ligne effacée.',()=>ecrire('app_retirer',{panneau:id,quand,remettre:true}))}};
 $('fi').onsubmit=async e=>{e.preventDefault();const id=cur,m=aff,v=$('fd').value,at=v?new Date(v).getTime():null;if(!m)return;if(at>Date.now()+6e4)return say('Cette date est dans le futur.');
  await occupe('paste','Enregistrement…',async()=>{const av=(docs[id]?.h||[]).map(h=>h.at),z=await ecrire('app_coller',{panneau:id,affiche:m,quand:at});if(!z)return;
-  pose('affder',m);if(PN[m])pose('affrec',[m,...lit('affrec',[]).filter(p=>p!=m)].slice(0,3));const q=z.doc.h.find(h=>h.by==moi.id&&!av.includes(h.at))?.at;fait(id,z.doc,'Collage enregistré.',()=>ecrire('app_retirer',{panneau:id,quand:q}))})};
+  pose('affder',m);if(PN[m])pose('affrec',[m,...lit('affrec',[]).filter(p=>p!=m)].slice(0,3));const q=z.doc.h.find(h=>h.by==moi.id&&!av.includes(h.at))?.at;fait(id,z.doc,()=>'Collage enregistré.'+encore(at),()=>ecrire('app_retirer',{panneau:id,quand:q}))})};
 // Signaler : arrachée, recouverte par un autre parti, ou de nouveau en place
 let sid=null;
 function signale(id){const x=un(id);if(!x)return;sid=id;$('sg0p').textContent=lab(x);const l=x.h.length;
@@ -264,14 +267,14 @@ $('sgc').onclick=async e=>{const b=e.target.closest('[data-g],[data-c]');if(!b)r
 
 // ---- Ajouter ou modifier un panneau
 let edi=null,ng=null; // panneau modifié ou « new » ; position du nouveau panneau s'il vient de la carte
-$('nc').innerHTML=`<option value="">Choisissez la commune</option>${COM.map(c=>`<option>${esc(c)}</option>`).join('')}`;
+$('nc').innerHTML=`<option value="">Choisissez la ville</option>${COM.map(c=>`<option>${esc(c)}</option>`).join('')}`;
 function edite(id){const x=id&&un(id);edi=x?id:'new';ng=null;$('edt').textContent=x?'Modifier le panneau':'Nouveau panneau';$('edp').textContent=x?lab(x):'';$('nw').hidden=!!x;$('eda').hidden=!x;$('fkl').hidden=false;$('edi0').hidden=!!x;$('fk').value=x?x.k:'m';$('fo').value=x?x.note:'';$('fnb').value=x?.nb||'';$('na').value='';if(!x)$('nc').value=f.com;$('edv').hidden=true;$('sv').textContent=x?'Enregistrer':'Ajouter ce panneau';fnbUI();$('ed').showModal();$('ed').scrollTop=0}
 // Devant le panneau : la position est connue, il reste à dire combien d'affiches il faut.
 const metres=(x,q)=>km([x.pos[0],x.pos[1]],[q.la,q.lo])*1000;
 function neuf(q,a){edite();ng=q;$('edp').textContent='Placé sur la carte.';$('fkl').hidden=$('edi0').hidden=true;$('na').value=a?.p||'';$('nc').value=a?.c||'';fnbUI();
  // le même panneau est peut-être déjà noté : positions précises à 40 m, approximatives à 150 m
  const pr=all().filter(x=>x.pos&&x.k!='x').map(x=>[metres(x,q),x]).filter(([m,x])=>m<=(x.pos[2]?150:40)).sort((a,b)=>a[0]-b[0])[0];
- const h=pr?`<b>Déjà sur la carte, tout près :</b> ${esc(lab(pr[1]))}.<button type="button" class="mini" data-deja="${esc(pr[1].id)}">C'est ce panneau</button>`:a&&!a.c?`<b>Vous êtes à ${esc(a.v)}</b>, hors des ${COM.length} communes suivies. Si c'est une erreur, choisissez la commune.`:!a?"Adresse introuvable. Écrivez l'adresse ou un repère.":'';
+ const h=pr?`<b>Déjà sur la carte, tout près :</b> ${esc(lab(pr[1]))}.<button type="button" class="mini" data-deja="${esc(pr[1].id)}">C'est ce panneau</button>`:a&&!a.c?`<b>Vous êtes à ${esc(a.v)}</b>, hors des ${COM.length} communes suivies. Si c'est une erreur, choisissez la ville.`:!a?"Adresse introuvable. Écrivez l'adresse ou un repère.":'';
  $('edv').innerHTML=fr(h);$('edv').hidden=!h}
 $('edv').onclick=e=>{const i=e.target.closest('[data-deja]')?.dataset.deja,x=i&&un(i),q=ng;if(!x)return;if(x.pos?.[2]&&q)return save(i,{la:q.la,lo:q.lo,ap:false},'Position corrigée.');$('ed').close();open(i)};
 function fnbUI(){const v=parseInt($('fnb').value)||0;$('fnm').disabled=v<1;$('fnq').disabled=v>98;$('fnh').textContent=ng?"À remplir : combien d'affiches faut-il pour ce panneau ?":v?'':'Laissez vide si vous ne savez pas.'}
@@ -279,7 +282,7 @@ $('fnb').oninput=fnbUI;for(const[i,d]of[['fnm',-1],['fnq',1]])$(i).onclick=()=>{
 $('new').onclick=()=>edite();
 $('edf').onsubmit=async e=>{e.preventDefault();const k=$('fk').value,note=$('fo').value.trim(),nb=Math.min(99,Math.max(0,parseInt($('fnb').value)||0))||null;
  if(edi!='new')return save(edi,{k,note,nb},'Fiche enregistrée.');
- const p=$('na').value.trim(),c=$('nc').value,q=ng;if(!c){$('nc').focus();return say('Choisissez la commune.')}if(!p){$('na').focus();return say("Indiquez l'adresse du panneau.")}
+ const p=$('na').value.trim(),c=$('nc').value,q=ng;if(!c){$('nc').focus();return say('Choisissez la ville.')}if(!p){$('na').focus();return say("Indiquez l'adresse du panneau.")}
  if(q){if(!nb){$('fnl').scrollIntoView({block:'center',behavior:'smooth'});return say("Indiquez le nombre d'affiches avec le bouton\u00a0+.")}
   return occupe('sv','Enregistrement…',async()=>{f.com=f.et='';fit='|';await save('p-'+nid(),{c,p,k:'v',note,nb,h:[],...q,ap:false},'Panneau ajouté sur la carte.')})}
  await occupe('sv','Recherche de l’adresse…',async()=>{const g=await geo(p,c);if(edi!='new'||!$('ed').open)return;await save('p-'+nid(),{c,p,k,note,nb,h:[],...(g||{})},g?(g.ap?'Panneau ajouté, position approximative.':'Panneau ajouté sur la carte.'):'Panneau ajouté. Adresse introuvable : ouvrez sa fiche, puis Modifier, pour le placer.')})};
@@ -333,7 +336,7 @@ const poser=(o,i,d)=>{d?o[i]=d:delete o[i]};
 async function save(id,ch,t){const old=docs[id],p='panels/'+id,z=await put(p,ch);if(!z)return false;
  const inv=old||!id.startsWith('p-')?Object.fromEntries(Object.keys(ch).map(k=>[k,old?.[k]??null])):null;
  fait(id,z.doc,t,()=>put(p,inv));return true}
-function fait(id,doc,t,annule){poser(docs,id,doc);document.querySelectorAll('dialog[open]').forEach(d=>d.close());draw();say(t,async()=>{const z=await annule();if(z){poser(docs,id,z.doc);draw();tait()}})}
+function fait(id,doc,t,annule){poser(docs,id,doc);document.querySelectorAll('dialog[open]').forEach(d=>d.close());draw();say(typeof t=='function'?t():t,async()=>{const z=await annule();if(z){poser(docs,id,z.doc);draw();tait()}})}
 
 // ---- Tournée : choix des panneaux, ordre le plus court, liens Google Maps
 const etapes=()=>{if(!tour)return[];const M=byId();return tour.ids.map(i=>M[i]).filter(x=>x&&x.k!='x')},pt=x=>x[0]+','+x[1];
@@ -341,16 +344,16 @@ $('pback').checked=lit('affback',1)!=0;$('pback').onchange=()=>pose('affback',$(
 function tourUI(){const Z=$('v-tour');
  if(!tour){peindre(Z,`<header class="tete"><h1>Tournée</h1></header><div class="depart">
  <svg class="dessin" viewBox="0 0 300 132" aria-hidden="true"><path d="M44 104C84 134 108 60 152 84s62 34 104-22" fill="none" stroke="var(--bleu)" stroke-width="3.500" stroke-dasharray="1 9" stroke-linecap="round"/>${[[24,58,1],[132,38,2],[236,16,3]].map(([a,b,c])=>`<svg x="${a}" y="${b}" width="44" height="48">${panneau('never',{n:c})}</svg>`).join('')}</svg>
- <h2>Le trajet le plus court, tout seul</h2><p>Cochez une ou plusieurs villes. L'ordre est calculé, puis le trajet s'ouvre dans Google Maps.</p>
+ <h2>Préparez votre tournée</h2>${liste(['Cochez les villes où vous allez.','L’appli trouve le chemin le plus court.','Google Maps vous guide de panneau en panneau.'])}
  <button class="go" data-t="villes">Choisir les villes</button><button class="sec" data-t="choisir">Choisir panneau par panneau</button></div>`);return}
  const T=etapes(),d=T.filter(isDone).length,sv=T.find(x=>!isDone(x)),G=d==T.length?[]:legs(byId()),h=Math.floor((tour.min||0)/60),m=Math.round((tour.min||0)%60);
  const rs=T.filter(x=>!isDone(x)),nt=somme(rs),nq=rs.filter(x=>!x.nb).length;
  const nm=l=>l.a?(l.a==l.b||!l.b?'panneau '+l.a:`panneaux ${l.a} à ${l.b}`)+(l.home?' et retour':''):'retour';
  peindre(Z,`<header class="tete"><h1>Ma tournée</h1></header><div class="resume"><dl><div><dt>${T.length>1?'panneaux':'panneau'}</dt><dd>${T.length}</dd></div>${tour.road?`<div><dt>${tour.back?'retour compris':'de route'}</dt><dd>${tour.km.toFixed(tour.km<10?1:0).replace('.',',')} km</dd></div><div><dt>au volant</dt><dd>${h?h+' h '+String(m).padStart(2,'0'):m+' min'}</dd></div>`:''}</dl>
  <div class="jauge" role="img" aria-label="${d} sur ${T.length} collés">${T.map(x=>`<i class="${isDone(x)?'ok':''}"></i>`).join('')}</div>
- ${nt||nq&&R()>2?`<p class="emp">${ico('image')}<span>${nt?`<b>${s_(nt,'affiche')} ${d?'encore à coller':'à emporter'}</b>`:''}${nq?`<small>${nt?`Sans compter ${px(nq)} au nombre inconnu.`:"Indiquez le nombre d'affiches dans la fiche de chaque panneau : le total s'affichera ici."}</small>`:''}</span></p>${nq&&R()>2?`<button class="lien" data-t="aff">Indiquer les nombres qui manquent</button>`:''}`:''}
- ${d==T.length?`<p><b>Tous les panneaux sont collés.</b></p><button class="go" data-t="end">Terminer la tournée</button>`:G.map((l,i)=>`<a class="${i?'sec':'go'}" href="${esc(l.url)}" target="_blank" rel="noopener">${i?'':ico('navigation')}${G.length>1?`Google Maps, ${nm(l)}`:'Ouvrir dans Google Maps'}</a>`).join('')}</div>
- <ol class="etapes">${tour.ids.map((id,i)=>{const x=T.find(y=>y.id==id);if(!x)return'';const k=isDone(x),t=`<strong>${esc(x.p)}</strong><small>${esc(x.c)}${k?', collé '+ago(x.h[0].at):x.nb?', '+s_(x.nb,'affiche'):''}</small>`;return`<li class="${k?'fait':x==sv?'suiv':''}"><span class="no">${k?ico('check'):i+1}</span>${x==sv?`<div class="groupe"><p>Prochain arrêt</p>${t}<div class="duo"><a class="go" href="${esc(route(x))}" target="_blank" rel="noopener">${ico('navigation')}Y aller</a><button class="sec" data-id="${esc(id)}">${R()>1?"J'ai collé":'Voir la fiche'}</button></div></div>`:`<button class="r" data-id="${esc(id)}"><span class="tx">${t}</span>${ico('chevron-right')}</button>`}</li>`}).join('')}</ol>
+ ${nt||nq&&R()>2?`<p class="emp">${ico('image')}<span>${nt?`<b>${s_(nt,'affiche')} ${d?'encore à coller':'à emporter'}</b>`:''}${nq?`<small>${nt?`Le nombre manque pour ${px(nq)}.`:"Indiquez le nombre d'affiches dans la fiche de chaque panneau : le total s'affichera ici."}</small>`:''}</span></p>${nq&&R()>2?`<button class="lien" data-t="aff">Indiquer les nombres qui manquent</button>`:''}`:''}
+ ${d==T.length?`<p><b>Bravo, tous les panneaux sont collés.</b></p><button class="go" data-t="end">Terminer la tournée</button><button class="sec" data-v="classement">${ico('trophy')}Voir le classement</button>`:G.map((l,i)=>`<a class="${i?'sec':'go'}" href="${esc(l.url)}" target="_blank" rel="noopener">${i?'':ico('navigation')}${G.length>1?`Google Maps, ${nm(l)}`:'Suivre tout le trajet'}</a>`).join('')}</div>
+ <ol class="etapes">${tour.ids.map((id,i)=>{const x=T.find(y=>y.id==id);if(!x)return'';const k=isDone(x),t=`<strong>${esc(x.p)}</strong><small>${esc(x.c)}${k?', collé '+ago(x.h[0].at):x.nb?', '+s_(x.nb,'affiche'):''}</small>`;return`<li class="${k?'fait':x==sv?'suiv':''}"><span class="no">${k?ico('check'):i+1}</span>${x==sv?`<div class="groupe"><p>Prochain arrêt</p>${t}<div class="duo"><a class="go" href="${esc(route(x))}" target="_blank" rel="noopener">${ico('navigation')}Y aller</a><button class="sec" data-id="${esc(id)}">${R()>1?"J'ai collé":'Voir la fiche'}</button></div>${R()>1&&!d?`<p class="apres">Après avoir collé, revenez ici et touchez « J'ai collé ».</p>`:''}</div>`:`<button class="r" data-id="${esc(id)}"><span class="tx">${t}</span>${ico('chevron-right')}</button>`}</li>`}).join('')}</ol>
  <div class="actions"><button data-t="mod">${ico('pencil')}Modifier</button><button data-t="re">${ico('rotate-cw')}Recalculer d'ici</button>${d<T.length?`<button data-t="end">${ico('x')}Terminer</button>`:''}</div>
  ${T.length>3?`<button class="lien" data-t="big">${tour.big===false?"J'ai l'appli Google Maps : étapes de 10 arrêts":'Il manque des arrêts dans Google Maps ?'}</button>`:''}`)}
 $('v-tour').addEventListener('click',e=>{const i=e.target.closest('[data-id]')?.dataset.id;if(i)open(i)});
@@ -424,14 +427,40 @@ async function calc(ids,back,bilan){if(busy)return;const M=byId(),X=ids.map(i=>M
  finally{busy=false;$('pcalc').disabled=false;$('pcalc').textContent='Calculer le trajet'}}
 
 // ---- Plus
-function plusUI(){const[lu0,tr]=nbR(),t=MA.filter(m=>!finie(m)).length,l=(v,i,x,c)=>`<button class="r" data-v="${v}"><span class="ic">${ico(i)}</span><span class="tx"><strong>${x}</strong></span>${c?`<span class="va">${c}</span>`:''}${ico('chevron-right')}</button>`;
- peindre($('v-plus'),`<header class="tete"><h1>Plus</h1></header><button class="r profil" data-compte><span class="moi">${esc(initiales())}</span><span class="tx"><strong>${esc(moi?.nom||'Mon compte')}</strong><small>${moi?esc(droit(moi.role)):''}</small></span>${ico('chevron-right')}</button>
- <div class="groupe">${l('remarques','message-square-text','Proposer une amélioration',lu0?`<b class="nv">${s_(lu0,'réponse')}</b>`:tr?`<b class="nv">${tr} à traiter</b>`:'')}${l('affiches','image','Affiches',Object.values(posters).filter(p=>p.im).length||'')}${R()>2?l('mairies','landmark','Mairies',t?t+' à suivre':''):''}${R()>3?l('comptes','users-round','Comptes',''):''}</div>
- <h2 class="gt">Réglages</h2><div class="groupe"><label class="r regl"><span class="ic">${ico('timer-reset')}</span><span class="tx"><strong>Recoller après</strong></span><select id="days">${[7,14,21,30].map(j=>`<option value="${j}" ${j==jours?'selected':''}>${j} jours</option>`).join('')}</select></label></div>
- <div class="groupe">${l('sources','info',"D'où vient la liste",'')}</div><p class="pied">3e circonscription de l'Essonne, 47 communes.</p>`)}
+const TAILLES=[['','Normal'],['g','Grand'],['tg','Très grand']];let taille=lit('afftaille','');
+const grossir=()=>{if(taille)document.documentElement.dataset.t=taille;else delete document.documentElement.dataset.t};grossir();
+function plusUI(){const[lu0,tr]=nbR(),t=MA.filter(m=>!finie(m)).length,l=(v,i,x,d,c)=>`<button class="r" data-v="${v}"><span class="ic">${ico(i)}</span><span class="tx"><strong>${x}</strong><small>${d}</small></span>${c||''}${ico('chevron-right')}</button>`;
+ peindre($('v-plus'),`<header class="tete"><h1>Plus</h1></header><button class="r profil" data-compte><span class="moi">${esc(initiales())}</span><span class="tx"><strong>${esc(moi?.nom||'Mon compte')}</strong><small>Mon compte et mon mot de passe</small></span>${ico('chevron-right')}</button>
+ <div class="groupe">${l('classement','trophy','Classement des colleurs','Qui a collé le plus ce mois-ci')}${l('remarques','message-square-text','Proposer une amélioration','Poser une question, donner une idée',lu0?`<b class="nv">${s_(lu0,'réponse')}</b>`:tr?`<b class="nv">${tr} à traiter</b>`:'')}${l('affiches','image','Affiches',R()>2?'Ajouter vos affiches en photo':'Voir les affiches et les partis')}${R()>2?l('mairies','landmark','Mairies',t?`${s_(t,'mairie')} à suivre`:'Toutes ont répondu'):''}${R()>3?l('comptes','users-round','Comptes',"Inviter quelqu'un, gérer les accès"):''}</div>
+ <h2 class="gt">Réglages</h2><div class="groupe"><div class="r taille"><span class="ic">${ico('a-large-small')}</span><span class="tx"><strong>Taille du texte</strong></span><div class="ta" role="group" aria-label="Taille du texte">${TAILLES.map(([k,n])=>`<button data-ta="${k}" aria-pressed="${k==taille}">${n}</button>`).join('')}</div></div>
+ <label class="r regl"><span class="ic">${ico('timer-reset')}</span><span class="tx"><strong>Affiche à refaire après</strong></span><select id="days">${[7,14,21,30].map(j=>`<option value="${j}" ${j==jours?'selected':''}>${j} jours</option>`).join('')}</select></label></div>
+ <div class="groupe">${l('sources','info',"D'où vient la liste",'Sources et règles à respecter')}</div><p class="pied">3e circonscription de l'Essonne, 47 communes.</p>`)}
+$('v-plus').addEventListener('click',e=>{const k=e.target.closest('[data-ta]')?.dataset.ta;if(k===undefined)return;taille=k;pose('afftaille',k||null);grossir();draw()});
 $('v-plus').addEventListener('change',e=>{if(e.target.id=='days'){jours=+e.target.value;keep();draw()}});
+// ---- Classement : un panneau collé = un point, une fois par jour et par personne.
+// Une affiche retirée dans la journée était une erreur : elle ne compte pas. Retirée plus tard, le travail a été fait.
+let per='mois';
+const debut=(k=0)=>{const d=new Date();return new Date(d.getFullYear(),d.getMonth()+k,1).getTime()};
+function points(p){const a=p=='tout'?0:debut(p=='avant'?-1:0),b=p=='avant'?debut():Infinity,M={},vus=new Set();
+ for(const x of all())for(const e of x.hist){if(!e.by||!e.n||e.at<a||e.at>=b||e.r&&e.r-e.at<864e5)continue;
+  const j=[x.id,e.by,new Date(e.at).toDateString()].join();if(vus.has(j))continue;vus.add(j);const m=M[e.by]??={id:e.by,k:0,d:0};m.k++;if(e.at>m.d){m.d=e.at;m.n=String(e.n)}}
+ const T=Object.values(M).sort((a,b)=>b.k-a.k||a.n.localeCompare(b.n,'fr'));T.forEach((m,i)=>m.r=i&&T[i-1].k==m.k?T[i-1].r:i+1);return T}
+const place_=T=>{const m=T.find(t=>t.id==moi?.id);return m&&{...m,ex:T.filter(t=>t.r==m.r&&t!=m),av:T.filter(t=>t.k>m.k).pop(),ap:T.find(t=>t.k<m.k)}};
+// Après un collage : où en est-on ce mois-ci ?
+function encore(at){if(at&&at<debut())return'';const T=points('mois'),m=place_(T);if(!m)return'';return` ${px(m.k)} ce mois-ci${T.length<2?'':m.r==1?m.ex.length?', à égalité en tête':', vous êtes en tête !':`, vous êtes ${m.r}e`}${T.length>1&&m.r==1&&!m.ex.length?'':'.'}`}
+function motMoi(T){const m=place_(T),c=per=='avant'?' le mois dernier':per=='mois'?' ce mois-ci':'';
+ if(!m)return R()<2?'':per=='avant'?`<b>Vous n'avez rien collé le mois dernier.</b>`:`<b>Vous n'avez pas encore collé${c}.</b><span>Touchez un panneau sur la carte, puis « J'ai collé ici ».</span>`;
+ const fini=per=='avant',e=m.ex.map(t=>esc(t.n)).join(' et '),pl=m.r==1?m.ex.length?`à égalité en tête avec ${e}`:'en tête':`${m.r}e${m.ex.length?`, à égalité avec ${e}`:''}`;
+ const s=fini?'':m.av?`Encore ${px(m.av.k-m.k)} pour rattraper ${esc(m.av.n)}.`:m.ap&&!m.ex.length?`${esc(m.ap.n)} vous suit avec ${px(m.ap.k)}.`:'';
+ return`<b>${fini?'Vous avez fini':'Vous êtes'} ${pl}${T.length<2&&!fini?', pour l’instant':''}.</b><span>${px(m.k)} collé${m.k>1?'s':''}${c}. ${s}</span>`}
+function classementUI(){const T=points(per),mx=T[0]?.k||1,mm=motMoi(T),d=new Date(debut(per=='avant'?-1:0)),t=per=='tout'?'Depuis le début':d.toLocaleDateString('fr-FR',{month:'long',year:'numeric'});
+ peindre($('cl'),`<div class="seg trois">${[['mois','Ce mois-ci'],['avant','Mois dernier'],['tout','Au total']].map(([k,n])=>`<button data-per="${k}" aria-pressed="${k==per}">${n}</button>`).join('')}</div>
+ ${mm?`<p class="moncl">${ico('trophy')}<span>${mm}</span></p>`:''}
+ <h2 class="gt">${t[0].toUpperCase()+t.slice(1)}</h2>${T.length?`<ol class="groupe cla">${T.map(m=>`<li class="${m.id==moi?.id?'cmoi':''}"><span class="rg r${m.r}" aria-label="${m.r==1?'Premier':m.r+'e'}">${m.r}</span><span class="tx"><strong>${esc(m.n)}${m.id==moi?.id?' (vous)':''}</strong><i style="width:${Math.max(4,Math.round(100*m.k/mx))}%"></i></span><span class="nbc"><b>${m.k}</b>panneau${m.k>1?'x':''}</span></li>`).join('')}</ol>`:`<p class="vide">${per=='avant'?'Personne n’a collé le mois dernier.':'Personne n’a encore collé. La première place est à prendre !'}</p>`}
+ <div class="groupe bloc"><strong>Comment ça compte ?</strong><p class="doux">Un panneau collé et enregistré dans l'appli vaut un point. Le même panneau compte une seule fois par jour. Un collage annulé ne compte pas.</p><p class="doux">Le classement repart de zéro au début de chaque mois.</p></div>`)}
+$('cl').onclick=e=>{const k=e.target.closest('[data-per]')?.dataset.per;if(k){per=k;classementUI()}};
 // ---- Affiches et photos
-function affichesUI(){const P=Object.entries(posters).filter(([,p])=>!p.pt).sort((a,b)=>String(a[1].name).localeCompare(String(b[1].name),'fr')),A=all().filter(x=>x.k!='x'),nb=m=>{const k=A.filter(x=>vu(x)==m).length;return k?`<small>${px(k)}</small>`:''};
+function affichesUI(){$('afin').textContent=R()>2?"Ajoutez la photo d'une affiche : elle apparaît sur la carte, sur chaque panneau où elle est collée.":'Les affiches que vous pouvez choisir quand vous collez. Un responsable peut en ajouter.';const P=Object.entries(posters).filter(([,p])=>!p.pt).sort((a,b)=>String(a[1].name).localeCompare(String(b[1].name),'fr')),A=all().filter(x=>x.k!='x'),nb=m=>{const k=A.filter(x=>vu(x)==m).length;return k?`<small>${px(k)}</small>`:''};
  peindre($('pl'),`<div class="tus">${P.map(([i,p])=>`<button class="tu" data-af="${esc(i)}">${affiche(p.name)}<b>${esc(p.name)}</b>${nb(p.name)}</button>`).join('')}${R()>2?`<button class="tu" data-af=""><span class="vi">${ico('camera')}</span><b>Ajouter une affiche</b></button>`:''}</div>${P.length||R()>2?'':'<p class="vide">Aucune affiche en photo pour l’instant.</p>'}
  <h2 class="gt">Les partis<span>${PA.length}</span></h2><div class="tus">${PA.map(p=>`<button class="tu" data-pt="${esc(p.nom)}">${affiche(p.nom)}<b>${esc(p.nom)}</b>${nb(p.nom)}</button>`).join('')}</div>`)}
 $('pl').onclick=e=>{const d=e.target.closest('[data-af],[data-pt]')?.dataset;if(d)editeAff(d.pt?{pt:d.pt}:d.af?{id:d.af}:null)};
@@ -505,13 +534,14 @@ Pourriez-vous m'envoyer l'adresse de chaque panneau, ou l'arrêté du maire qui 
 Je vous remercie de votre aide.
 
 ${$('sg').value.trim()||'(votre nom)'}`;
-const sig=()=>{$('mx').textContent=body();try{localStorage.setItem('affsig',$('sg').value)}catch{}};
+const sig=()=>{$('mx').textContent=body();try{localStorage.setItem('affsig',$('sg').value)}catch{}if(vue=='mairies'&&ready)mairiesUI()};
 try{$('sg').value=localStorage.getItem('affsig')||''}catch{}
 $('mo').textContent=MO;sig();$('sg').oninput=sig;
 $('mc').onclick=()=>$('sg').value.trim()?clip(MO+'\n\n'+body(),'Message copié.'):($('sg').focus(),say('Indiquez votre nom pour la signature.'));
 // Trois groupes : ce qui reste à faire d'abord, puis les demandes en attente, puis les réponses.
+const mailto=m=>`mailto:${m.m}?subject=${encodeURIComponent(MO)}&body=${encodeURIComponent(body())}`;
 function mairieUI(m){const s=mst(m),d=mair[slug(m.c)],[cl,et]=s=='done'?['ok',d?'Réponse reçue':'Déjà en ligne']:s=='non'?['','Aucun panneau']:s=='sent'?['sent','Demandé']:['','À contacter'];
- return`<div class="mairie"><div class="rang"><strong>${esc(m.c)}</strong><span class="et ${cl}">${et}</span></div>${d?.note?`<p class="nm">${esc(d.note)}</p>`:''}<span class="em">${esc(m.m)}</span><a class="em" href="tel:${esc(m.t.replace(/ /g,''))}">${esc(m.t)}</a><div class="rang"><button class="mini" data-ms="${esc(m.c)}">${finie(m)?'Rouvrir':s=='sent'?'Réponse reçue':'Marquer envoyé'}</button><button class="mini" data-cp="${esc(m.m)}">Copier l'e-mail</button></div></div>`}
+ return`<div class="mairie"><div class="rang"><strong>${esc(m.c)}</strong><span class="et ${cl}">${et}</span></div>${d?.note?`<p class="nm">${esc(d.note)}</p>`:''}<span class="em">${esc(m.m)}</span><a class="em" href="tel:${esc(m.t.replace(/ /g,''))}">${esc(m.t)}</a><div class="rang">${finie(m)?'':`<a class="mini" href="${esc(mailto(m))}">${ico('mail')}${s=='sent'?'Relancer':'Écrire'}</a>`}<button class="mini" data-ms="${esc(m.c)}">${finie(m)?'Rouvrir':s=='sent'?"J'ai la réponse":"C'est envoyé"}</button><button class="mini nu" data-cp="${esc(m.m)}">Copier l'adresse</button></div></div>`}
 function mairiesUI(){const G=[['À contacter',m=>!finie(m)&&mst(m)!='sent'],['En attente de réponse',m=>mst(m)=='sent'],['Terminé',finie]];
  peindre($('ml'),G.map(([t,ok])=>{const l=MA.filter(ok);return l.length?`<h2 class="gt">${t} (${l.length})</h2><div class="groupe">${l.map(mairieUI).join('')}</div>`:''}).join(''))}
 $('ml').onclick=async e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.cp)return clip(b.dataset.cp,'Adresse copiée.');
@@ -523,24 +553,24 @@ for(const i of['ivr','gmr'])$(i).innerHTML=Object.keys(ROL).map(k=>`<option valu
 const dit=()=>{$('ivd').textContent=ROL[$('ivr').value][1];$('gmd').textContent=ROL[$('gmr').value]?.[1]||''};$('ivr').value='colleur';dit();$('ivr').onchange=$('gmr').onchange=dit;
 function comptesUI(){if(!CPT)return;const I=CPT.invitations;
  peindre($('al'),(I.length?`<h2 class="gt">Liens en attente<span>${I.length}</span></h2><div class="groupe">${I.map(i=>`<div class="r"><span class="tx"><strong>${esc(i.nom)}</strong><small>${i.type=='mdp'?'Nouveau mot de passe':esc(droit(i.role))}, jusqu'au ${esc(jour(i.expire))}</small></span><button class="mini bad" data-an="${esc(i.id)}">Annuler</button></div>`).join('')}</div>`:'')
- +`<h2 class="gt">Membres<span>${CPT.membres.length}</span></h2><div class="groupe">${CPT.membres.map(m=>{const v=m.id==moi?.id,c=`<span class="tx"><strong>${esc(m.nom)}</strong><small>${esc(droit(m.role))}, ${m.actif?m.vu?'vu '+ago(Date.parse(m.vu)):'jamais connecté':'compte désactivé'}</small></span>`;return v?`<div class="r">${c}<span class="va">Vous</span></div>`:`<button class="r${m.actif?'':' off'}" data-gm="${esc(m.id)}" aria-label="Gérer le compte de ${esc(m.nom)}">${c}${ico('chevron-right')}</button>`}).join('')}</div>`)}
+ +`<h2 class="gt">Membres<span>${CPT.membres.length}</span></h2><div class="groupe">${CPT.membres.map(m=>{const v=m.id==moi?.id,c=`<span class="tx"><strong>${esc(m.nom)}</strong><small>${esc(droit(m.role))}, ${m.actif?m.vu?'vu '+ago(Date.parse(m.vu)):'jamais connecté':'accès bloqué'}</small></span>`;return v?`<div class="r">${c}<span class="va">Vous</span></div>`:`<button class="r${m.actif?'':' off'}" data-gm="${esc(m.id)}" aria-label="Gérer le compte de ${esc(m.nom)}">${c}${ico('chevron-right')}</button>`}).join('')}</div>`)}
 async function comptes(){if(!S||R()<4)return;try{CPT=await api('app_comptes');if(vue=='comptes')comptesUI()}catch(e){if(!e.out&&!CPT)peindre($('al'),'<p class="vide">Connexion impossible pour le moment.</p>')}}
 // Action d'administration : renvoie {z} ou false, et recharge la liste.
 async function adm(fn,a){try{const z=await api(fn,a);comptes();return{z}}catch(e){if(!e.out)say(e.c?.startsWith('PT')?e.message:"Rien n'a été changé. Vérifiez la connexion et réessayez.");if(e.c=='PT403')load();return false}}
-function lien(j,nom,mdp){$('lkt').textContent='Lien pour '+nom;$('lki').textContent=`${mdp?'Pour choisir un nouveau mot de passe':'Pour créer son compte'}. Il marche une seule fois, pendant ${mdp?2:7} jours. Envoyez-le maintenant : il ne sera plus affiché. Dites-lui de l'ouvrir avec Safari sur iPhone, ou Chrome sur Android.`;
+function lien(j,nom,mdp){$('lkt').textContent='Lien pour '+nom;$('lkl').innerHTML=fr(liste([navigator.share?'Touchez <b>« Envoyer »</b>, puis choisissez Messages, WhatsApp ou Mail.':'Touchez <b>« Copier »</b>, puis collez le lien dans un message.',`Envoyez-le à <b>${esc(nom)}</b>, et à personne d'autre.`,mdp?'La personne ouvre le lien et choisit son nouveau mot de passe.':'La personne ouvre le lien et choisit son mot de passe. L’appli lui explique la suite.']));$('lkn').textContent=`Envoyez-le maintenant : il ne sera plus affiché. Il marche une seule fois, pendant ${mdp?2:7} jours. Il faut l'ouvrir avec Safari sur iPhone, ou Chrome sur Android.`;$('ivu').hidden=!!navigator.share;
  $('ivu').value=location.origin+location.pathname+'#invitation='+j;$('ivs').hidden=!navigator.share;$('lk').showModal()}
-$('ivf').onsubmit=async e=>{e.preventDefault();const nom=$('ivn').value.trim(),role=$('ivr').value;if(!nom){$('ivn').focus();return say('Indiquez un nom ou un pseudo.')}
+$('ivf').onsubmit=async e=>{e.preventDefault();const nom=$('ivn').value.trim(),role=$('ivr').value;if(!nom){$('ivn').focus();return say('Indiquez son nom.')}
  const go=async()=>{const z=await adm('app_inviter',{nom,role});if(z){$('ivn').value='';$('ivr').value='colleur';dit();lien(z.z,nom)}};
  role=='admin'?confirme('Inviter un administrateur ?',nom,'Cette personne pourra créer et supprimer des comptes, sauf le sien.','Créer le lien',go):go()};
 $('ivs').onclick=()=>navigator.share({text:"Voici ton lien pour l'appli de la tournée d'affichage. Ouvre-le avec Safari sur iPhone, ou Chrome sur Android :",url:$('ivu').value}).catch(()=>{});
 $('ivc').onclick=()=>clip($('ivu').value,'Lien copié.');$('ivu').onfocus=()=>$('ivu').select();
 let gid=null;const G2=()=>CPT?.membres.find(m=>m.id==gid);
 $('al').onclick=e=>{const d=e.target.closest('[data-an],[data-gm]')?.dataset;if(!d)return;if(d.an){const i=CPT.invitations.find(x=>x.id==d.an);if(i)confirme('Annuler ce lien ?',i.nom,'Le lien déjà envoyé ne marchera plus.','Annuler le lien',async()=>{if(await adm('app_annuler',{invitation:i.id}))say('Lien annulé.')})}
- if(d.gm){gid=d.gm;const m=G2();$('gmt').textContent=m.nom;$('gmp').textContent=`Identifiant : ${m.identifiant}. Compte créé le ${jour(m.cree)}.`;$('gmr').value=m.role;dit();$('gma').textContent=m.actif?'Désactiver':'Réactiver';$('gmm').hidden=!m.actif;$('gm').showModal()}};
+ if(d.gm){gid=d.gm;const m=G2();$('gmt').textContent=m.nom;$('gmp').textContent=`Identifiant : ${m.identifiant}. Compte créé le ${jour(m.cree)}.`;$('gmr').value=m.role;dit();$('gma').textContent=m.actif?"Bloquer l'accès":"Rendre l'accès";$('gmm').hidden=!m.actif;$('gm').showModal()}};
 $('gmf').onsubmit=async e=>{e.preventDefault();const m=G2(),role=$('gmr').value;const go=async()=>{if(await adm('app_membre',{membre:m.id,role,actif:m.actif}))say(`${m.nom} : ${droit(role)}.`)};$('gm').close();
  role=='admin'&&m.role!='admin'?confirme('Donner tous les droits ?',m.nom,'Cette personne pourra créer et supprimer des comptes, sauf le sien.','Donner les droits',go):go()};
 $('gma').onclick=async()=>{const m=G2();$('gm').close();const go=async()=>{if(await adm('app_membre',{membre:m.id,role:m.role,actif:!m.actif}))say(m.actif?`${m.nom} est déconnecté et n'a plus accès.`:`${m.nom} peut se reconnecter.`)};
- m.actif?confirme('Désactiver ce compte ?',m.nom,'La personne est déconnectée tout de suite. Vous pourrez réactiver le compte.','Désactiver',go):go()};
+ m.actif?confirme('Bloquer cet accès ?',m.nom,"La personne est déconnectée tout de suite. Vous pourrez lui rendre l'accès quand vous voudrez.",'Bloquer',go):go()};
 $('gmm').onclick=async()=>{const m=G2();$('gm').close();const z=await adm('app_reinit',{membre:m.id});if(z)lien(z.z,m.nom,true)};
 $('gms').onclick=()=>{const m=G2();$('gm').close();confirme('Supprimer ce compte ?',m.nom,'Ses collages restent, sans son nom. On ne peut pas revenir en arrière.','Supprimer',async()=>{if(await adm('app_supprimer_membre',{membre:m.id})){say('Compte supprimé.');load()}})};
 
@@ -568,16 +598,18 @@ const legende=()=>`<ul class="leg">${leg(panneau('never'),'<b>À coller</b> : ri
 let ouv='';
 function aideUI(){const g=R(),S_=[
  g>1&&['Enregistrer un collage','check',liste(['Sur la carte, touchez le panneau où vous êtes.',"Touchez l'affiche que vous venez de coller.","Touchez <b>« J'ai collé ici »</b>."])+'<p>C’est tout. La date et votre nom sont notés tout seuls.</p>'],
- ['Lire la carte','map','<p>De loin, chaque <b>rond bleu</b> est une ville. Le chiffre dit combien de panneaux il y a. <b>Touchez le rond</b> pour les voir.</p>'+legende()+`<ul class="leg">${leg(panneau('never',{n:1}),'<b>Numéro bleu</b> : étape de votre tournée.')}</ul><p>Quand une affiche est collée, on la voit sur le panneau. Écartez deux doigts sur la carte pour la voir en plus grand.</p><p>Les quatre boutons du haut trient les panneaux.</p>`],
- ['Préparer une tournée','route',liste(["Ouvrez l'onglet <b>Tournée</b>, puis <b>« Choisir les villes »</b>.",'Cochez une ou plusieurs villes.','Touchez <b>« Calculer le trajet »</b>. L’appli vous dit combien d’affiches emporter.','Touchez <b>« Démarrer »</b> : Google Maps vous guide.',g>1&&"À chaque arrêt, revenez ici et touchez <b>« J'ai collé »</b>."])+'<p>Si le téléphone demande votre position, touchez « Autoriser ». Sinon le trajet part du premier panneau.</p><p>Vous voulez seulement quelques panneaux ? Touchez <b>« Choisir panneau par panneau »</b>.</p>'],
+ ['Lire la carte','map','<p>De loin, chaque <b>rond bleu</b> est une ville. Le chiffre dit combien de panneaux il y a. <b>Touchez le rond</b> pour les voir.</p>'+legende()+`<ul class="leg">${leg(panneau('never',{n:1}),'<b>Numéro bleu</b> : étape de votre tournée.')}</ul><p>Quand une affiche est collée, on la voit sur le panneau. Écartez deux doigts sur la carte pour la voir en plus grand.</p><p>Les quatre boutons du haut trient les panneaux. <b>« Ma position »</b> montre où vous êtes. <b>« Vue du ciel »</b> affiche la photo du quartier.</p>`],
+ ['Préparer une tournée','route',liste(["Ouvrez l'onglet <b>Tournée</b>, puis <b>« Choisir les villes »</b>.",'Cochez une ou plusieurs villes.','Touchez <b>« Calculer le trajet »</b>. L’appli vous dit combien d’affiches emporter.','Touchez <b>« Démarrer »</b> : Google Maps vous guide.',g>1&&"À chaque arrêt, revenez ici et touchez <b>« J'ai collé »</b>."])+'<p>Si le téléphone demande votre position, touchez « Autoriser ». Sinon le trajet part du premier panneau.</p><p>Google Maps s’ouvre à la place de l’appli ? C’est normal. Pour revenir, touchez de nouveau l’icône de l’appli.</p><p>Vous voulez seulement quelques panneaux ? Touchez <b>« Choisir panneau par panneau »</b>.</p>'],
  g>2&&["Nombre d'affiches par panneau",'image',"<p>Touchez un panneau, puis <b>+</b> ou <b>−</b> à côté de « Affiches à prévoir ».</p><p>Quand vous préparez une tournée, l'appli fait le total à emporter et vous prévient si un nombre manque.</p>"],
  g>1&&['Retirer une affiche','trash-2',liste(['Touchez le panneau.','Sous l’affiche, touchez <b>« Retirer cette affiche »</b>.','Touchez <b>« Retirer »</b> pour confirmer.'])+'<p>Le panneau redevient vide.</p>'],
- g>1&&['Affiche arrachée ou recouverte','flag',liste(['Touchez le panneau.','Touchez <b>« Signaler »</b>.',"Touchez <b>« Arrachée »</b>, ou le parti qui a collé par-dessus."])],
+ g>1&&['Affiche arrachée ou recouverte','flag',liste(['Touchez le panneau.','Touchez <b>« Arrachée ou recouverte »</b>.',"Dites s'il n'y a plus rien, ou touchez le parti qui a collé par-dessus."])],
  g>1&&['Je me suis trompé','undo-2',"<p>Juste après, touchez <b>« Annuler »</b> dans le message en haut de l'écran.</p><p>Plus tard, touchez le panneau, puis <b>« Retirer cette affiche »</b>.</p>"],
  g>2&&["Mettre la photo d'une affiche",'camera',liste(['Ouvrez <b>Plus</b>, puis <b>Affiches</b>.','Touchez <b>« Ajouter une affiche »</b>.','Prenez-la en photo, donnez-lui un nom, puis touchez <b>« Enregistrer »</b>.'])],
- g>2&&['Ajouter ou corriger un panneau','plus',liste(['Devant le panneau, ouvrez la <b>Carte</b> et touchez <b>« Ajouter un panneau ici »</b>.','Si le repère n’est pas au bon endroit, déplacez la carte. Puis <b>« Valider ici »</b>.','Indiquez le nombre d’affiches, puis touchez <b>« Ajouter ce panneau »</b>.'])+'<p><b>Sans être sur place</b> : onglet Liste, bouton + en haut à droite.</p><p><b>Corriger, déplacer ou supprimer</b> : touchez le panneau, puis <b>« Modifier »</b>.</p>'],
- ['Proposer une amélioration','message-square-text','<p>Ouvrez <b>Plus</b>, puis <b>« Proposer une amélioration »</b>.</p><p>La réponse arrive au même endroit. Un rond rouge vous prévient. Vous pouvez répondre à votre tour.</p><p>Un souci sur un panneau ? Touchez-le, puis <b>« Remarque »</b>.</p>'],
- g>3&&["Inviter quelqu'un",'users-round',liste(['Ouvrez <b>Plus</b>, puis <b>Comptes</b>.','Écrivez son nom et choisissez ses droits.',"Touchez <b>« Créer le lien d'invitation »</b>, puis envoyez-lui le lien."])+"<p>Dites-lui de l'ouvrir avec Safari sur iPhone, ou Chrome sur Android. L'appli lui explique la suite.</p>"],
+ g>2&&['Ajouter ou corriger un panneau','plus',liste(['Devant le panneau, ouvrez la <b>Carte</b> et touchez <b>« Ajouter un panneau ici »</b>.','Si le repère n’est pas au bon endroit, déplacez la carte. Puis <b>« Valider ici »</b>.','Indiquez le nombre d’affiches, puis touchez <b>« Ajouter ce panneau »</b>.'])+'<p><b>Sans être sur place</b> : onglet Liste, bouton <b>« Ajouter »</b> en haut à droite.</p><p><b>Corriger, déplacer ou supprimer</b> : touchez le panneau, puis <b>« Modifier le panneau »</b>.</p>'],
+ ['Le classement des colleurs','trophy',"<p>Ouvrez <b>Plus</b>, puis <b>« Classement des colleurs »</b>. On y voit qui a collé le plus de panneaux ce mois-ci.</p><p>Chaque panneau que vous enregistrez avec « J'ai collé ici » vaut un point.</p>"],
+ ['Le texte est trop petit','a-large-small','<p>Ouvrez <b>Plus</b>. À <b>« Taille du texte »</b>, touchez <b>« Grand »</b> ou <b>« Très grand »</b>.</p>'],
+ ['Proposer une amélioration','message-square-text','<p>Ouvrez <b>Plus</b>, puis <b>« Proposer une amélioration »</b>.</p><p>La réponse arrive au même endroit. Un rond rouge vous prévient. Vous pouvez répondre à votre tour.</p><p>Un souci sur un panneau ? Touchez-le, puis <b>« Écrire une remarque »</b>.</p>'],
+ g>3&&["Inviter quelqu'un",'users-round',liste(['Ouvrez <b>Plus</b>, puis <b>Comptes</b>.','Écrivez son nom et choisissez ce que la personne pourra faire.',"Touchez <b>« Créer le lien d'invitation »</b>, puis envoyez-lui le lien."])+"<p>Dites-lui de l'ouvrir avec Safari sur iPhone, ou Chrome sur Android. L'appli lui explique la suite.</p>"],
  ['Mot de passe oublié','key-round',g>3?'<p>Ouvrez Plus, puis Comptes. Touchez la personne, puis <b>« Nouveau mot de passe »</b> et envoyez-lui le lien.</p><p>Pour vous-même, demandez à un autre administrateur.</p>':"<p>Demandez à votre administrateur un lien de nouveau mot de passe. Il suffit de l'ouvrir et d'en choisir un autre.</p>"],
  ['Ça ne marche pas','info',"<p>Vérifiez que le téléphone a du réseau, puis fermez l'appli et rouvrez-la. Rien de ce qui a été enregistré n'est perdu.</p>"]].filter(Boolean);
  peindre($('ai'),`<button class="r profil" data-gu><span class="ic">${ico('play')}</span><span class="tx"><strong>Revoir la visite guidée</strong><small>Une minute pour tout comprendre</small></span>${ico('chevron-right')}</button>
@@ -596,6 +628,7 @@ function guide(){if(document.querySelector('dialog[open]')||document.body.classL
   {t:document.querySelector('#map .vrond')?'Chaque rond est une ville. Touchez-le':'Chaque petit panneau est un endroit où coller',h:`${document.querySelector('#map .vrond')?'<p>Vous verrez alors ses panneaux :</p>':''}<ul class="leg">${leg(panneau('never'),'<b>À coller</b>')}${leg(panneau('ok'),'<b>En place</b>')}${leg(panneau('old'),'<b>À refaire</b>')}</ul>`,c:pres,carte:1},
   g>1?{t:"Vous venez de coller ? Dites-le ici",h:`<p>Touchez le panneau, puis l'affiche, puis le bouton bleu. C'est tout.</p><div class="mime" aria-hidden="true"><div>${[...names(),'A','B','C'].slice(0,3).map((n,i)=>`<span class="${i?'':'ch1'}">${affiche(n)}</span>`).join('')}</div><span class="go">J'ai collé ici</span></div>`}:null,
   {t:'Plusieurs panneaux à faire ?',h:"<p>Cochez vos villes dans l'onglet <b>Tournée</b>. L'appli trouve le chemin le plus court et l'ouvre dans Google Maps.</p>",c:nav('tour')},
+  g>2&&!large.matches?{t:'Un panneau manque ?',h:"<p>Mettez-vous devant et touchez ce bouton. Le téléphone trouve l'adresse tout seul.</p>",c:()=>$('ici').offsetParent&&$('ici')}:null,
   {t:"Besoin d'aide ?",h:"<p>Tout est expliqué dans l'onglet <b>Aide</b>, étape par étape. Vous pourrez aussi y revoir cette visite.</p>",c:nav('aide')},
   TEL&&!APPLI?{t:"Gardez l'appli sous la main",h:"<p>Mettez-la sur l'écran d'accueil de votre téléphone. Elle s'ouvrira comme vos autres applis.</p>",s:'Voir comment',p:'Plus tard',f:()=>{ouv='ins';quel=TEL;aller('aide')}}:null].filter(Boolean);
  gi=0;$('gd').showModal();montre()}
@@ -630,11 +663,11 @@ let inv=location.hash.match(/^#invitation=([0-9a-f]{48})$/)?.[1],iv=null;const f
 $('nl').onclick=()=>{history.replaceState(null,'',location.pathname+location.search);inv=null;if(S){ecran(null);fit=null;draw();load()}else ecran('lf')};
 async function invitation(){ecran('nf');$('nl').hidden=true;dire('nm');
  try{iv=await fn({action:'verifier',jeton:inv});const m=iv.type=='mdp';$('nt').textContent=m?'Nouveau mot de passe':'Créer mon compte';$('nb').textContent=m?'Enregistrer le mot de passe':'Créer mon compte';$('nr').hidden=m;
-  $('ni').textContent=m?`Bonjour ${iv.nom}. Choisissez votre nouveau mot de passe.`:`Bonjour ${iv.nom}. Votre rôle : ${droit(iv.role)}. ${ROL[iv.role]?.[1]||''}`;
-  if(S&&!m)$('ni').textContent+=` Attention, ce téléphone est déjà connecté${moi?.nom?' au compte de '+moi.nom:''}.`;
+  $('ni').textContent=m?`Bonjour ${iv.nom}. Choisissez votre nouveau mot de passe.`:`Bonjour ${iv.nom}. Il reste une seule chose à faire : choisir votre mot de passe.`;
+  if(S&&!m)$('ni').textContent+=` Attention, ce téléphone est déjà connecté${moi?.nom?' au compte de '+moi.nom:''}.`;$('nh').hidden=$('ph').hidden=m;
   $('nu').value=iv.identifiant||iv.nom.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'.').replace(/^\.+|\.+$/g,'').slice(0,30);$('nu').readOnly=m;$('nz').hidden=false}
  catch(e){$('nz').hidden=true;$('ni').textContent='';dire('nm',e.s==410?"Ce lien n'est plus valable : il a déjà servi, il a expiré ou il a été annulé. Demandez-en un nouveau.":'Connexion impossible pour le moment. Vérifiez le réseau, puis rechargez la page.')}
- $('nl').textContent=S?'Revenir au site':"J'ai déjà un compte";$('nl').hidden=false}
+ $('nl').textContent=S?"Revenir à l'appli":"J'ai déjà un compte";$('nl').hidden=false}
 $('nf').onsubmit=e=>{e.preventDefault();if(!iv)return;const i=$('nu').value.trim().toLowerCase(),p=$('np').value;
  if(!/^[a-z0-9][a-z0-9._-]{2,29}$/.test(i)){$('nu').focus();return dire('nm','Identifiant : 3 à 30 lettres sans accent, chiffres, points ou tirets.')}
  const f=faible(p,i);if(f){$('np').focus();return dire('nm',f)}
@@ -643,12 +676,12 @@ $('nf').onsubmit=e=>{e.preventDefault();if(!iv)return;const i=$('nu').value.trim
    try{const v=await connecter(i,p);$('np').value='';cache();inv=null;return accueillir(v)}catch{} // la réponse s'est perdue mais le compte est peut-être créé
    return dire('nm',e.s?e.message:'Connexion impossible pour le moment. Réessayez.')}
   inv=null;$('np').value='';cache();try{accueillir(await connecter(i,p))}catch{history.replaceState(null,'',location.pathname);$('lu').value=i;ecran('lf',"C'est enregistré. Connectez-vous avec votre identifiant et votre mot de passe.")}})};
-function compte(){$('act').textContent=moi?.nom||'Mon compte';$('acp').textContent=moi?`${moi.identifiant}, ${droit(moi.role)}`:'';$('acu').value=moi?.identifiant||'';$('ao').value=$('an').value='';cache();$('ac').showModal()}
+function compte(){$('act').textContent=moi?.nom||'Mon compte';$('acp').textContent=moi?fr(`Identifiant : ${moi.identifiant}. Rôle : ${droit(moi.role).toLowerCase()}.`):'';$('acd').open=false;$('acu').value=moi?.identifiant||'';$('ao').value=$('an').value='';cache();$('ac').showModal()}
 $('acf').onsubmit=e=>{e.preventDefault();if(!moi)return say('Chargement en cours.');const i=moi.identifiant,a=$('ao').value,p=$('an').value,f=faible(p,i);if(!a){$('ao').focus();return say('Indiquez votre mot de passe actuel.')}if(f){$('an').focus();return say(f)}
  occupe('acb','Un instant…',async()=>{let v;try{v=await connecter(i,a)}catch(e){return say(souci(e,'Le mot de passe actuel est incorrect.'))}
   try{await http('PUT','/auth/v1/user',{password:p,current_password:a},v.a);garder(v);$('ac').close();say('Mot de passe changé. Vos autres appareils sont déconnectés.')}
   catch(e){http('POST','/auth/v1/logout?scope=local',undefined,v.a).catch(()=>{});say(e.c=='same_password'?"Choisissez un mot de passe différent de l'ancien.":e.c=='weak_password'?'Ce mot de passe est trop facile à deviner.':'Mot de passe non changé. Réessayez.')}})};
-$('acx').onclick=()=>{$('ac').close();const t=S?.a;tour=null;keepT();partir('');if(t)http('POST','/auth/v1/logout?scope=local',undefined,t).catch(()=>{})};
+$('acx').onclick=()=>{$('ac').close();confirme('Se déconnecter ?','','Pour revenir, il faudra votre identifiant et votre mot de passe.','Déconnecter',()=>{const t=S?.a;tour=null;keepT();partir('');if(t)http('POST','/auth/v1/logout?scope=local',undefined,t).catch(()=>{})})};
 addEventListener('storage',e=>{if(e.key!='affsess')return;const v=lireS();if(v&&S)S=v;else if(!v&&S){S=null;partir('')}else if(v&&!S&&!inv)entrer(v)});
 
 // ---- Chargement, toutes les 30 secondes

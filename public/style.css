@@ -270,3 +270,23 @@ body.pick #nav{display:grid;visibility:hidden}
 #em .bas{position:sticky;bottom:calc(-22px - var(--bs));z-index:2;margin:10px -20px 0;padding:24px 20px 10px;background:linear-gradient(transparent,var(--carte) 20px)}#em .bas .go{width:100%}#emz{margin-bottom:8px;font-size:18px;font-weight:650;text-align:center}#emz[hidden]{display:none}@media(max-height:640px){#emz{display:none}}
 @media(max-width:349px){#ici{padding:0 13px 0 10px;font-size:16px;gap:5px}}
 @media(min-width:900px){#ici{display:none}}
+/* Texte plus grand, au choix de chacun */
+:root{--z:1}:root[data-t=g]{--z:1.12}:root[data-t=tg]{--z:1.25}
+.vue,.feuille,.alerte,#choix,#place,.arret{zoom:var(--z)}.feuille,#dlg{max-height:calc(min(88dvh,760px)/var(--z))}.vue .puces{zoom:calc(1/var(--z))}#toast{font-size:calc(17px*min(var(--z),1.12))}
+.duo{grid-template-columns:repeat(auto-fit,minmax(min(100%,128px),1fr))}.tete{flex-wrap:wrap}.resume dl{display:flex;flex-wrap:wrap;gap:10px 16px}.vu b,.go,.sec{hyphens:auto;overflow-wrap:break-word}
+.taille{flex-wrap:wrap}.ta{display:grid;grid-template-columns:1fr 1fr 1.2fr;gap:6px;flex-basis:100%;padding-bottom:4px}.ta button{min-height:52px;border-radius:14px;background:var(--fond);font-weight:650;font-size:16px;line-height:1.1}.ta button:nth-child(2){font-size:18.5px}.ta button:nth-child(3){font-size:21px}.ta [aria-pressed=true]{background:var(--bleu);color:var(--sur)}
+/* Boutons avec leur nom */
+.mini .i{width:20px;height:20px}a.mini,.mini:has(.i){display:inline-flex;align-items:center;gap:7px;text-decoration:none}.mini.plein{background:var(--bleu);color:var(--sur);font-size:17.5px;min-height:48px;padding:0 18px 0 13px}.mini.nu{background:none;padding:0 6px}.mairie .rang{flex-wrap:wrap}
+#outils button{display:grid;justify-items:center;align-content:center;gap:3px;width:92px;min-height:60px;border-radius:18px;background:var(--carte);box-shadow:var(--ombre);font-size:14.5px;font-weight:650;line-height:1.1}
+.acs{grid-auto-flow:row;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr))}.ac{grid-template-columns:auto 1fr;justify-items:start;text-align:left;gap:10px;min-height:60px;padding:8px 12px;font-size:16.5px!important;line-height:1.2}.ac:first-child:nth-last-child(odd){grid-column:1/-1;grid-template-columns:auto auto;justify-content:center}.acs:has(>.ac:only-child){grid-template-columns:1fr}
+#tv2{display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;min-height:54px;margin-top:12px;text-align:left}#tv2 u{color:var(--bleu);font-weight:650;text-underline-offset:3px}
+.sous{margin-top:6px}.apres{margin-top:12px;font-weight:500!important;color:var(--doux)!important}.depart .pas{text-align:left;width:100%;max-width:420px}
+#acd{margin-top:18px;background:var(--fond)}#lkl{margin:14px 0 12px}#lkn{margin-bottom:14px}
+.ville.bd .vnom{left:86%;top:86%;text-align:left}.ville.bg .vnom{right:86%;top:86%;text-align:right}.ville.hd .vnom{left:86%;bottom:86%;text-align:left}.ville.hg .vnom{right:86%;bottom:86%;text-align:right}
+/* Classement */
+.seg.trois{grid-template-columns:1fr 1.15fr 1fr;margin-bottom:0}
+.moncl{display:flex;gap:14px;align-items:flex-start;margin-top:16px;padding:18px;border-radius:20px;background:var(--teinte)}.moncl .i{width:32px;height:32px;color:var(--bleu);margin-top:1px}.moncl b{display:block;font:700 21px/1.25 var(--titre)}.moncl span span{display:block;margin-top:4px}
+.cla li{display:flex;align-items:center;gap:14px;padding:14px 16px}.cla .tx{flex:1}.cla strong{display:block;font-size:19px;font-weight:700;line-height:1.25;overflow-wrap:anywhere}.cla i{display:block;height:8px;margin-top:8px;border-radius:4px;background:var(--bleu)}.cla .nbc{flex:none;text-align:center;font-size:15.5px;color:var(--doux);line-height:1.1}.cla .nbc b{display:block;font:700 27px/1.1 var(--titre);color:var(--encre)}
+.rg{display:grid;place-items:center;width:42px;height:42px;flex:none;border-radius:50%;background:var(--nulf);font:700 20px/1 var(--titre)}.rg.r1{background:#F2C230;color:#3D2C00}.rg.r2{background:#C9D0DE;color:#1F2740}.rg.r3{background:#DDA06E;color:#3A1E07}.cla .cmoi{background:var(--teinte)}
+@media(max-width:374px){#ici{bottom:calc(var(--bas,90px) + 14px)}#outils{bottom:calc(var(--bas,90px) + 74px)}body:has(#ici.nor) #outils{bottom:calc(var(--bas,90px) + 14px)}}
+@media(max-width:350px){.ac{font-size:15.5px!important;padding:8px 10px;gap:8px}}
