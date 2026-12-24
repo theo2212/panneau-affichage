@@ -16,7 +16,7 @@ function poserBase(b){const t=JSON.stringify(b||null);if(t==baseVue)return false
  for(const k of['m','s'])for(const l of String(b?.[k]||'').split('\n').filter(Boolean)){const[c,...a]=l.split('|');a.forEach((p,i)=>BASE.push({id:k+'-'+slug(c)+'-'+(i+1),c,p,k}))}return true}
 const PA=PARTIS.split('\n').map(l=>{const[nom,sg,co]=l.split('|');return{nom,sg,co}}),PN=Object.fromEntries(PA.map(p=>[p.nom,p]));
 const COM=MA.map(m=>m.c).sort((a,b)=>a.localeCompare(b,'fr'));
-const K={m:'Publié par la mairie',v:'Vérifié sur place',s:'Non officiel, à confirmer',x:'Supprimé'};
+const K={m:'Confirmé par la mairie',v:'Vérifié sur place',s:'Non officiel, à confirmer',x:'Supprimé'};
 const OFF={Lardy:1,Breuillet:1}; // communes dont la liste est déjà en ligne
 // Droits. Le serveur les vérifie à chaque action ; ici on ne fait que masquer les boutons inutiles.
 const NIV={lecteur:1,colleur:2,responsable:3,admin:4};
@@ -44,7 +44,7 @@ const ago=t=>{const m=Math.floor((Date.now()-t)/6e4);return m<1?"à l'instant":m
 const lieu=x=>encodeURIComponent(x.pos&&!x.pos[2]?x.pos[0]+','+x.pos[1]:x.p+', '+x.c+', Essonne');
 const maps=x=>'https://www.google.com/maps/search/?api=1&query='+lieu(x),route=x=>'https://www.google.com/maps/dir/?api=1&destination='+lieu(x);
 const norm=s=>String(s).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
-const mst=m=>mair[slug(m.c)]?.s||(OFF[m.c]?'done':'');
+const mst=m=>mair[slug(m.c)]?.s||(OFF[m.c]?'done':''),finie=m=>['done','non'].includes(mst(m));
 const names=()=>Object.values(posters).filter(p=>!p.pt).map(p=>String(p.name)).sort((a,b)=>a.localeCompare(b,'fr'));
 const lab=x=>x.p+', '+x.c,par=h=>h.n?' par '+esc(h.n):'',s_=(k,m)=>`${k} ${m}${k>1?'s':''}`,px=k=>`${k} panneau${k>1?'x':''}`,somme=T=>T.reduce((a,x)=>a+x.nb,0);
 const remOf=id=>Object.values(rem).filter(m=>m.id==id&&!m.ok);
@@ -382,7 +382,7 @@ async function calc(ids,back){if(busy)return;const M=byId(),X=ids.map(i=>M[i]).f
  finally{busy=false;$('pcalc').disabled=false;$('pcalc').textContent='Calculer le trajet'}}
 
 // ---- Plus
-function plusUI(){const[lu0,tr]=nbR(),t=MA.filter(m=>mst(m)!='done').length,l=(v,i,x,c)=>`<button class="r" data-v="${v}"><span class="ic">${ico(i)}</span><span class="tx"><strong>${x}</strong></span>${c?`<span class="va">${c}</span>`:''}${ico('chevron-right')}</button>`;
+function plusUI(){const[lu0,tr]=nbR(),t=MA.filter(m=>!finie(m)).length,l=(v,i,x,c)=>`<button class="r" data-v="${v}"><span class="ic">${ico(i)}</span><span class="tx"><strong>${x}</strong></span>${c?`<span class="va">${c}</span>`:''}${ico('chevron-right')}</button>`;
  peindre($('v-plus'),`<header class="tete"><h1>Plus</h1></header><button class="r profil" data-compte><span class="moi">${esc(initiales())}</span><span class="tx"><strong>${esc(moi?.nom||'Mon compte')}</strong><small>${moi?esc(droit(moi.role)):''}</small></span>${ico('chevron-right')}</button>
  <div class="groupe">${l('remarques','message-square-text','Proposer une amélioration',lu0?`<b class="nv">${s_(lu0,'réponse')}</b>`:tr?`<b class="nv">${tr} à traiter</b>`:'')}${l('affiches','image','Affiches',Object.values(posters).filter(p=>p.im).length||'')}${R()>2?l('mairies','landmark','Mairies',t?t+' à suivre':''):''}${R()>3?l('comptes','users-round','Comptes',''):''}</div>
  <h2 class="gt">Réglages</h2><div class="groupe"><label class="r regl"><span class="ic">${ico('timer-reset')}</span><span class="tx"><strong>Recoller après</strong></span><select id="days">${[7,14,21,30].map(j=>`<option value="${j}" ${j==jours?'selected':''}>${j} jours</option>`).join('')}</select></label></div>
@@ -467,9 +467,13 @@ const sig=()=>{$('mx').textContent=body();try{localStorage.setItem('affsig',$('s
 try{$('sg').value=localStorage.getItem('affsig')||''}catch{}
 $('mo').textContent=MO;sig();$('sg').oninput=sig;
 $('mc').onclick=()=>$('sg').value.trim()?clip(MO+'\n\n'+body(),'Message copié.'):($('sg').focus(),say('Indiquez votre nom pour la signature.'));
-function mairiesUI(){peindre($('ml'),MA.map(m=>{const s=mst(m),d=mair[slug(m.c)];return`<div class="mairie"><div class="rang"><strong>${esc(m.c)}</strong><span class="et ${s=='done'?'ok':s}">${s=='done'?(d?'Réponse reçue':'Déjà en ligne'):s=='sent'?'Demandé':'À contacter'}</span></div><span class="em">${esc(m.m)}</span><a class="em" href="tel:${esc(m.t.replace(/ /g,''))}">${esc(m.t)}</a><div class="rang"><button class="mini" data-ms="${esc(m.c)}">${s=='done'?'Rouvrir':s=='sent'?'Réponse reçue':'Marquer envoyé'}</button><button class="mini" data-cp="${esc(m.m)}">Copier l'e-mail</button></div></div>`}).join(''))}
+// Trois groupes : ce qui reste à faire d'abord, puis les demandes en attente, puis les réponses.
+function mairieUI(m){const s=mst(m),d=mair[slug(m.c)],[cl,et]=s=='done'?['ok',d?'Réponse reçue':'Déjà en ligne']:s=='non'?['','Aucun panneau']:s=='sent'?['sent','Demandé']:['','À contacter'];
+ return`<div class="mairie"><div class="rang"><strong>${esc(m.c)}</strong><span class="et ${cl}">${et}</span></div>${d?.note?`<p class="nm">${esc(d.note)}</p>`:''}<span class="em">${esc(m.m)}</span><a class="em" href="tel:${esc(m.t.replace(/ /g,''))}">${esc(m.t)}</a><div class="rang"><button class="mini" data-ms="${esc(m.c)}">${finie(m)?'Rouvrir':s=='sent'?'Réponse reçue':'Marquer envoyé'}</button><button class="mini" data-cp="${esc(m.m)}">Copier l'e-mail</button></div></div>`}
+function mairiesUI(){const G=[['À contacter',m=>!finie(m)&&mst(m)!='sent'],['En attente de réponse',m=>mst(m)=='sent'],['Terminé',finie]];
+ peindre($('ml'),G.map(([t,ok])=>{const l=MA.filter(ok);return l.length?`<h2 class="gt">${t} (${l.length})</h2><div class="groupe">${l.map(mairieUI).join('')}</div>`:''}).join(''))}
 $('ml').onclick=async e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.cp)return clip(b.dataset.cp,'Adresse copiée.');
- const m=MA.find(x=>x.c==b.dataset.ms),i=slug(m.c),s=mst(m),old=mair[i]?{...mair[i]}:null,d={s:s=='done'?'todo':s=='sent'?'done':'sent',at:Date.now()};
+ const m=MA.find(x=>x.c==b.dataset.ms),i=slug(m.c),s=mst(m),old=mair[i]?{...mair[i]}:null,d={s:finie(m)?'todo':s=='sent'?'done':'sent',at:Date.now()};
  if(await put('mairies/'+i,d)){mair[i]=d;draw();say(m.c+' : suivi mis à jour.',async()=>{if(await put('mairies/'+i,old)){poser(mair,i,old);draw();tait()}})}};
 
 // ---- Comptes (administrateur)
