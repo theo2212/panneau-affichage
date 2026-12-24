@@ -2,8 +2,12 @@
 
 Suivi des panneaux d'affichage libre de la 3e circonscription de l'Essonne : quelle affiche est collée où, depuis quand, et quelles mairies restent à contacter.
 
-- `public/index.html` : toute l'application (HTML, CSS et JS, sans étape de build). Render sert ce dossier.
-- `public/leaflet/` : Leaflet 1.9.4 (licence BSD), pour la carte. Fonds de carte : OpenStreetMap et IGN.
+Sans étape de build : Render sert le dossier `public/`.
+
+- `public/index.html` : la page. `public/style.css` : l'apparence. `public/app.js` : le fonctionnement.
+- `public/donnees.js` : les panneaux de départ, les mairies et les positions GPS.
+- `public/leaflet/` : Leaflet 1.9.4 (licence BSD), pour la carte. Fonds de carte : IGN (plan et photos aériennes).
+- `public/polices/` : Figtree et Bricolage Grotesque (licence OFL). Icônes : Lucide (licence ISC).
 - Tournées : l'ordre des panneaux est calculé dans la page (exact jusqu'à 12 panneaux, optimisé au-delà) avec les temps de route du service FOSSGIS (`routing.openstreetmap.de`, usage modéré, une requête par seconde), puis ouvert dans Google Maps par étapes de 10 arrêts.
 - `supabase/schema.sql` puis `supabase/comptes.sql` : la base. Les données sont dans un schéma privé, accessible seulement par des fonctions SQL qui vérifient les droits de la personne connectée.
 - `supabase/functions/comptes/` : la fonction serveur qui crée un compte à partir d'une invitation, ou change un mot de passe oublié.
@@ -35,4 +39,6 @@ L'ancien lien partagé (`#acces=<code>`) marche jusqu'à la première connexion 
 
 ## Modifier la liste des panneaux
 
-Les panneaux de départ et les adresses des mairies sont en haut du script de `public/index.html`, avec leur position GPS (`POS`). Un panneau ajouté depuis la page est placé automatiquement grâce au géocodage de l'IGN, et sa position se corrige avec « Placer sur la carte ». Les panneaux ajoutés depuis la page vont dans la base. Chaque push sur `main` met le site à jour.
+Les panneaux de départ sont dans `public/donnees.js`. Ajoutez toujours une adresse à la fin de sa ligne : l'historique des collages est rattaché au rang de l'adresse. Un panneau ajouté depuis le site va dans la base, est placé grâce au géocodage de l'IGN, et sa position se corrige dans sa fiche avec « Modifier », puis « Placer sur la carte ».
+
+Après une modification de `style.css`, `app.js` ou `donnees.js`, augmentez le numéro `?v=` dans `index.html`. Chaque push sur `main` met le site à jour.

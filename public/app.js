@@ -1,0 +1,428 @@
+'use strict';
+{
+const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const ico=(n,c='')=>`<svg class="i ${c}" aria-hidden="true"><use href="#i-${n}"/></svg>`;
+// Ne redessine que ce qui a changé : pas de clignotement, et la position de lecture est gardée.
+const peindre=(e,h)=>{if(e._h===h)return false;e._h=h;e.innerHTML=h;return true};
+
+// ---- Données fixes
+const slug=s=>s.normalize('NFD').replace(/[^a-zA-Z]+/g,'').toLowerCase();
+const MA=MAIRIES;
+const BASE=[];
+for(const k in PANNEAUX)for(const l of PANNEAUX[k].split('\n')){const[c,...a]=l.split('|');a.forEach((p,i)=>BASE.push({id:k+'-'+slug(c)+'-'+(i+1),c,p,k}))}
+const COM=MA.map(m=>m.c).sort((a,b)=>a.localeCompare(b,'fr'));
+const K={m:'Publié par la mairie',v:'Vérifié sur place',s:'Non officiel, à confirmer',x:'Supprimé'};
+const OFF={Lardy:1,Breuillet:1}; // communes dont la liste est déjà en ligne
+// Droits. Le serveur les vérifie à chaque action ; ici on ne fait que masquer les boutons inutiles.
+const NIV={lecteur:1,colleur:2,responsable:3,admin:4};
+const ROL={lecteur:['Lecture seule','Voir la carte et les collages, préparer une tournée.'],colleur:['Colleur','Voir la carte, enregistrer des collages, signaler une affiche arrachée, laisser des remarques.'],responsable:['Responsable','Comme un colleur, et aussi ajouter, déplacer ou supprimer des panneaux, gérer les affiches et les mairies.'],admin:['Administrateur','Tout faire, et gérer les comptes et leurs droits.']};
+const droit=i=>(ROL[i]||['?'])[0],R=()=>NIV[moi?.role]||1;
+
+// ---- État
+const lit=(k,d)=>{try{return JSON.parse(localStorage.getItem(k)||'null')??d}catch{return d}},pose=(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,JSON.stringify(v))}catch{}};
+let S=lit('affsess',null);if(!S?.r)S=null;
+let moi=S?lit('affmoi',null):null,CPT=null,ready=false,docs={},posters={},mair={},rem={};
+let ls=lit('aff',{}),jours=+ls.days||14,vue={c:'carte',f:'liste',m:'mairies',a:'comptes'}[ls.vue]||ls.vue||'carte';
+const f={com:'',et:'',q:''};
+let cur=null,undo=null,tm,n=0,sw=null,g=null,mute=false,pick=null,tour=lit('afftour',null),busy=false;
+let map=null,mk={},fit=null,placing=null,me=null,tl=null,sel=null;
+const keep=()=>pose('aff',{vue,days:jours}),keepT=()=>pose('afftour',tour);
+const large=matchMedia('(min-width:900px)');
+
+const all=()=>[...BASE,...Object.entries(docs).filter(([,d])=>d.c&&d.p).map(([id,d])=>({id,c:String(d.c),p:String(d.p),k:'m'}))].map(b=>{const d=docs[b.id]||{},h=Array.isArray(d.h)?d.h:[];const q=Number.isFinite(d.la)&&Number.isFinite(d.lo)?[d.la,d.lo,d.ap?1:0]:POSITIONS[b.id];return{...b,k:K[d.k]?d.k:b.k,h,gone:!!d.gone,note:d.note||'',pos:q}});
+const byId=()=>Object.fromEntries(all().map(x=>[x.id,x])),un=id=>all().find(x=>x.id==id);
+const state=x=>!x.h.length?'never':x.gone||Date.now()-x.h[0].at>jours*864e5?'old':'ok';
+const when=t=>new Date(t).toLocaleString('fr-FR',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}),jour=t=>new Date(t).toLocaleDateString('fr-FR',{day:'numeric',month:'long'});
+const ago=t=>{const m=Math.floor((Date.now()-t)/6e4);return m<1?"à l'instant":m<60?`il y a ${m} min`:m<1440?`il y a ${Math.floor(m/60)} h`:`il y a ${Math.floor(m/1440)} j`};
+const lieu=x=>encodeURIComponent(x.pos&&!x.pos[2]?x.pos[0]+','+x.pos[1]:x.p+', '+x.c+', Essonne');
+const maps=x=>'https://www.google.com/maps/search/?api=1&query='+lieu(x),route=x=>'https://www.google.com/maps/dir/?api=1&destination='+lieu(x);
+const norm=s=>String(s).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+const mst=m=>mair[slug(m.c)]?.s||(OFF[m.c]?'done':'');
+const names=()=>Object.values(posters).map(p=>String(p.name)).sort((a,b)=>a.localeCompare(b,'fr'));
+const lab=x=>x.p+', '+x.c,par=h=>h.n?' par '+esc(h.n):'',s_=(k,m)=>`${k} ${m}${k>1?'s':''}`,px=k=>`${k} panneau${k>1?'x':''}`;
+const remOf=id=>Object.values(rem).filter(m=>m.id==id&&!m.ok);
+const dans=x=>!f.com||x.c==f.com;
+const passe=(x,e)=>e=='x'?x.k=='x':x.k!='x'&&(!e||(e=='np'?!x.pos:state(x)==e));
+const view=()=>{const q=vue=='liste'?norm(f.q.trim()):'';return all().filter(x=>dans(x)&&passe(x,f.et)&&(!q||norm([x.c,x.p,x.h[0]?.p||'',x.note].join(' ')).includes(q)))};
+const isDone=x=>!!(tour&&x.h[0]&&x.h[0].at>=tour.at);
+
+// Le petit panneau : vide = à coller, coché = à jour, flèche = à recoller, numéro = étape de la tournée.
+function panneau(s,o={}){const t=o.n?'num':s;
+ const d={ok:'<path class="ds" d="M12.500 16.500l5.200 5.200L28 10.800"/>',old:'<path class="ds" d="M26.500 12.500a7.600 7.600 0 1 0 1 6.500"/><path class="ds" d="M27.500 8v5.200h-5.200"/>',never:'<rect class="pa" x="9.500" y="9" width="21" height="14" rx="2"/>'}[s];
+ return`<svg class="pn ${t}${o.x?' x':''}" viewBox="0 0 40 44" aria-hidden="true">${o.bord?'<path class="bl" d="M12 28v13M28 28v13" stroke-width="7" stroke-linecap="round"/><rect class="bl" x="3" y="3" width="34" height="26" rx="6" stroke-width="6"/>':''}<path class="pt" d="M12 28v13M28 28v13"/><rect class="pl" x="3" y="3" width="34" height="26" rx="6"/>${o.n?(o.n===true?'<path class="ds" d="M12.500 16.500l5.200 5.200L28 10.800"/>':`<text x="20" y="22">${o.n}</text>`):d}${o.q&&!o.n?'<circle class="qc" cx="36" cy="5" r="7"/><text class="qt" x="36" y="9">?</text>':''}</svg>`}
+const flou=x=>x.k=='s'||!!x.pos?.[2];
+
+// ---- Navigation
+const SOUS=['affiches','remarques','mairies','comptes','sources'],VUES=['carte','liste','tour','plus',...SOUS];
+const permis=v=>VUES.includes(v)&&(v!='mairies'||R()>2)&&(v!='comptes'||R()>3);
+// Sur grand écran la carte est toujours là : son onglet devient la liste.
+const ici=v=>{v=permis(v)?v:'carte';return v=='carte'&&large.matches?'liste':v};
+function aller(v,pousse){if(placing)unplace();if(!undo)tait();const m=v==vue;vue=ici(v);if(pousse)history.pushState({v:vue},'');keep();draw();$('v-'+vue).scrollTop=0;if(m&&vue=='carte'){fit=null;pins()}if(vue=='comptes')comptes()}
+addEventListener('popstate',e=>{if(SOUS.includes(vue)||e.state?.v){vue=permis(e.state?.v)?e.state.v:'plus';keep();draw();if(vue=='comptes')comptes()}});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-v],[data-retour],[data-compte],[data-t]');if(!b)return;const d=b.dataset;
+ if(d.v)aller(d.v,SOUS.includes(d.v));else if('retour'in d)history.state?.v==vue?history.back():aller('plus');else if('compte'in d)compte();else actT(d.t)});
+
+function draw(){
+ if(document.body.classList.contains('out'))return;
+ vue=ici(vue);
+ const A=all(),V=A.filter(dans);
+ if(f.com&&!A.some(x=>x.c==f.com))f.com='';
+ $('app').dataset.vue=vue;for(const v of VUES)if(v!='carte')$('v-'+v).hidden=v!=vue;$('v-carte').inert=vue!='carte'&&!large.matches;
+ document.querySelectorAll('#nav button').forEach(b=>{const v=b.dataset.v;v==vue||v=='plus'&&SOUS.includes(vue)?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current')});
+ document.querySelectorAll('[data-r]').forEach(e=>e.classList.toggle('nor',R()<+e.dataset.r));
+ $('who').textContent=initiales();
+ // filtres
+ const nb=e=>V.filter(x=>passe(x,e)).length,P=[['','Tous'],['never','À coller'],['old','À recoller'],['ok','À jour'],...(R()>2&&nb('np')?[['np','Sans position']]:[]),...(R()>2&&nb('x')?[['x','Supprimés']]:[])];
+ if(!P.some(p=>p[0]==f.et))f.et='';
+ document.querySelectorAll('[data-puces]').forEach(z=>{const a=z.contains(document.activeElement);if(peindre(z,P.map(([k,t])=>`<button class="puce" data-et="${k}" aria-pressed="${k==f.et}">${t} <b>${ready?nb(k):''}</b></button>`).join(''))&&a)z.querySelector('[aria-pressed=true]')?.focus()});
+ const C={};A.forEach(x=>{if(x.k!='x')C[x.c]=(C[x.c]||0)+1});if(f.com)C[f.com]??=0;
+ peindre($('com'),'<option value="">Toutes les communes</option>'+Object.keys(C).sort((a,b)=>a.localeCompare(b,'fr')).map(c=>`<option value="${esc(c)}">${esc(c)} (${C[c]})</option>`).join(''));$('com').value=f.com;
+ ({liste:listeUI,tour:tourUI,plus:plusUI,affiches:affichesUI,remarques:remarquesUI,mairies:mairiesUI,comptes:comptesUI})[vue]?.();
+ choixUI();basUI();pins()}
+const initiales=()=>(moi?.nom||'').split(/[\s-]+/).filter(Boolean).slice(0,2).map(m=>m[0].toUpperCase()).join('')||'?';
+document.addEventListener('click',e=>{const b=e.target.closest('[data-et]');if(!b)return;f.et=b.dataset.et;if(f.et=='np'&&vue=='carte')aller('liste');else draw()});
+$('com').onchange=()=>{f.com=$('com').value;draw()};$('q').oninput=()=>{f.q=$('q').value;draw()};
+
+// ---- Liste
+function resume(x){const l=x.h[0],s=state(x);return l?`<small class="${s}">${esc(l.p)}, ${ago(l.at)}${x.gone?', arrachée':s=='old'?', à recoller':''}</small>`:`<small>Rien de collé${x.k=='s'?', adresse à confirmer':''}</small>`}
+function ligne(x){const s=state(x),c=pick&&x.k!='x',r=`<button class="r" ${c?`data-pk="${esc(x.id)}" aria-pressed="${pick.has(x.id)}"`:`data-id="${esc(x.id)}"`}>${panneau(s,{q:flou(x),x:x.k=='x'})}<span class="tx"><strong>${esc(x.p)}</strong>${resume(x)}${x.k=='s'&&x.h.length?'<small>Adresse à confirmer</small>':''}${x.note?`<small>${esc(x.note)}</small>`:''}</span>${c?`<span class="co">${ico('check')}</span>`:ico('chevron-right')}</button>`;
+ return c||x.k=='x'||R()<3?r:`<div class="sw" data-sw="${esc(x.id)}"><button class="sd" tabindex="-1" aria-hidden="true">Supprimer</button>${r}</div>`}
+function listeUI(){const G={};view().forEach(x=>(G[x.c]??=[]).push(x));
+ if(peindre($('list'),Object.keys(G).sort((a,b)=>a.localeCompare(b,'fr')).map(c=>`<h2 class="gt">${esc(c)}<span>${G[c].length}</span></h2><div class="groupe">${G[c].map(ligne).join('')}</div>`).join('')||`<p class="vide">${f.et=='old'?'Rien à recoller pour le moment.':f.et=='ok'?"Aucune affiche à jour pour l'instant.":f.et=='never'?'Tous les panneaux ont déjà une affiche.':'Aucun panneau trouvé. Essayez un autre mot ou une autre commune.'}</p>`))sw=null}
+$('list').onclick=e=>{const b=e.target.closest('[data-id],[data-pk]');if(b)b.dataset.pk?choose(b.dataset.pk):open(b.dataset.id)};
+$('copy').onclick=()=>clip(view().map(x=>`${x.c} : ${x.p}\n${K[x.k]}. ${x.h[0]?x.h[0].p+', '+when(x.h[0].at):'Jamais collé'}\n${maps(x)}`).join('\n\n'),'Liste copiée.');
+const clip=async(t,m)=>{try{await navigator.clipboard.writeText(t);say(m)}catch{say('Copie refusée par le navigateur.')}};
+// Glisser vers la gauche pour supprimer, comme dans Mail : un peu = bouton, à fond = suppression directe.
+const SW=112,setX=(e,x)=>{e.x=x;e.lastElementChild.style.transform=x?`translateX(${x}px)`:'';e.firstElementChild.style.width=-x+'px'};
+const shut=()=>{const e=sw;if(!e)return;sw=null;e.classList.remove('drag');setX(e,0);setTimeout(()=>{if(sw!=e)e.classList.remove('on')},260)};
+const hush=()=>{mute=true;setTimeout(()=>mute=false,350)};
+const swDel=async e=>{const x=all().find(a=>a.id==e.dataset.sw);if(!x)return shut();setX(e,-e.offsetWidth);await new Promise(r=>setTimeout(r,220));if(!await save(x.id,{k:'x',kp:x.k},'Panneau supprimé.'))shut()};
+$('list').addEventListener('pointerdown',v=>{const e=v.target.closest('.sw');if(sw&&sw!=e){shut();hush();return}
+ if(!e||v.pointerType=='mouse'||!v.isPrimary||v.target.closest('.sd'))return;g={e,x:v.clientX,y:v.clientY,b:e.x||0,t:performance.now(),on:false}});
+addEventListener('pointermove',v=>{if(!g||!v.isPrimary)return;const dx=v.clientX-g.x,dy=v.clientY-g.y;
+ if(!g.on){if(Math.abs(dx)<8||Math.abs(dx)<=Math.abs(dy))return;g.on=true;sw=g.e;g.e.classList.add('on','drag')}
+ setX(g.e,Math.min(0,g.b+dx))});
+const drop=v=>{if(!g||!v.isPrimary)return;const{e,on,b,x,t}=g;g=null;if(!on){if(b){shut();hush()}return}
+ hush();e.classList.remove('drag');const w=e.offsetWidth,vx=(v.clientX-x)/(performance.now()-t);
+ if(v.type=='pointerup'&&e.x<-w*.55)swDel(e);else if(e.x<-SW/2||v.type=='pointerup'&&vx<-.4&&e.x<-16)setX(e,-SW);else shut()};
+addEventListener('pointerup',drop);addEventListener('pointercancel',drop);
+$('v-liste').addEventListener('scroll',()=>{if(sw&&!g)shut()},{passive:true});
+$('list').addEventListener('click',v=>{if(mute){mute=false;v.stopPropagation();v.preventDefault()}else if(v.target.closest('.sd')){v.stopPropagation();swDel(v.target.closest('.sw'))}},true);
+
+// ---- Carte
+function pins(){
+ if(!window.L||vue!='carte'&&!large.matches)return;
+ if(!map){
+  map=L.map('map',{zoomControl:false,center:[48.56,2.22],zoom:11});if(matchMedia('(hover:hover) and (pointer:fine)').matches)L.control.zoom({position:'bottomleft',zoomInTitle:'Zoomer',zoomOutTitle:'Dézoomer'}).addTo(map);
+  const ign=(l,t)=>L.tileLayer(`https://data.geopf.fr/wmts?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER=${l}&STYLE=normal&FORMAT=image/${t}&TILEMATRIXSET=PM&TILEMATRIX={z}&TILEROW={y}&TILECOL={x}`,{maxZoom:19,attribution:'© <a href="https://geoservices.ign.fr/" target="_blank" rel="noopener">IGN</a>'});
+  map.F=[ign('GEOGRAPHICALGRIDSYSTEMS.PLANIGNV2','png').addTo(map),ign('ORTHOIMAGERY.ORTHOPHOTOS','jpeg')];
+  map.attributionControl.setPrefix(false);new ResizeObserver(()=>map.invalidateSize()).observe($('map'))}
+ map.invalidateSize();
+ const V=view(),on={};
+ for(const x of V){if(!x.pos)continue;on[x.id]=1;const s=state(x),num=!pick&&tour?tour.ids.indexOf(x.id)+1:0,ch=!!pick?.has(x.id),loin=!pick&&tour&&!num,nn=ch?true:num&&!isDone(x)?num:0,sig=[s,flou(x),x.pos,nn,loin,sel==x.id,x.k].join();
+  if(mk[x.id]&&mk[x.id].sig!=sig){mk[x.id].remove();delete mk[x.id]}
+  if(!mk[x.id]){const m=mk[x.id]=L.marker([x.pos[0],x.pos[1]],{icon:L.divIcon({className:'pin'+(sel==x.id?' sel':'')+(loin?' loin':''),iconSize:[46,52],iconAnchor:[23,48],html:panneau(s,{q:flou(x),n:nn,bord:true,x:x.k=='x'})}),title:lab(x),alt:lab(x),riseOnHover:true});
+   m.on('click',()=>pick?choose(x.id):open(x.id)).addTo(map);m.sig=sig;m.setZIndexOffset(sel==x.id?2000:nn?500:0)}}
+ for(const i in mk)if(!on[i]){mk[i].remove();delete mk[i]}
+ line();
+ const key=f.com+'|'+f.et;if(fit!==key&&!placing){const B=fit===null&&tour?.geo&&!pick?tour.geo:V.filter(x=>x.pos).map(x=>[x.pos[0],x.pos[1]]);fit=key;cadre(B)}}
+const cadre=B=>{if(map&&B?.length)map.fitBounds(B,{paddingTopLeft:[34,$('haut').offsetHeight+44],paddingBottomRight:[34,$('bas').offsetHeight+44],maxZoom:16})};
+function line(){if(!map)return;const k=!pick&&tour?.geo?tour.at+'':'';if(tl&&tl.k!=k){tl.remove();tl=null}if(k&&!tl){tl=L.layerGroup([L.polyline(tour.geo,{color:'#fff',weight:9,opacity:.9,interactive:false}),L.polyline(tour.geo,{color:'#2743B5',weight:5,opacity:.85,interactive:false,dashArray:tour.road?null:'8 10'}),...(tour.start?[L.circleMarker(tour.start,{radius:8,color:'#fff',weight:3,fillColor:'#2743B5',fillOpacity:1,interactive:false})]:[])]).addTo(map);tl.k=k}}
+$('fond').onclick=()=>{if(!map)return;const s=!map.hasLayer(map.F[1]);map.removeLayer(map.F[s?0:1]);map.addLayer(map.F[s?1:0]);$('map').classList.toggle('sat',s);$('fond').setAttribute('aria-pressed',s)};
+$('near').onclick=()=>{if(!map)return;$('near').classList.add('att');const fin=t=>{$('near').classList.remove('att');if(t)say(t)};
+ map.off('locationfound locationerror').on('locationfound',e=>{fin();me?me.setLatLng(e.latlng):me=L.circleMarker(e.latlng,{radius:9,color:'#fff',weight:3,fillColor:'#1A73E8',fillOpacity:1}).addTo(map);map.setView(e.latlng,15)}).on('locationerror',()=>fin('Position indisponible. Autorisez la localisation pour ce site.'));map.locate({enableHighAccuracy:true,timeout:12000})};
+// bas de la carte : préparer une tournée, ou le prochain arrêt
+function basUI(){const T=etapes(),d=T.filter(isDone).length,x=T.find(y=>!isDone(y));
+ peindre($('bas'),pick?'':!tour?`<button class="go" data-t="choisir">${ico('route')}Préparer une tournée</button>`:
+ x?`<div class="arret"><button class="r" data-v="tour">${panneau('never',{n:tour.ids.indexOf(x.id)+1})}<span class="tx"><strong>${esc(x.p)}</strong><small>${d?`${d} sur ${T.length} collé${d>1?'s':''}, prochain arrêt`:`Premier arrêt sur ${T.length}`}</small></span>${ico('chevron-right')}</button><div class="duo"><a class="go" href="${esc(legs(byId())[0]?.url||route(x))}" target="_blank" rel="noopener">${ico('navigation')}${d?'Continuer':'Démarrer'}</a><button class="sec" data-id="${esc(x.id)}">${R()>1?"J'ai collé":'Voir la fiche'}</button></div></div>`:
+ `<div class="arret"><div class="r">${panneau('ok')}<span class="tx"><strong>Tournée finie</strong><small>${px(T.length)} sur ${T.length}</small></span></div><button class="go" data-t="end">Terminer</button></div>`);
+ $('v-carte').style.setProperty('--bas',$('bas').offsetHeight+26+'px')}
+$('bas').addEventListener('click',e=>{const i=e.target.closest('[data-id]')?.dataset.id;if(i)open(i)});
+// placer un panneau à la main
+function place(id){const x=un(id);if(!x)return;aller('carte');placing=id;document.body.classList.add('placer');
+ if(x.pos)map.setView([x.pos[0],x.pos[1]],18);
+ else{const B=all().filter(a=>a.c==x.c&&a.pos).map(a=>[a.pos[0],a.pos[1]]);if(B.length)map.fitBounds(B,{maxZoom:15});else geo('',x.c).then(g=>g&&placing==id&&map.setView([g.la,g.lo],14))}
+ $('plt').textContent='Déplacez la carte pour mettre le pied du panneau au bon endroit : '+lab(x);$('cross').hidden=$('place').hidden=false}
+const unplace=()=>{placing=null;document.body.classList.remove('placer');$('cross').hidden=$('place').hidden=true};
+$('plno').onclick=unplace;
+$('plok').onclick=async()=>{const i=placing,c=map.getCenter();if(await save(i,{la:+c.lat.toFixed(6),lo:+c.lng.toFixed(6),ap:false},'Position enregistrée.')){unplace();draw()}};
+// Géocodage officiel (IGN / Base adresse nationale). N'accepte que la bonne commune.
+async function geo(p,c){try{const j=await(await fetch('https://data.geopf.fr/geocodage/search?limit=5&q='+encodeURIComponent((p+' '+c+' Essonne').trim()),{signal:AbortSignal.timeout(8000)})).json();
+ const f=j.features.find(f=>f.properties.depcode=='91'&&slug(f.properties.city||'')==slug(c)&&(!p||f.properties.score>.55&&f.properties.type!='municipality'));
+ return f?{la:f.geometry.coordinates[1],lo:f.geometry.coordinates[0],ap:f.properties.type!='housenumber'}:null}catch{return null}}
+
+// ---- Fiche d'un panneau
+function open(id){const x=un(id);if(!x)return;cur=id;fiche();if(!$('dlg').open)$('dlg').showModal();$('dlg').scrollTop=0;sel=id;pins();
+ pose('affvu',1);
+ if(vue=='carte'&&x.pos&&map&&!large.matches){document.body.classList.add('vise');const p=map.latLngToContainerPoint([x.pos[0],x.pos[1]]),h=innerHeight-$('dlg').offsetHeight;map.panBy([p.x-innerWidth/2,p.y-Math.max(74,h*.62)],{animate:true})}}
+function fiche(){const x=un(cur);if(!x)return;const G=R(),s=state(x),l=x.h[0],del=x.k=='x',N=names(),d=lit('affder',''),ch=N.includes(d)?d:N.includes(l?.p)?l.p:N[0]||'+';
+ const inf=[x.k=='s'?'Adresse non officielle, à confirmer.':'',!x.pos?'Pas encore placé sur la carte.':x.pos[2]?'Position approximative.':''].filter(Boolean).join(' ');
+ $('fi').innerHTML=`<div class="ft">${panneau(s,{q:flou(x),x:del})}<div><h2 id="fit">${esc(x.p)}</h2><p>${esc(x.c)}${l?'':', rien de collé'}</p></div></div>
+ ${l?`<p class="fe ${s}"><b>${esc(l.p)}</b><br>${x.gone?'Signalée arrachée, collée':'Collée'} ${ago(l.at)}${par(l)}${s=='old'&&!x.gone?', à recoller':''}</p>`:''}
+ ${inf||x.note?`<p class="fe">${esc(inf)}${inf&&x.note?'<br>':''}${esc(x.note)}</p>`:''}${remOf(x.id).map(m=>`<p class="fe"><b>Remarque${par(m)} :</b> ${esc(m.t)}</p>`).join('')}
+ <div class="acs"><a class="ac" href="${esc(route(x))}" target="_blank" rel="noopener">${ico('navigation')}Y aller</a>${G>1&&!del?`${l?`<button class="ac" data-a="gone" aria-pressed="${x.gone}">${ico('file-x-2')}Arrachée</button>`:''}<button class="ac" data-a="rem">${ico('message-square-text')}Remarque</button>`:''}${G>2&&!del?`<button class="ac" data-a="mod">${ico('pencil')}Modifier</button>`:''}</div>
+ ${del?(G>2?'<button class="go" data-a="rest">Remettre ce panneau</button>':''):G<2?'':G<3&&!N.length?'<p class="fe">Aucune affiche dans la liste. Un responsable doit en ajouter une avant de coller.</p>':
+ `<form id="cof"><fieldset><legend>${N.length?'Quelle affiche ?':"Nom de l'affiche"}</legend>${N.length?`<div class="opts">${N.map(m=>`<label class="opt"><input type="radio" name="aff" value="${esc(m)}" ${m==ch?'checked':''}><span>${ico('check','cch')}${esc(m)}</span></label>`).join('')}${G>2?`<label class="opt"><input type="radio" name="aff" value="+"><span>${ico('plus')}Nouvelle</span></label>`:''}</div>`:''}
+ <input id="fn" maxlength="80" aria-label="Nom de la nouvelle affiche" placeholder="Nom de l'affiche" ${N.length?'hidden':''}></fieldset>
+ <label class="ch" id="fdl" hidden>Date et heure du collage<input id="fd" type="datetime-local"></label>
+ <button class="go" id="paste">J'ai collé ici</button><button type="button" class="lien" data-a="date">Collé à un autre moment ?</button></form>`}
+ ${x.h.length?`<div class="hist"><h3>Derniers collages</h3><ul>${x.h.slice(0,5).map(h=>`<li>${esc(h.p)}<small>${esc(when(h.at))}${par(h)}</small></li>`).join('')}</ul>${!del&&(G>2||G>1&&l.by==moi?.id)?`<button class="lien" data-a="un">${ico('undo-2')}Effacer le dernier collage</button>`:''}</div>`:''}`}
+const affC=()=>$('cof')?.querySelector('[name=aff]:checked')?.value??'+';
+$('fi').onchange=e=>{if(e.target.name=='aff'){$('fn').hidden=affC()!='+';if(!$('fn').hidden)$('fn').focus()}};
+$('fi').onclick=async e=>{const a=e.target.closest('[data-a]')?.dataset.a,id=cur,x=un(id);if(!a||!x)return;
+ if(a=='date'){$('fdl').hidden=false;e.target.hidden=true;$('fd').focus()}
+ if(a=='rem'){$('dlg').close();remark(id)}
+ if(a=='mod'){$('dlg').close();edite(id)}
+ if(a=='rest')save(id,{k:docs[id]?.kp||'m'},'Panneau remis en place.');
+ if(a=='gone'){const oui=!x.gone,ap=z=>{poser(docs,id,z.doc);draw();if($('dlg').open&&cur==id)fiche()},z=await ecrire('app_abimee',{panneau:id,oui});if(z){ap(z);say(oui?'Affiche signalée arrachée.':"L'affiche est de nouveau en place.",async()=>{const y=await ecrire('app_abimee',{panneau:id,oui:!oui});if(y){ap(y);tait()}})}}
+ if(a=='un'){const quand=x.h[0].at,z=await ecrire('app_retirer',{panneau:id,quand});if(z)fait(id,z.doc,'Dernier collage effacé.',()=>ecrire('app_retirer',{panneau:id,quand,remettre:true}))}};
+$('fi').onsubmit=async e=>{e.preventDefault();const id=cur,neuf=affC()=='+',m=(neuf?$('fn').value:affC()).trim(),v=$('fd').value,at=v?new Date(v).getTime():null;
+ if(!m){$('fn').focus();return say("Indiquez le nom de l'affiche.")}if(at>Date.now()+6e4)return say('Cette date est dans le futur.');
+ await occupe('paste','Enregistrement…',async()=>{if(neuf&&!await addP(m))return;const av=(docs[id]?.h||[]).map(h=>h.at),z=await ecrire('app_coller',{panneau:id,affiche:m,quand:at});if(!z)return;
+  pose('affder',m);const q=z.doc.h.find(h=>h.by==moi.id&&!av.includes(h.at))?.at;fait(id,z.doc,'Collage enregistré.',()=>ecrire('app_retirer',{panneau:id,quand:q}))})};
+
+// ---- Ajouter ou modifier un panneau
+let edi=null;
+$('nc').innerHTML=COM.map(c=>`<option>${esc(c)}</option>`).join('');
+function edite(id){const x=id&&un(id);edi=x?id:'new';$('edt').textContent=x?'Modifier le panneau':'Nouveau panneau';$('edp').textContent=x?lab(x):'';$('nw').hidden=!!x;$('eda').hidden=!x;$('fk').value=x?x.k:'m';$('fo').value=x?x.note:'';$('na').value='';if(!x&&f.com)$('nc').value=f.com;$('sv').textContent=x?'Enregistrer':'Ajouter ce panneau';$('ed').showModal()}
+$('new').onclick=()=>edite();
+$('edf').onsubmit=async e=>{e.preventDefault();const k=$('fk').value,note=$('fo').value.trim();
+ if(edi!='new')return save(edi,{k,note},'Fiche enregistrée.');
+ const p=$('na').value.trim(),c=$('nc').value;if(!p){$('na').focus();return say("Indiquez l'adresse du panneau.")}
+ await occupe('sv','Recherche de l’adresse…',async()=>{const g=await geo(p,c);if(edi!='new'||!$('ed').open)return;await save('p-'+nid(),{c,p,k,note,h:[],...(g||{})},g?(g.ap?'Panneau ajouté, position approximative.':'Panneau ajouté sur la carte.'):'Panneau ajouté. Adresse introuvable : ouvrez sa fiche, puis Modifier, pour le placer.')})};
+$('pl2').onclick=()=>{$('ed').close();place(edi)};
+$('dl').onclick=()=>{const x=un(edi);$('ed').close();if(x)confirme('Supprimer ce panneau ?',lab(x),'Il disparaît de la carte et de la liste. Vous pourrez le retrouver dans la liste, avec le filtre « Supprimés ».','Supprimer',()=>save(x.id,{k:'x',kp:x.k},'Panneau supprimé.'))};
+const nid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+
+// ---- Messages, confirmations, feuilles
+function say(t,u){(document.querySelector('dialog[open]')||document.body).append($('toast'));$('tt').textContent=t;undo=u;$('tu').hidden=!u;$('toast').hidden=false;clearTimeout(tm);tm=setTimeout(tait,u?8000:5000)}
+const tait=()=>{$('toast').hidden=true};
+$('tu').onclick=()=>undo&&undo();$('toast').onclick=e=>{if(!e.target.closest('button'))tait()};
+let did=null;
+function confirme(t,p,s,b,fn){$('cft').textContent=t;$('cfp').textContent=p;$('cfs').textContent=s;$('cfy').textContent=b;did=fn;$('cf').showModal()}
+$('cfn').onclick=()=>$('cf').close();$('cfy').onclick=()=>{const fn=did;did=null;$('cf').close();fn?.()};
+const occupe=async(b,t,fn)=>{const h=$(b).innerHTML;$(b).disabled=true;$(b).textContent=t;try{await fn()}finally{if($(b)){$(b).disabled=false;$(b).innerHTML=h}}};
+document.querySelectorAll('dialog').forEach(d=>{let y=null,dy=0;
+ d.addEventListener('close',()=>{d.style.translate='';if(d.contains($('toast')))document.body.append($('toast'));if(d.id=='dlg'){cur=null;sel=null;document.body.classList.remove('vise');pins()}if(d.id=='ac')$('ao').value=$('an').value='';if(d.id=='lk')$('ivu').value=''});
+ d.addEventListener('click',e=>{if(e.target.closest('[data-fermer]'))return d.close();if(e.target==d&&d.classList.contains('feuille')){const r=d.getBoundingClientRect();if(e.clientY<r.top||e.clientY>r.bottom||e.clientX<r.left||e.clientX>r.right)d.close()}});
+ // tirer la feuille vers le bas pour la fermer
+ d.addEventListener('pointerdown',e=>{if(large.matches||!e.isPrimary||!e.target.closest('.poignee,.tf,.ft')||e.target.closest('button,a'))return;y=e.clientY;dy=0;d.style.transition='none'});
+ d.addEventListener('pointermove',e=>{if(y===null)return;dy=Math.max(0,e.clientY-y);d.style.translate=`0 ${dy}px`});
+ const fin=e=>{if(y===null)return;y=null;d.style.transition='';if(e.type=='pointerup'&&dy>90)d.close();else d.style.translate=''};d.addEventListener('pointerup',fin);d.addEventListener('pointercancel',fin)});
+
+// ---- Réseau
+const SB='https://rfajeswrceyvcwgwyegd.supabase.co',KEY='sb_publishable_RCeoalItQlWLTk18VrN4Og__cm1iiuK';
+async function http(m,p,b,t){const c=new AbortController(),w=setTimeout(()=>c.abort(),15000);
+ try{const x=await fetch(SB+p,{method:m,headers:{apikey:KEY,'Content-Type':'application/json',...(t?{Authorization:'Bearer '+t}:{})},body:b===undefined?undefined:JSON.stringify(b),signal:c.signal});
+  const z=await x.text();let j=null;try{j=z?JSON.parse(z):null}catch{}
+  if(x.ok)return j;const e=new Error(j?.message||j?.msg||x.status);e.s=x.status;e.c=String(j?.error_code||j?.code||'');throw e}finally{clearTimeout(w)}}
+// ---- Session : jeton d'accès d'une heure, renouvelé tout seul. Un verrou évite que deux onglets le renouvellent en même temps.
+const lireS=()=>{try{const v=JSON.parse(localStorage.getItem('affsess')||'null');return v?.r?v:null}catch{return S}};
+const garder=v=>{S=v;try{v?localStorage.setItem('affsess',JSON.stringify(v)):localStorage.removeItem('affsess')}catch{}};
+const sess=j=>({a:j.access_token,r:j.refresh_token,x:Date.now()+j.expires_in*1000});
+const MEL=i=>i+'@panneau-affichage.invalid',connecter=(i,p)=>http('POST','/auth/v1/token?grant_type=password',{email:MEL(i),password:p}).then(sess);
+const frais=v=>v.x-Date.now()>6e4;let rf=null;
+function jeton(mort){if(S&&!mort&&frais(S))return Promise.resolve(S.a);
+ return rf??=(async()=>{const go=async()=>{const v=lireS()||S,fin=()=>Object.assign(new Error('session'),{out:true});if(!v)throw fin();if(v.a!=mort&&frais(v)){S=v;return v.a}
+   try{const w=sess(await http('POST','/auth/v1/token?grant_type=refresh_token',{refresh_token:v.r}));garder(w);return w.a}
+   catch(e){throw e.s>=400&&e.s<500&&e.s!=429?fin():e}};
+  return navigator.locks?navigator.locks.request('affsess',go):go()})().finally(()=>rf=null)}
+async function api(f,a={}){const go=t=>http('POST','/rest/v1/rpc/'+f,a,t);
+ try{const t=await jeton();try{return await go(t)}catch(e){if(e.s!=401||e.c.startsWith('PT'))throw e;return await go(await jeton(t))}}
+ catch(e){if(S&&(e.out||e.c=='PT401')){e.out=true;partir('Vous êtes déconnecté. Reconnectez-vous. Si ça ne marche plus, demandez à votre administrateur.')}throw e}}
+const rate=e=>{if(e.out)return;say(e.c?.startsWith('PT')?e.message:'Non enregistré. Vérifiez la connexion et réessayez.');if(e.c=='PT403')load()};
+// Écriture. Renvoie {doc} (la fiche telle que la base l'a gardée) ou false.
+async function ecrire(fn,a){n++;if(!ready){say("Chargement en cours : rien n'a été enregistré.");return false}
+ try{const doc=await api(fn,a);n++;return{doc}}catch(e){rate(e);return false}}
+const put=(path,data)=>ecrire('app_ecrire',{chemin:path,data:data||null});
+const poser=(o,i,d)=>{d?o[i]=d:delete o[i]};
+// On n'envoie que ce qui change : deux personnes peuvent modifier le même panneau.
+async function save(id,ch,t){const old=docs[id],p='panels/'+id,z=await put(p,ch);if(!z)return false;
+ const inv=old||!id.startsWith('p-')?Object.fromEntries(Object.keys(ch).map(k=>[k,old?.[k]??null])):null;
+ fait(id,z.doc,t,()=>put(p,inv));return true}
+function fait(id,doc,t,annule){poser(docs,id,doc);document.querySelectorAll('dialog[open]').forEach(d=>d.close());draw();say(t,async()=>{const z=await annule();if(z){poser(docs,id,z.doc);draw();tait()}})}
+
+// ---- Tournée : choix des panneaux, ordre le plus court, liens Google Maps
+const etapes=()=>{if(!tour)return[];const M=byId();return tour.ids.map(i=>M[i]).filter(x=>x&&x.k!='x')},pt=x=>x[0]+','+x[1];
+const afaire=()=>all().filter(x=>x.k!='x'&&x.pos&&dans(x)&&state(x)!='ok').map(x=>x.id);
+$('pback').checked=lit('affback',1)!=0;$('pback').onchange=()=>pose('affback',$('pback').checked?1:0);
+function tourUI(){const Z=$('v-tour');
+ if(!tour){const k=afaire().length;peindre(Z,`<header class="tete"><h1>Tournée</h1></header><div class="depart">
+ <svg class="dessin" viewBox="0 0 300 132" aria-hidden="true"><path d="M44 104C84 134 108 60 152 84s62 34 104-22" fill="none" stroke="var(--bleu)" stroke-width="3.500" stroke-dasharray="1 9" stroke-linecap="round"/>${[[24,58,1],[132,38,2],[236,16,3]].map(([a,b,c])=>`<svg x="${a}" y="${b}" width="44" height="48">${panneau('never',{n:c})}</svg>`).join('')}</svg>
+ <h2>Le trajet le plus court, tout seul</h2><p>Choisissez les panneaux à coller. L'ordre est calculé, puis le trajet s'ouvre dans Google Maps.</p>
+ <button class="go" data-t="choisir">Choisir les panneaux</button>${ready&&k?`<button class="sec" data-t="afaire">Prendre ${k>1?`les ${k} panneaux`:'le panneau'} à coller${f.com?' à '+esc(f.com):''}</button>`:''}</div>`);return}
+ const T=etapes(),d=T.filter(isDone).length,sv=T.find(x=>!isDone(x)),G=d==T.length?[]:legs(byId()),h=Math.floor((tour.min||0)/60),m=Math.round((tour.min||0)%60);
+ const nm=l=>l.a?(l.a==l.b||!l.b?'panneau '+l.a:`panneaux ${l.a} à ${l.b}`)+(l.home?' et retour':''):'retour';
+ peindre(Z,`<header class="tete"><h1>Ma tournée</h1></header><div class="resume"><dl><div><dt>${T.length>1?'panneaux':'panneau'}</dt><dd>${T.length}</dd></div>${tour.road?`<div><dt>${tour.back?'retour compris':'de route'}</dt><dd>${tour.km.toFixed(tour.km<10?1:0).replace('.',',')} km</dd></div><div><dt>au volant</dt><dd>${h?h+' h '+String(m).padStart(2,'0'):m+' min'}</dd></div>`:''}</dl>
+ <div class="jauge" role="img" aria-label="${d} sur ${T.length} collés">${T.map(x=>`<i class="${isDone(x)?'ok':''}"></i>`).join('')}</div>
+ ${d==T.length?`<p><b>Tous les panneaux sont collés.</b></p><button class="go" data-t="end">Terminer la tournée</button>`:G.map((l,i)=>`<a class="${i?'sec':'go'}" href="${esc(l.url)}" target="_blank" rel="noopener">${i?'':ico('navigation')}${G.length>1?`Google Maps, ${nm(l)}`:'Ouvrir dans Google Maps'}</a>`).join('')}</div>
+ <ol class="etapes">${tour.ids.map((id,i)=>{const x=T.find(y=>y.id==id);if(!x)return'';const k=isDone(x),t=`<strong>${esc(x.p)}</strong><small>${esc(x.c)}${k?', collé '+ago(x.h[0].at):''}</small>`;return`<li class="${k?'fait':x==sv?'suiv':''}"><span class="no">${k?ico('check'):i+1}</span>${x==sv?`<div class="groupe"><p>Prochain arrêt</p>${t}<div class="duo"><a class="go" href="${esc(route(x))}" target="_blank" rel="noopener">${ico('navigation')}Y aller</a><button class="sec" data-id="${esc(id)}">${R()>1?"J'ai collé":'Voir la fiche'}</button></div></div>`:`<button class="r" data-id="${esc(id)}"><span class="tx">${t}</span>${ico('chevron-right')}</button>`}</li>`}).join('')}</ol>
+ <div class="actions"><button data-t="mod">${ico('pencil')}Modifier</button><button data-t="re">${ico('rotate-cw')}Recalculer d'ici</button>${d<T.length?`<button data-t="end">${ico('x')}Terminer</button>`:''}</div>
+ ${T.length>3?`<button class="lien" data-t="big">${tour.big===false?"J'ai l'appli Google Maps : étapes de 10 arrêts":'Il manque des arrêts dans Google Maps ?'}</button>`:''}`)}
+$('v-tour').addEventListener('click',e=>{const i=e.target.closest('[data-id]')?.dataset.id;if(i)open(i)});
+function actT(b){if(b=='choisir'||b=='mod')startPick();if(b=='afaire')startPick(afaire());
+ if(b=='re')calc(tour.ids.filter(i=>{const x=un(i);return x&&!isDone(x)}),tour.want);
+ if(b=='big'){tour.big=tour.big===false;keepT();draw();say(tour.big?'Étapes de 10 arrêts.':'Trajet coupé en étapes de 4 arrêts.')}
+ if(b=='end'){const o=tour;tour=null;keepT();fit=null;draw();say('Tournée terminée.',()=>{tour=o;keepT();draw();tait()})}}
+function choose(id){const x=un(id);if(!x?.pos)return say("Ce panneau n'a pas de position. Placez-le d'abord sur la carte.");pick.has(id)?pick.delete(id):pick.add(id);draw()}
+function startPick(ids){pick=new Set(ids||(tour?tour.ids.filter(i=>un(i)?.pos&&un(i).k!='x'):[]));document.body.classList.add('pick');if(['x','np'].includes(f.et))f.et='';if(vue!='liste')aller('carte');else draw()}
+const stopPick=()=>{pick=null;document.body.classList.remove('pick')};
+const V2=()=>view().filter(x=>x.pos&&x.k!='x');
+function choixUI(){$('choix').hidden=!pick;if(!pick)return;const k=pick.size,V=V2();$('pn2').textContent=k?`${px(k)} choisi${k>1?'s':''}`:'Touchez les panneaux à coller';$('pcalc').disabled=busy||!k;$('pall').textContent=V.length&&V.every(x=>pick.has(x.id))?'Tout retirer':'Tout choisir';$('pvue').textContent=vue=='carte'?'Liste':'Carte'}
+$('pno').onclick=()=>{stopPick();draw()};$('pvue').onclick=()=>aller(vue=='carte'?'liste':'carte');
+$('pall').onclick=()=>{const V=V2(),full=V.length&&V.every(x=>pick.has(x.id));V.forEach(x=>full?pick.delete(x.id):pick.add(x.id));draw()};
+$('pcalc').onclick=()=>calc([...pick],$('pback').checked);
+const here=()=>new Promise(r=>navigator.geolocation?navigator.geolocation.getCurrentPosition(p=>r([p.coords.latitude,p.coords.longitude]),()=>r(null),{enableHighAccuracy:true,timeout:9000,maximumAge:60000}):r(null));
+const km=(a,b)=>{const R=Math.PI/180,x=(b[1]-a[1])*R*Math.cos((a[0]+b[0])/2*R),y=(b[0]-a[0])*R;return Math.hypot(x,y)*6371};
+const osrm=async(what,P,q)=>{const x=await fetch(`https://routing.openstreetmap.de/routed-car/${what}/v1/driving/${P.map(p=>p[1].toFixed(5)+','+p[0].toFixed(5)).join(';')}?${q}`,{signal:AbortSignal.timeout(12000)});const j=await x.json();if(j.code!='Ok')throw 0;return j};
+// D = temps entre points ; s = 1 si le point 0 est le départ ; back = retour au point 0. Renvoie l'ordre des points à visiter.
+function best(D,s,back){const n=D.length-s,N=[...Array(n).keys()].map(i=>i+s),cost=o=>{let c=s?D[0][o[0]]:0;for(let i=1;i<o.length;i++)c+=D[o[i-1]][o[i]];return c+(back&&s?D[o[o.length-1]][0]:0)};
+ if(n<2)return N;
+ if(n<=12){ // exact
+  const F=1<<n,C=new Float64Array(F*n).fill(Infinity),B=new Int8Array(F*n).fill(-1);
+  for(let i=0;i<n;i++)C[(1<<i)*n+i]=s?D[0][i+s]:0;
+  for(let m=1;m<F;m++)for(let i=0;i<n;i++){const c=C[m*n+i];if(c==Infinity)continue;for(let j=0;j<n;j++)if(!(m>>j&1)){const k=(m|1<<j)*n+j,v=c+D[i+s][j+s];if(v<C[k]){C[k]=v;B[k]=i}}}
+  let e=0,b=Infinity;for(let i=0;i<n;i++){const v=C[(F-1)*n+i]+(back&&s?D[i+s][0]:0);if(v<b){b=v;e=i}}
+  const o=[];for(let m=F-1,i=e;i>=0;){o.unshift(i+s);const q=B[m*n+i];m&=~(1<<i);i=q}return o}
+ let bo=null,bc=Infinity; // au-delà : plusieurs départs + améliorations locales
+ const seeds=N.slice().sort((a,b)=>s?D[0][a]-D[0][b]:0).slice(0,12);
+ for(const f of seeds){const left=new Set(N);let o=[f];left.delete(f);while(left.size){const l=o[o.length-1];let k=null;for(const j of left)if(k===null||D[l][j]<D[l][k])k=j;o.push(k);left.delete(k)}
+  let c=cost(o),go=true;while(go){go=false;
+   for(let i=0;i<n;i++)for(let j=i+1;j<n;j++){const t=[...o.slice(0,i),...o.slice(i,j+1).reverse(),...o.slice(j+1)],v=cost(t);if(v<c-1e-6){o=t;c=v;go=true}}
+   for(let L=1;L<=3;L++)for(let i=0;i+L<=n;i++){const seg=o.slice(i,i+L),rest=[...o.slice(0,i),...o.slice(i+L)];for(let j=0;j<=rest.length;j++){const t=[...rest.slice(0,j),...seg,...rest.slice(j)],v=cost(t);if(v<c-1e-6){o=t;c=v;go=true;break}}}}
+  if(c<bc){bc=c;bo=o}}
+ return bo}
+// Google Maps accepte 9 étapes + 1 arrivée dans l'appli, 3 + 1 dans un navigateur mobile.
+function legs(M){const T=tour.ids.map((id,i)=>({n:i+1,x:M[id]})).filter(t=>t.x&&t.x.k!='x'&&t.x.pos&&!isDone(t.x)).map(t=>({n:t.n,p:[t.x.pos[0],t.x.pos[1]]}));if(tour.back&&tour.start&&T.length)T.push({n:0,p:tour.start});
+ const z=tour.big===false?4:10,out=[];for(let i=0;i<T.length;i+=z){const c=T.slice(i,i+z),e=c.pop();out.push({a:(c[0]||e).n,b:e.n||(c.length?c[c.length-1].n:0),home:!e.n,url:'https://www.google.com/maps/dir/?api=1&travelmode=driving&destination='+encodeURIComponent(pt(e.p))+(c.length?'&waypoints='+encodeURIComponent(c.map(q=>pt(q.p)).join('|')):'')})}return out}
+async function calc(ids,back){if(busy)return;const M=byId(),X=ids.map(i=>M[i]).filter(x=>x?.pos&&x.k!='x');if(!X.length)return say('Choisissez au moins un panneau.');if(X.length>80)return say('80 panneaux au maximum par tournée.');
+ busy=true;$('pcalc').disabled=true;$('pcalc').textContent='Calcul…';
+ try{const st=await here(),P=X.map(x=>[x.pos[0],x.pos[1]]),rs=st&&[+st[0].toFixed(3),+st[1].toFixed(3)],A=st?[rs,...P]:P,s=st?1:0;let D,road=true;
+  if(A.length>1){try{D=(await osrm('table',A,'annotations=duration')).durations;if(D.some(l=>l.some(v=>v==null)))throw 0}catch{road=false;D=A.map(a=>A.map(b=>km(a,b)))}}else D=[[0]];
+  const o=best(D,s,back),Q=o.map(i=>A[i]),full=[...(st?[rs]:[]),...Q,...(st&&back?[rs]:[])];
+  tour={ids:o.map(i=>X[i-s].id),at:Date.now(),back:!!(back&&st),want:!!back,start:st,road:false,geo:full.length>1?full:null,big:tour?.big!==false};
+  if(road&&full.length>1)try{await new Promise(r=>setTimeout(r,1100));const z=(await osrm('route',full,'overview=simplified&geometries=geojson&steps=false')).routes[0];tour.geo=z.geometry.coordinates.map(c=>[+c[1].toFixed(5),+c[0].toFixed(5)]);tour.km=z.distance/1000;tour.min=z.duration/60;tour.road=true}catch{}
+  stopPick();keepT();f.com=f.et='';fit='|';aller(large.matches?'tour':'carte');cadre(tour.geo||P);
+  say(!st?'Position non disponible : le trajet part du premier panneau.':tour.road||full.length<2?`Trajet prêt${tour.road?` : ${tour.km.toFixed(tour.km<10?1:0).replace('.',',')} km, ${Math.round(tour.min)} min de route`:''}.`:"Service de trajet indisponible : ordre calculé à vol d'oiseau.")}
+ finally{busy=false;$('pcalc').disabled=false;$('pcalc').textContent='Calculer le trajet'}}
+
+// ---- Plus
+function plusUI(){const o=Object.values(rem).filter(m=>!m.ok).length,t=MA.filter(m=>mst(m)!='done').length,l=(v,i,x,c)=>`<button class="r" data-v="${v}"><span class="ic">${ico(i)}</span><span class="tx"><strong>${x}</strong></span>${c?`<span class="va">${c}</span>`:''}${ico('chevron-right')}</button>`;
+ peindre($('v-plus'),`<header class="tete"><h1>Plus</h1></header><button class="r profil" data-compte><span class="moi">${esc(initiales())}</span><span class="tx"><strong>${esc(moi?.nom||'Mon compte')}</strong><small>${moi?esc(droit(moi.role)):''}</small></span>${ico('chevron-right')}</button>
+ <div class="groupe">${l('affiches','image','Affiches',names().length||'')}${l('remarques','message-square-text','Remarques',o?s_(o,'à traiter').replace(/s$/,''):'')}${R()>2?l('mairies','landmark','Mairies',t?t+' à suivre':''):''}${R()>3?l('comptes','users-round','Comptes',''):''}</div>
+ <h2 class="gt">Réglages</h2><div class="groupe"><label class="r regl"><span class="ic">${ico('timer-reset')}</span><span class="tx"><strong>Recoller après</strong></span><select id="days">${[7,14,21,30].map(j=>`<option value="${j}" ${j==jours?'selected':''}>${j} jours</option>`).join('')}</select></label></div>
+ <div class="groupe">${l('sources','info',"D'où vient la liste",'')}</div><p class="pied">3e circonscription de l'Essonne, 47 communes.</p>`)}
+$('v-plus').addEventListener('change',e=>{if(e.target.id=='days'){jours=+e.target.value;keep();draw()}});
+async function addP(m){m=m.trim();if(!m||names().includes(m))return true;const i=nid(),z=await put('posters/'+i,{name:m});if(!z)return false;posters[i]={name:m};draw();return true}
+function affichesUI(){const P=Object.entries(posters).sort((a,b)=>String(a[1].name).localeCompare(String(b[1].name),'fr')),A=all();
+ peindre($('pl'),P.map(([i,p])=>{const k=A.filter(x=>x.k!='x'&&x.h[0]?.p==p.name).length;return`<li class="r"><span class="ic">${ico('image')}</span><span class="tx"><strong>${esc(p.name)}</strong><small>${k?'Sur '+px(k):'Pas encore collée'}</small></span>${R()>2?`<button class="mini bad" data-dp="${esc(i)}">Retirer</button>`:''}</li>`}).join('')||`<li class="vide">Aucune affiche pour l'instant.</li>`)}
+$('pf').onsubmit=async e=>{e.preventDefault();const m=$('pn').value.trim();if(!m){$('pn').focus();return say("Indiquez le nom de l'affiche.")}if(names().includes(m))return say('Cette affiche est déjà dans la liste.');if(await addP(m)){$('pn').value='';say('Affiche ajoutée.')}};
+$('pl').onclick=async e=>{const i=e.target.closest('[data-dp]')?.dataset.dp;if(!i)return;const o=posters[i];if(await put('posters/'+i)){delete posters[i];draw();say('Affiche retirée de la liste.',async()=>{if(await put('posters/'+i,{name:o.name})){posters[i]={name:o.name};draw();tait()}})}};
+let rid=null;
+function remark(id){const x=id&&un(id);rid=x?x.id:null;$('rqp').textContent=x?lab(x):'';$('rq').showModal();$('rx').focus()}
+$('rnew').onclick=()=>remark(null);
+const putR=async(i,d,t)=>{const old=rem[i]?{...rem[i]}:null,z=await put('remarques/'+i,d);if(!z)return false;poser(rem,i,z.doc);$('rq').close();draw();say(t,async()=>{const y=await put('remarques/'+i,old);if(y){poser(rem,i,y.doc);draw();tait()}});return true};
+$('rf').onsubmit=async e=>{e.preventDefault();const t=$('rx').value.trim();if(!t){$('rx').focus();return say('Écrivez votre remarque.')}
+ const x=rid&&un(rid);if(await putR('r-'+nid(),{t,at:Date.now(),...(x?{id:x.id,l:lab(x)}:{})},'Remarque enregistrée.'))$('rx').value=''};
+function remarquesUI(){const L=Object.entries(rem).sort((a,b)=>(a[1].ok?1:0)-(b[1].ok?1:0)||b[1].at-a[1].at);
+ peindre($('rl'),L.length?`<div class="groupe">${L.map(([i,m])=>`<article class="rem${m.ok?' fait':''}"><p>${esc(m.t)}</p><small>${m.l?esc(m.l)+'. ':''}${esc(when(m.at))}${par(m)}${m.ok?', traitée':''}</small>${R()>2||R()>1&&m.by&&m.by==moi?.id?`<div class="rang"><button class="mini" data-ok="${esc(i)}">${m.ok?'Rouvrir':'Marquer traitée'}</button><button class="mini bad" data-rd="${esc(i)}">Effacer</button></div>`:''}</article>`).join('')}</div>`:`<p class="vide">Aucune remarque pour l'instant.</p>`)}
+$('rl').onclick=e=>{const b=e.target.closest('button')?.dataset;if(b?.ok&&rem[b.ok])putR(b.ok,{...rem[b.ok],ok:!rem[b.ok].ok},rem[b.ok].ok?'Remarque rouverte.':'Remarque traitée.');if(b?.rd)putR(b.rd,null,'Remarque effacée.')};
+// mairies
+const MO="Panneaux d'affichage libre sur votre commune",body=()=>`Madame, Monsieur,
+
+Je cherche les adresses des panneaux d'affichage libre de votre commune, pour coller uniquement là où c'est autorisé. Je n'ai pas trouvé cette liste en ligne.
+
+Pourriez-vous m'envoyer l'adresse de chaque panneau, ou l'arrêté du maire qui fixe ces emplacements (article L. 581-13 du code de l'environnement) ?
+
+Je vous remercie de votre aide.
+
+${$('sg').value.trim()||'(votre nom)'}`;
+const sig=()=>{$('mx').textContent=body();try{localStorage.setItem('affsig',$('sg').value)}catch{}};
+try{$('sg').value=localStorage.getItem('affsig')||''}catch{}
+$('mo').textContent=MO;sig();$('sg').oninput=sig;
+$('mc').onclick=()=>$('sg').value.trim()?clip(MO+'\n\n'+body(),'Message copié.'):($('sg').focus(),say('Indiquez votre nom pour la signature.'));
+function mairiesUI(){peindre($('ml'),MA.map(m=>{const s=mst(m),d=mair[slug(m.c)];return`<div class="mairie"><div class="rang"><strong>${esc(m.c)}</strong><span class="et ${s=='done'?'ok':s}">${s=='done'?(d?'Réponse reçue':'Déjà en ligne'):s=='sent'?'Demandé':'À contacter'}</span></div><span class="em">${esc(m.m)}</span><a class="em" href="tel:${esc(m.t.replace(/ /g,''))}">${esc(m.t)}</a><div class="rang"><button class="mini" data-ms="${esc(m.c)}">${s=='done'?'Rouvrir':s=='sent'?'Réponse reçue':'Marquer envoyé'}</button><button class="mini" data-cp="${esc(m.m)}">Copier l'e-mail</button></div></div>`}).join(''))}
+$('ml').onclick=async e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.cp)return clip(b.dataset.cp,'Adresse copiée.');
+ const m=MA.find(x=>x.c==b.dataset.ms),i=slug(m.c),s=mst(m),old=mair[i]?{...mair[i]}:null,d={s:s=='done'?'todo':s=='sent'?'done':'sent',at:Date.now()};
+ if(await put('mairies/'+i,d)){mair[i]=d;draw();say(m.c+' : suivi mis à jour.',async()=>{if(await put('mairies/'+i,old)){poser(mair,i,old);draw();tait()}})}};
+
+// ---- Comptes (administrateur)
+for(const i of['ivr','gmr'])$(i).innerHTML=Object.keys(ROL).map(k=>`<option value="${k}">${ROL[k][0]}</option>`).join('');
+const dit=()=>{$('ivd').textContent=ROL[$('ivr').value][1];$('gmd').textContent=ROL[$('gmr').value]?.[1]||''};$('ivr').value='colleur';dit();$('ivr').onchange=$('gmr').onchange=dit;
+function comptesUI(){if(!CPT)return;const I=CPT.invitations;
+ peindre($('al'),(I.length?`<h2 class="gt">Liens en attente<span>${I.length}</span></h2><div class="groupe">${I.map(i=>`<div class="r"><span class="tx"><strong>${esc(i.nom)}</strong><small>${i.type=='mdp'?'Nouveau mot de passe':esc(droit(i.role))}, jusqu'au ${esc(jour(i.expire))}</small></span><button class="mini bad" data-an="${esc(i.id)}">Annuler</button></div>`).join('')}</div>`:'')
+ +`<h2 class="gt">Membres<span>${CPT.membres.length}</span></h2><div class="groupe">${CPT.membres.map(m=>{const v=m.id==moi?.id,c=`<span class="tx"><strong>${esc(m.nom)}</strong><small>${esc(droit(m.role))}, ${m.actif?m.vu?'vu '+ago(Date.parse(m.vu)):'jamais connecté':'compte désactivé'}</small></span>`;return v?`<div class="r">${c}<span class="va">Vous</span></div>`:`<button class="r${m.actif?'':' off'}" data-gm="${esc(m.id)}" aria-label="Gérer le compte de ${esc(m.nom)}">${c}${ico('chevron-right')}</button>`}).join('')}</div>`)}
+async function comptes(){if(!S||R()<4)return;try{CPT=await api('app_comptes');if(vue=='comptes')comptesUI()}catch(e){if(!e.out&&!CPT)peindre($('al'),'<p class="vide">Connexion impossible pour le moment.</p>')}}
+// Action d'administration : renvoie {z} ou false, et recharge la liste.
+async function adm(fn,a){try{const z=await api(fn,a);comptes();return{z}}catch(e){if(!e.out)say(e.c?.startsWith('PT')?e.message:"Rien n'a été changé. Vérifiez la connexion et réessayez.");if(e.c=='PT403')load();return false}}
+function lien(j,nom,mdp){$('lkt').textContent='Lien pour '+nom;$('lki').textContent=`${mdp?'Pour choisir un nouveau mot de passe':'Pour créer son compte'}. Il marche une seule fois, pendant ${mdp?2:7} jours. Envoyez-le maintenant : il ne sera plus affiché.`;
+ $('ivu').value=location.origin+location.pathname+'#invitation='+j;$('ivs').hidden=!navigator.share;$('lk').showModal()}
+$('ivf').onsubmit=async e=>{e.preventDefault();const nom=$('ivn').value.trim(),role=$('ivr').value;if(!nom){$('ivn').focus();return say('Indiquez un nom ou un pseudo.')}
+ const go=async()=>{const z=await adm('app_inviter',{nom,role});if(z){$('ivn').value='';$('ivr').value='colleur';dit();lien(z.z,nom)}};
+ role=='admin'?confirme('Inviter un administrateur ?',nom,'Cette personne pourra créer et supprimer des comptes, sauf le sien.','Créer le lien',go):go()};
+$('ivs').onclick=()=>navigator.share({text:"Voici ton lien pour le site de la tournée d'affichage :",url:$('ivu').value}).catch(()=>{});
+$('ivc').onclick=()=>clip($('ivu').value,'Lien copié.');$('ivu').onfocus=()=>$('ivu').select();
+let gid=null;const G2=()=>CPT?.membres.find(m=>m.id==gid);
+$('al').onclick=e=>{const d=e.target.closest('[data-an],[data-gm]')?.dataset;if(!d)return;if(d.an){const i=CPT.invitations.find(x=>x.id==d.an);if(i)confirme('Annuler ce lien ?',i.nom,'Le lien déjà envoyé ne marchera plus.','Annuler le lien',async()=>{if(await adm('app_annuler',{invitation:i.id}))say('Lien annulé.')})}
+ if(d.gm){gid=d.gm;const m=G2();$('gmt').textContent=m.nom;$('gmp').textContent=`Identifiant : ${m.identifiant}. Compte créé le ${jour(m.cree)}.`;$('gmr').value=m.role;dit();$('gma').textContent=m.actif?'Désactiver':'Réactiver';$('gmm').hidden=!m.actif;$('gm').showModal()}};
+$('gmf').onsubmit=async e=>{e.preventDefault();const m=G2(),role=$('gmr').value;const go=async()=>{if(await adm('app_membre',{membre:m.id,role,actif:m.actif}))say(`${m.nom} : ${droit(role)}.`)};$('gm').close();
+ role=='admin'&&m.role!='admin'?confirme('Donner tous les droits ?',m.nom,'Cette personne pourra créer et supprimer des comptes, sauf le sien.','Donner les droits',go):go()};
+$('gma').onclick=async()=>{const m=G2();$('gm').close();const go=async()=>{if(await adm('app_membre',{membre:m.id,role:m.role,actif:!m.actif}))say(m.actif?`${m.nom} est déconnecté et n'a plus accès.`:`${m.nom} peut se reconnecter.`)};
+ m.actif?confirme('Désactiver ce compte ?',m.nom,'La personne est déconnectée tout de suite. Vous pourrez réactiver le compte.','Désactiver',go):go()};
+$('gmm').onclick=async()=>{const m=G2();$('gm').close();const z=await adm('app_reinit',{membre:m.id});if(z)lien(z.z,m.nom,true)};
+$('gms').onclick=()=>{const m=G2();$('gm').close();confirme('Supprimer ce compte ?',m.nom,'Ses collages restent, sans son nom. On ne peut pas revenir en arrière.','Supprimer',async()=>{if(await adm('app_supprimer_membre',{membre:m.id})){say('Compte supprimé.');load()}})};
+
+// ---- Connexion et invitation
+const dire=(i,t)=>{$(i).hidden=!t;$(i).textContent=t||''};
+function ecran(w,t){const o=!!w;document.body.classList.toggle('out',o);$('auth').hidden=!o;$('lf').hidden=w!='lf';$('nf').hidden=w!='nf';if(w=='lf')dire('lm',t)}
+function vider(){document.querySelectorAll('dialog[open]').forEach(d=>d.close());if(placing)unplace();ready=false;moi=CPT=null;docs={};posters={};mair={};rem={};stopPick();f.com=f.et=f.q=$('q').value='';fit=null;n++}
+function partir(t){garder(null);pose('affmoi',null);vider();vue='carte';keep();ecran('lf',t)}
+function entrer(v){garder(v);pose('affmoi',null);try{localStorage.removeItem('affcode')}catch{}vider();history.replaceState(null,'',location.pathname+location.search);vue='carte';ecran(null);info('Chargement des collages…');draw();load()}
+const info=t=>{$('msg').hidden=!t;$('msg').textContent=t||''};
+const souci=(e,t)=>e.s==429?"Trop d'essais. Attendez quelques minutes.":e.s==400?t:'Connexion impossible pour le moment. Vérifiez le réseau et réessayez.';
+const faible=(p,i)=>[...p].length<10?'Le mot de passe doit faire au moins 10 caractères.':i&&p.toLowerCase().includes(i)?"Le mot de passe ne doit pas contenir l'identifiant.":'';
+document.addEventListener('click',e=>{const i=e.target.dataset?.eye;if(!i)return;const v=$(i).type=='password';$(i).type=v?'text':'password';e.target.textContent=v?'Cacher':'Voir'});
+const cache=()=>document.querySelectorAll('[data-eye]').forEach(b=>{$(b.dataset.eye).type='password';b.textContent='Voir'});
+$('lf').onsubmit=e=>{e.preventDefault();const i=$('lu').value.trim().toLowerCase(),p=$('lp').value;if(!i||!p){$(i?'lp':'lu').focus();return dire('lm','Indiquez votre identifiant et votre mot de passe.')}
+ dire('lm');occupe('lb','Connexion…',async()=>{try{const v=await connecter(i,p);$('lp').value='';cache();entrer(v)}catch(e){dire('lm',souci(e,'Identifiant ou mot de passe incorrect.'))}})};
+let inv=location.hash.match(/^#invitation=([0-9a-f]{48})$/)?.[1],iv=null;const fn=b=>http('POST','/functions/v1/comptes',b);
+$('nl').onclick=()=>{history.replaceState(null,'',location.pathname+location.search);inv=null;if(S){ecran(null);fit=null;draw();load()}else ecran('lf')};
+async function invitation(){ecran('nf');$('nl').hidden=true;dire('nm');
+ try{iv=await fn({action:'verifier',jeton:inv});const m=iv.type=='mdp';$('nt').textContent=m?'Nouveau mot de passe':'Créer mon compte';$('nb').textContent=m?'Enregistrer le mot de passe':'Créer mon compte';$('nr').hidden=m;
+  $('ni').textContent=m?`Bonjour ${iv.nom}. Choisissez votre nouveau mot de passe.`:`Bonjour ${iv.nom}. Votre rôle : ${droit(iv.role)}. ${ROL[iv.role]?.[1]||''}`;
+  if(S&&!m)$('ni').textContent+=` Attention, ce téléphone est déjà connecté${moi?.nom?' au compte de '+moi.nom:''}.`;
+  $('nu').value=iv.identifiant||iv.nom.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'.').replace(/^\.+|\.+$/g,'').slice(0,30);$('nu').readOnly=m;$('nz').hidden=false}
+ catch(e){$('nz').hidden=true;$('ni').textContent='';dire('nm',e.s==410?"Ce lien n'est plus valable : il a déjà servi, il a expiré ou il a été annulé. Demandez-en un nouveau.":'Connexion impossible pour le moment. Vérifiez le réseau, puis rechargez la page.')}
+ $('nl').textContent=S?'Revenir au site':"J'ai déjà un compte";$('nl').hidden=false}
+$('nf').onsubmit=e=>{e.preventDefault();if(!iv)return;const i=$('nu').value.trim().toLowerCase(),p=$('np').value;
+ if(!/^[a-z0-9][a-z0-9._-]{2,29}$/.test(i)){$('nu').focus();return dire('nm','Identifiant : 3 à 30 lettres sans accent, chiffres, points ou tirets.')}
+ const f=faible(p,i);if(f){$('np').focus();return dire('nm',f)}
+ dire('nm');occupe('nb','Un instant…',async()=>{try{await fn({action:'accepter',jeton:inv,identifiant:i,mdp:p})}
+  catch(e){if(e.s&&e.s<500&&e.s!=410)return dire('nm',e.message);
+   try{const v=await connecter(i,p);$('np').value='';cache();inv=null;return entrer(v)}catch{} // la réponse s'est perdue mais le compte est peut-être créé
+   return dire('nm',e.s?e.message:'Connexion impossible pour le moment. Réessayez.')}
+  inv=null;$('np').value='';cache();try{entrer(await connecter(i,p))}catch{history.replaceState(null,'',location.pathname);$('lu').value=i;ecran('lf',"C'est enregistré. Connectez-vous avec votre identifiant et votre mot de passe.")}})};
+function compte(){$('act').textContent=moi?.nom||'Mon compte';$('acp').textContent=moi?`${moi.identifiant}, ${droit(moi.role)}`:'';$('acu').value=moi?.identifiant||'';$('ao').value=$('an').value='';cache();$('ac').showModal()}
+$('acf').onsubmit=e=>{e.preventDefault();if(!moi)return say('Chargement en cours.');const i=moi.identifiant,a=$('ao').value,p=$('an').value,f=faible(p,i);if(!a){$('ao').focus();return say('Indiquez votre mot de passe actuel.')}if(f){$('an').focus();return say(f)}
+ occupe('acb','Un instant…',async()=>{let v;try{v=await connecter(i,a)}catch(e){return say(souci(e,'Le mot de passe actuel est incorrect.'))}
+  try{await http('PUT','/auth/v1/user',{password:p,current_password:a},v.a);garder(v);$('ac').close();say('Mot de passe changé. Vos autres appareils sont déconnectés.')}
+  catch(e){http('POST','/auth/v1/logout?scope=local',undefined,v.a).catch(()=>{});say(e.c=='same_password'?"Choisissez un mot de passe différent de l'ancien.":e.c=='weak_password'?'Ce mot de passe est trop facile à deviner.':'Mot de passe non changé. Réessayez.')}})};
+$('acx').onclick=()=>{$('ac').close();const t=S?.a;tour=null;keepT();partir('');if(t)http('POST','/auth/v1/logout?scope=local',undefined,t).catch(()=>{})};
+addEventListener('storage',e=>{if(e.key!='affsess')return;const v=lireS();if(v&&S)S=v;else if(!v&&S){S=null;partir('')}else if(v&&!S&&!inv)entrer(v)});
+
+// ---- Chargement, toutes les 30 secondes
+const calme=()=>!document.hidden&&!sw&&!g&&!placing&&!document.querySelector('dialog[open]');
+async function load(){
+ if(!S)return;const k=++n;
+ try{const z=await api('app_lire');if(k!=n||ready&&(sw||g))return;moi=z.moi;pose('affmoi',moi);
+  const o={panels:{},posters:{},mairies:{},remarques:{}};for(const p in z.docs){const[c,i]=p.split('/');if(o[c])o[c][i]=z.docs[p]}
+  docs=o.panels;posters=o.posters;mair=o.mairies;rem=o.remarques;const un1=!ready;ready=true;info();draw();if(un1&&!lit('affvu',0)&&vue=='carte'&&!tour)say('Touchez un panneau sur la carte pour enregistrer un collage.')}
+ catch(e){if(!e.out&&k==n)info('Pas de connexion. Nouvel essai automatique.')}}
+if(inv){ecran('nf');invitation()}
+else if(S){ecran(null);if(history.state?.v&&history.state.v!=vue)history.replaceState(null,'');draw();load();if(vue=='comptes')comptes()}
+else ecran('lf',/^#acces=/.test(location.hash)?"L'ancien lien ne marche plus : il faut maintenant un compte. Demandez une invitation à votre administrateur.":'');
+setInterval(()=>{if(calme()){load();if(vue=='comptes')comptes()}},3e4);setInterval(()=>{if(calme())draw()},6e4);
+document.addEventListener('visibilitychange',()=>{if(calme())load()});
+large.addEventListener('change',()=>{fit=null;draw()});
+addEventListener('hashchange',()=>location.reload());
+}

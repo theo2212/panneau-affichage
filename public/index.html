@@ -1,630 +1,157 @@
 <!DOCTYPE html>
 <html lang="fr"><head><meta charset="utf-8">
-<title>Tournée d'affichage 91-03</title>
+<title>Tournée d'affichage</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; connect-src https://rfajeswrceyvcwgwyegd.supabase.co https://data.geopf.fr https://routing.openstreetmap.de; img-src 'self' data: https://tile.openstreetmap.org https://data.geopf.fr; base-uri 'none'; form-action 'none'">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230b5d63'/%3E%3Crect x='9' y='6' width='14' height='20' fill='%23fff'/%3E%3C/svg%3E">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; connect-src https://rfajeswrceyvcwgwyegd.supabase.co https://data.geopf.fr https://routing.openstreetmap.de; img-src 'self' data: https://data.geopf.fr; manifest-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="theme-color" content="#EFF2FA" media="(prefers-color-scheme:light)">
+<meta name="theme-color" content="#0F1428" media="(prefers-color-scheme:dark)">
 <meta name="apple-mobile-web-app-title" content="Affichage">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="icones/icone-192.png">
+<link rel="apple-touch-icon" href="icones/icone-180.png">
+<link rel="manifest" href="app.webmanifest">
+<link rel="preload" href="polices/figtree.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="leaflet/leaflet.css">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..100,400..800&display=swap">
-<style>
-:root{color-scheme:light dark;--bg:light-dark(#fff,#0f1716);--ink:light-dark(#14201f,#e9f1f0);--soft:light-dark(#52625f,#a5b5b2);--line:light-dark(#d5dddb,#2b3a38);--field:light-dark(#0b5d63,#0a4347);--act:light-dark(#0b5d63,#7fd0d3);--onact:light-dark(#fff,#08282a);--hot:light-dark(#b83a14,#ff9470);--panel:light-dark(#eef4f3,#182422);--ok:#0b8f6a;--old:#e4572e;--never:#14201f}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
-*{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,system-ui,sans-serif;overflow-x:clip}
-.w{max-width:1080px;margin:auto;padding-inline:16px}
-h1,h2{font-stretch:80%;line-height:1.05;margin:0}
-button,select,input,textarea{font:inherit;font-size:16px;color:inherit;min-height:44px;border-radius:6px;border:1px solid var(--line);background:var(--bg);padding:8px 12px;width:100%}
-button{cursor:pointer;width:auto;font-weight:600}
-.go{background:var(--act);color:var(--onact);border-color:var(--act)}
-:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
-a{color:var(--act)}[hidden]{display:none!important}
-@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
-</style></head><body>
-<style>
-header{background:var(--field);color:#fff;padding:18px 0 16px}
-h1{font-size:clamp(30px,7vw,44px);font-weight:800}
-header p{margin:4px 0 12px}
-#nums{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
-#nums b{display:block;font-size:30px;line-height:1.1;font-stretch:80%}
-#nums span{font-size:14px;display:flex;align-items:center;gap:6px}
-#nums i{flex:none;width:14px;height:14px;border-radius:50%;border:2px solid #fff}
-.hd{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
-#who{flex:none;max-width:45%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;background:none;color:#fff;border-color:#fff9;font-size:15px}#who:focus-visible{outline-color:#fff}
-body.out :is(main,.b,#nums,#who,#pbar){display:none!important}
-#auth form{max-width:440px;padding:24px 0 40px}#auth h2{font-size:28px}#auth p{margin:8px 0 0}
-#auth label,#apane label{display:block;margin-top:14px;font-weight:600}:is(#auth,#apane) label :is(input,select){font-weight:400;margin-top:4px}
-.pw{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;margin-top:4px}.pw input{margin-top:0!important}
-.fin{width:100%;margin-top:18px}.soft{font-size:14px;color:var(--soft)}.er{background:var(--panel);border-left:4px solid var(--hot);border-radius:4px;padding:10px 12px;margin-top:14px!important}
-</style>
-<header><div class="w">
-<div class="hd"><h1>Tournée d'affichage</h1><button id="who" hidden aria-label="Mon compte"></button></div>
-<p>3e circonscription de l'Essonne, 47 communes</p>
-<div id="nums"></div>
-</div></header>
-<style>
-.bar{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding-block:16px}
-.tabs{display:flex;gap:8px;flex-wrap:wrap;padding-top:16px}
-.tabs button{flex:1 1 auto;padding-inline:10px}.tabs [aria-pressed=true]{background:var(--act);color:var(--onact);border-color:var(--act)}
-@media(min-width:800px){.bar{grid-template-columns:2fr 1.4fr 1.4fr 1.4fr}}
-#msg{background:var(--panel);padding:12px 14px;border-radius:6px;margin:0 0 12px}
-</style>
-<div id="auth" class="w" hidden>
-<form id="lf" method="post" novalidate><h2>Connexion</h2><p id="lm" class="er" role="alert" hidden></p>
-<label>Identifiant<input id="lu" name="username" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="30"></label>
-<label>Mot de passe<span class="pw"><input id="lp" name="password" type="password" autocomplete="current-password" maxlength="72"><button type="button" data-eye="lp">Voir</button></span></label>
-<button class="go fin" id="lb">Se connecter</button>
-<p class="soft">Pas encore de compte, ou mot de passe oublié ? Demandez un lien à votre administrateur.</p></form>
-<form id="nf" method="post" novalidate hidden><h2 id="nt">Créer mon compte</h2><p id="ni">Vérification du lien…</p><p id="nm" class="er" role="alert" hidden></p>
-<div id="nz" hidden><label>Identifiant<input id="nu" name="username" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="30"></label>
-<label>Mot de passe, 10 caractères au moins<span class="pw"><input id="np" name="new-password" type="password" autocomplete="new-password" maxlength="72" passwordrules="minlength: 10;"><button type="button" data-eye="np">Voir</button></span></label>
-<button class="go fin" id="nb">Créer mon compte</button>
-<p class="soft" id="nr">Le site garde votre nom, votre identifiant et vos collages. Les personnes qui ont un compte les voient. L'administrateur peut tout effacer sur demande.</p></div>
-<button type="button" class="fin" id="nl" hidden>J'ai déjà un compte</button></form></div>
-<main class="w">
-<div class="tabs" id="tabs"></div><p id="msg" role="status" style="margin-top:12px">Chargement des collages…</p>
-<div id="pane"><div class="bar">
-<input id="q" type="search" placeholder="Rue, commune, affiche" aria-label="Rechercher">
-<select id="com" aria-label="Commune"></select>
-<select id="st" aria-label="État"><option value="">Tous les états</option><option value="todo">À coller ou recoller</option><option value="never">Jamais collé</option><option value="ok">À jour</option><option value="x">Supprimés</option></select>
-<select id="days" aria-label="Délai avant recollage"><option value="7">Recoller après 7 j</option><option value="14">Recoller après 14 j</option><option value="21">Recoller après 21 j</option><option value="30">Recoller après 30 j</option></select>
-</div>
-<style>
-section h2{font-size:24px;font-weight:700;padding:22px 0 8px;border-bottom:2px solid var(--ink)}
-.r{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}
-.r strong{font-weight:600}.r small{display:block;font-size:14px;color:var(--soft)}
-.r .old{color:var(--hot);font-weight:600}
-</style>
-<style>
-#mapbox{position:relative;isolation:isolate;margin-top:4px}
-#map{height:min(66dvh,640px);min-height:380px;border-radius:8px;border:1px solid var(--line);background:#e8eceb;font:inherit}
-#map .pin{background:none;border:0}#map .pin svg{display:block;filter:drop-shadow(0 1px 2px #0006)}
-.leaflet-popup-content-wrapper,.leaflet-popup-tip{background:var(--bg);color:var(--ink)}
-.leaflet-popup-content{margin:14px 16px;font-size:15px;line-height:1.4}.leaflet-popup-content strong{font-size:17px;display:block;padding-right:16px}
-.leaflet-popup-content small{display:block;font-size:14px;color:var(--soft)}
-.pa{display:flex;gap:8px;margin-top:12px}.pa button,.pa a{flex:1;min-height:44px;display:grid;place-items:center;text-align:center;border-radius:6px;padding:6px 12px;font-size:15px;font-weight:600;text-decoration:none;border:1px solid var(--line);color:var(--ink)!important}
-.pa.two{margin-top:8px}.pa a.bad{color:var(--hot)!important}
-.pa button{background:#0b5d63;border-color:#0b5d63;color:#fff!important}
-.leaflet-container .leaflet-control-layers{color:#14201f;padding:6px 12px}.leaflet-control-layers input{width:18px!important;height:18px;min-height:0;padding:0;margin:0 6px 0 0!important;vertical-align:middle}.leaflet-control-layers label{font-size:15px;line-height:2}
-#near{position:absolute;z-index:1000;left:10px;bottom:26px;background:#fff;color:#14201f;border-color:#0003;box-shadow:0 1px 4px #0004}
-#cross{position:absolute;z-index:1001;left:50%;top:50%;translate:-50% -100%;pointer-events:none}
-#place{position:absolute;z-index:1002;inset:10px 10px auto;background:#14201f;color:#fff;border-radius:8px;padding:12px 14px}
-#place div{display:flex;gap:8px;margin-top:8px}#place button{color:#14201f;background:#fff;flex:1}
-#nopos button{min-height:44px;margin:4px 6px 0 0}
-</style>
-<style>
-#tgo{width:100%;margin-bottom:12px}
-#tour{background:var(--panel);border-radius:8px;padding:14px 16px;margin-bottom:12px}#tour h2{font-size:22px;margin-bottom:4px}#tour p{margin:4px 0}
-#tour a.go,#tour .lk{display:grid;place-items:center;min-height:46px;border-radius:6px;padding:8px 14px;font-weight:600;text-decoration:none;text-align:center;background:var(--act);color:var(--onact);margin-top:8px}
-#tour small{font-size:14px;color:var(--soft)}#tour .txt{background:none;border:0;padding:0;margin-top:8px;min-height:36px;text-decoration:underline;font-weight:400;font-size:14px;color:var(--act);text-align:left}
-#steps{list-style:none;margin:0;padding:0}#steps li{display:grid;grid-template-columns:34px minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
-#steps b.n{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:#1a56db;color:#fff;font-size:15px}#steps .ok b.n{background:var(--ok)}#steps .ok strong{color:var(--soft)}
-#steps small{display:block;font-size:14px;color:var(--soft)}#steps .q{display:flex;gap:6px}#steps .q>*{min-height:44px;display:grid;place-items:center;border:1px solid var(--line);border-radius:6px;padding:6px 10px;font-size:14px;font-weight:600;text-decoration:none;color:var(--ink);background:var(--bg)}
-#pbar{position:fixed;z-index:1500;inset:auto 0 0;background:var(--ink);color:var(--bg);padding:12px 16px calc(12px + env(safe-area-inset-bottom,0px))}#pbar .w{padding:0;max-width:720px}
-#pbar label{display:flex;gap:10px;align-items:center;margin:6px 0 10px;font-size:15px}#pbar input{width:22px;min-height:22px;margin:0}
-#pbar .act{margin:0;flex-wrap:nowrap}#pbar button{color:inherit;background:none;border-color:currentColor;padding-inline:10px}#pbar button.go{background:#1a56db;color:#fff;border-color:#1a56db;flex:1}#pbar button:disabled{opacity:.5}
-body.pick{padding-bottom:140px}body.pick #toast{bottom:150px}[aria-pressed=true][data-pk]{background:#1a56db;color:#fff;border-color:#1a56db}
-</style>
-<button class="go" id="tgo">Préparer ma tournée</button>
-<div id="tour" hidden></div>
-<div id="mapbox"><div id="map" aria-label="Carte des panneaux"></div><button id="near">Me localiser</button>
-<div id="cross" hidden><svg width="36" height="46" viewBox="0 0 30 38"><path d="M15 37C15 37 28 23 28 14A13 13 0 0 0 2 14C2 23 15 37 15 37Z" fill="#7a2be2" stroke="#fff" stroke-width="2"/><circle cx="15" cy="14" r="5" fill="#fff"/></svg></div>
-<div id="place" hidden><span id="plt"></span><div><button id="plok">Valider ici</button><button id="plno">Annuler</button></div></div></div>
-<div id="nopos"></div>
-<ol id="steps" hidden></ol>
-<p id="leg" style="font-size:14px;color:var(--soft);margin:8px 0 0">« ? » : adresse non officielle ou position approximative.<span data-r="3"> Pour corriger un point, touchez-le, puis Coller, puis Placer sur la carte.</span></p>
-<div style="display:flex;gap:8px;flex-wrap:wrap;margin:12px 0 8px"><button id="copy">Copier cette liste</button><button id="new" data-r="3">Ajouter un panneau</button><button id="rnew" data-r="2">Faire une remarque</button></div>
-<style>
-.sw{position:relative;overflow:hidden;border-bottom:1px solid var(--line);touch-action:pan-y}
-.sw .r{position:relative;border:0;background:var(--bg);transition:transform .25s}
-.sd{position:absolute;inset:0 0 0 auto;width:0;min-height:0;padding:0;border:0;border-radius:0;background:#d92638;color:#fff;overflow:hidden;white-space:nowrap;transition:width .25s}
-.sw:not(.on) .sd{visibility:hidden}.sw.drag .r,.sw.drag .sd{transition:none}.sw.on .r{user-select:none;-webkit-user-select:none}
-#tip{font-size:14px;color:var(--soft);margin:4px 0 0}@media(hover:hover) and (pointer:fine){#tip{display:none}}
-</style>
-<p id="tip">Glissez un panneau vers la gauche pour le supprimer.</p>
-<div id="list"></div></div>
-<style>
-.mb{display:grid;gap:6px}.mb button{font-size:14px;padding:6px 10px}.mail{overflow-wrap:anywhere;user-select:all}
-.r .sent{color:var(--hot);font-weight:600}.r .done{color:var(--act);font-weight:600}
-#mt{background:var(--panel);padding:16px;border-radius:6px;margin:16px 0;max-width:70ch}#mt pre{white-space:pre-wrap;font:inherit;margin:10px 0}
-</style>
-<div id="mpane" hidden><p style="max-width:70ch">45 communes sur 47 n'ont pas de liste officielle trouvée en ligne. Envoyez ce message, puis ajoutez les adresses reçues avec « Ajouter un panneau ».</p>
-<div id="mt"><label for="sg"><b>Votre nom, pour la signature</b></label><input id="sg" maxlength="80" autocomplete="name"><p style="margin:12px 0 0"><b>Objet :</b> <span id="mo"></span></p><pre id="mx"></pre><button class="go" id="mc">Copier le message</button></div>
-<div id="ml"></div></div>
-<style>
-.nor,body.adm .b{display:none!important}#apane{padding-bottom:40px}
-@media(max-width:480px){.tabs.q{gap:6px}.tabs.q button{font-size:14px;padding-inline:6px}}
-#apane .card{background:var(--panel);border-radius:8px;padding:16px;margin:16px 0;max-width:560px}#apane h2{font-size:22px}#apane .card p{margin:8px 0 0}
-#al h2{padding:18px 0 8px;border-bottom:2px solid var(--ink)}.off strong{color:var(--soft)}#ivu{font-size:14px}
-</style>
-<div id="apane" hidden>
-<form id="ivf" class="card" novalidate><h2>Inviter quelqu'un</h2>
-<label>Nom ou pseudo<input id="ivn" maxlength="60" autocomplete="off"></label>
-<label>Droits<select id="ivr"></select></label><p class="soft" id="ivd"></p>
-<button class="go fin">Créer le lien d'invitation</button></form>
-<div id="ivl" class="card" hidden tabindex="-1"><h2 id="ivt"></h2><p id="ivp"></p><input id="ivu" readonly aria-label="Lien à envoyer" style="margin-top:12px">
-<div class="act" style="margin-top:10px"><button class="go" id="ivs">Envoyer</button><button id="ivc">Copier le lien</button><button id="ivx">Fermer</button></div></div>
-<div id="al"><p>Chargement des comptes…</p></div></div>
-<style>
-.b{background:var(--panel);margin-top:40px;padding:28px 0}
-.b h2{font-size:26px;margin-bottom:10px}.b p,.b li{max-width:70ch}
-#rl article{border-bottom:1px solid var(--line);padding:12px 0;max-width:760px}#rl article p{margin:2px 0;white-space:pre-wrap;overflow-wrap:anywhere}#rl small{font-size:14px;color:var(--soft)}#rl .fait p{color:var(--soft)}#rl .act{margin-top:8px}
-#pl{list-style:none;padding:0;margin:0 0 12px}#pl li{display:flex;justify-content:space-between;align-items:center;gap:12px;border-bottom:1px solid var(--line);padding:6px 0}
-.add{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;max-width:520px}
-</style>
+<link rel="stylesheet" href="style.css?v=3">
+</head><body class="out">
+<!-- Icônes : Lucide, licence ISC (https://lucide.dev/license) -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+<symbol id="i-map" viewBox="0 0 24 24"><path d="M14.106 5.553a2 2 0 0 0 1.788 0l3.659-1.83A1 1 0 0 1 21 4.619v12.764a1 1 0 0 1-.553.894l-4.553 2.277a2 2 0 0 1-1.788 0l-4.212-2.106a2 2 0 0 0-1.788 0l-3.659 1.83A1 1 0 0 1 3 19.381V6.618a1 1 0 0 1 .553-.894l4.553-2.277a2 2 0 0 1 1.788 0z"/> <path d="M15 5.764v15"/> <path d="M9 3.236v15"/></symbol>
+<symbol id="i-list" viewBox="0 0 24 24"><path d="M3 5h.01"/> <path d="M3 12h.01"/> <path d="M3 19h.01"/> <path d="M8 5h13"/> <path d="M8 12h13"/> <path d="M8 19h13"/></symbol>
+<symbol id="i-route" viewBox="0 0 24 24"><path d="M9 5h8.5a1 1 0 0 1 0 7h-11a1 1 0 0 0 0 7H15"/> <circle cx="18" cy="19" r="3"/> <circle cx="6" cy="5" r="3"/></symbol>
+<symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 5h16"/> <path d="M4 12h16"/> <path d="M4 19h16"/></symbol>
+<symbol id="i-navigation" viewBox="0 0 24 24"><path d="M10.03 15.76a3 3 0 0 0-1.8-1.8l-5.71-2.08a1 1 0 0 1 .1-1.8l17-7a1 1 0 0 1 1.3 1.3l-7 17a1 1 0 0 1-1.86-.04z"/></symbol>
+<symbol id="i-message-square-text" viewBox="0 0 24 24"><path d="M22 17a2 2 0 0 1-2 2H6.828a2 2 0 0 0-1.414.586l-2.202 2.202A.71.71 0 0 1 2 21.286V5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2z"/> <path d="M7 11h10"/> <path d="M7 15h6"/> <path d="M7 7h8"/></symbol>
+<symbol id="i-pencil" viewBox="0 0 24 24"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"/> <path d="m15 5 4 4"/></symbol>
+<symbol id="i-plus" viewBox="0 0 24 24"><path d="M5 12h14"/> <path d="M12 5v14"/></symbol>
+<symbol id="i-search" viewBox="0 0 24 24"><path d="m21 21-4.34-4.34"/> <circle cx="11" cy="11" r="8"/></symbol>
+<symbol id="i-chevron-right" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
+<symbol id="i-chevron-left" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></symbol>
+<symbol id="i-chevron-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+<symbol id="i-locate-fixed" viewBox="0 0 24 24"><line x1="2" x2="5" y1="12" y2="12"/> <line x1="19" x2="22" y1="12" y2="12"/> <line x1="12" x2="12" y1="2" y2="5"/> <line x1="12" x2="12" y1="19" y2="22"/> <circle cx="12" cy="12" r="7"/> <circle cx="12" cy="12" r="3"/></symbol>
+<symbol id="i-layers" viewBox="0 0 24 24"><path d="M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z"/> <path d="M2 12a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 12"/> <path d="M2 17a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 17"/></symbol>
+<symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+<symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18"/> <path d="m6 6 12 12"/></symbol>
+<symbol id="i-trash-2" viewBox="0 0 24 24"><path d="M10 11v6"/> <path d="M14 11v6"/> <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/> <path d="M3 6h18"/> <path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></symbol>
+<symbol id="i-image" viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="3" rx="2" ry="2"/> <circle cx="9" cy="9" r="2"/> <path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/></symbol>
+<symbol id="i-landmark" viewBox="0 0 24 24"><path d="M10 18v-7"/> <path d="M11.119 2.205a2 2 0 0 1 1.762 0l7.84 3.846A.5.5 0 0 1 20.5 7h-17a.5.5 0 0 1-.22-.949z"/> <path d="M14 18v-7"/> <path d="M18 18v-7"/> <path d="M3 22h18"/> <path d="M6 18v-7"/></symbol>
+<symbol id="i-users-round" viewBox="0 0 24 24"><path d="M18 21a8 8 0 0 0-16 0"/> <circle cx="10" cy="8" r="5"/> <path d="M22 20c0-3.37-2-6.5-4-8a5 5 0 0 0-.45-8.3"/></symbol>
+<symbol id="i-share" viewBox="0 0 24 24"><path d="M12 2v13"/> <path d="m16 6-4-4-4 4"/> <path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/></symbol>
+<symbol id="i-copy" viewBox="0 0 24 24"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/> <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></symbol>
+<symbol id="i-file-x-2" viewBox="0 0 24 24"><path d="M11 22H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.706.706l3.588 3.588A2.4 2.4 0 0 1 20 8v5"/> <path d="M14 2v5a1 1 0 0 0 1 1h5"/> <path d="m15 17 5 5"/> <path d="m20 17-5 5"/></symbol>
+<symbol id="i-map-pin" viewBox="0 0 24 24"><path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0"/> <circle cx="12" cy="10" r="3"/></symbol>
+<symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/> <path d="M12 16v-4"/> <path d="M12 8h.01"/></symbol>
+<symbol id="i-timer-reset" viewBox="0 0 24 24"><path d="M10 2h4"/> <path d="M12 14v-4"/> <path d="M4 13a8 8 0 0 1 8-7 8 8 0 1 1-5.3 14L4 17.6"/> <path d="M9 17H4v5"/></symbol>
+<symbol id="i-undo-2" viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/> <path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5 5.5 5.5 0 0 1-5.5 5.5H11"/></symbol>
+<symbol id="i-log-out" viewBox="0 0 24 24"><path d="m16 17 5-5-5-5"/> <path d="M21 12H9"/> <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/></symbol>
+<symbol id="i-rotate-cw" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/> <path d="M21 3v5h-5"/></symbol>
+<symbol id="i-key-round" viewBox="0 0 24 24"><path d="M2.586 17.414A2 2 0 0 0 2 18.828V21a1 1 0 0 0 1 1h3a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h1a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h.172a2 2 0 0 0 1.414-.586l.814-.814a6.5 6.5 0 1 0-4-4z"/> <circle cx="16.5" cy="7.5" r=".5" fill="currentColor"/></symbol>
+</svg>
+
+<div id="auth" hidden><div class="porte">
+<svg class="enseigne" viewBox="0 0 40 44" aria-hidden="true"><path d="M11 26v16M29 26v16" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><rect x="2" y="3" width="36" height="26" rx="6" fill="currentColor"/><path d="M13 16.500l5 5L27.500 11" fill="none" stroke="var(--sur)" stroke-width="3.400" stroke-linecap="round" stroke-linejoin="round"/></svg>
+<p class="nom">Tournée d'affichage</p>
+<form id="lf" method="post" novalidate><h1>Connexion</h1><p id="lm" class="er" role="alert" hidden></p>
+<label class="ch">Identifiant<input id="lu" name="username" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="30"></label>
+<label class="ch">Mot de passe<span class="pw"><input id="lp" name="password" type="password" autocomplete="current-password" maxlength="72"><button type="button" data-eye="lp">Voir</button></span></label>
+<button class="go" id="lb">Se connecter</button>
+<p class="doux">Pas encore de compte, ou mot de passe oublié ? Demandez un lien à votre administrateur.</p></form>
+<form id="nf" method="post" novalidate hidden><h1 id="nt">Créer mon compte</h1><p id="ni">Vérification du lien…</p><p id="nm" class="er" role="alert" hidden></p>
+<div id="nz" hidden>
+<label class="ch">Identifiant<input id="nu" name="username" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="30"></label>
+<label class="ch">Mot de passe, 10 caractères au moins<span class="pw"><input id="np" name="new-password" type="password" autocomplete="new-password" maxlength="72" passwordrules="minlength: 10;"><button type="button" data-eye="np">Voir</button></span></label>
+<button class="go" id="nb">Créer mon compte</button>
+<p class="doux" id="nr">Le site garde votre nom, votre identifiant et vos collages. Les personnes qui ont un compte les voient. L'administrateur peut tout effacer sur demande.</p></div>
+<button type="button" class="sec" id="nl" hidden>J'ai déjà un compte</button></form>
+</div></div>
+
+<div id="app" data-vue="carte">
+<nav id="nav" aria-label="Menu principal">
+<button data-v="carte"><svg class="i" aria-hidden="true"><use href="#i-map"/></svg><span>Carte</span></button><button data-v="liste"><svg class="i" aria-hidden="true"><use href="#i-list"/></svg><span>Liste</span></button><button data-v="tour"><svg class="i" aria-hidden="true"><use href="#i-route"/></svg><span>Tournée</span></button><button data-v="plus"><svg class="i" aria-hidden="true"><use href="#i-menu"/></svg><span>Plus</span></button></nav>
+<p id="msg" role="status">Chargement des collages…</p>
+
+<main id="volet">
+<section class="vue" id="v-liste" hidden>
+<header class="tete"><h1>Panneaux</h1><button class="rond plein" id="new" data-r="3" aria-label="Ajouter un panneau"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg></button></header>
+<label class="cherche"><svg class="i" aria-hidden="true"><use href="#i-search"/></svg><input id="q" type="search" placeholder="Rue, commune ou affiche" aria-label="Rechercher" enterkeyhint="search"></label>
+<div class="puces" data-puces></div>
+<div id="list"></div>
+<div class="pied"><p id="tip" data-r="3">Glissez un panneau vers la gauche pour le supprimer.</p><button class="lien" id="copy"><svg class="i" aria-hidden="true"><use href="#i-copy"/></svg>Copier cette liste</button></div>
+</section>
+<section class="vue" id="v-tour" hidden></section>
+<section class="vue" id="v-plus" hidden></section>
+<section class="vue" id="v-affiches" hidden><header class="tete"><button class="retour" data-retour><svg class="i" aria-hidden="true"><use href="#i-chevron-left"/></svg>Plus</button><h1>Affiches</h1></header>
+<p class="intro">Les affiches proposées quand on enregistre un collage.</p><form id="pf" class="ajout" data-r="3"><input id="pn" maxlength="80" placeholder="Nom de l’affiche" aria-label="Nom de l’affiche"><button class="go">Ajouter</button></form><ul class="groupe" id="pl"></ul>
+</section>
+
+<section class="vue" id="v-remarques" hidden><header class="tete"><button class="retour" data-retour><svg class="i" aria-hidden="true"><use href="#i-chevron-left"/></svg>Plus</button><h1>Remarques</h1></header>
+<p class="intro">Un panneau abîmé, une adresse fausse, une idée pour le site.</p><button class="go" id="rnew" data-r="2"><svg class="i" aria-hidden="true"><use href="#i-message-square-text"/></svg>Faire une remarque</button><div id="rl"></div>
+</section>
+
+<section class="vue" id="v-mairies" hidden><header class="tete"><button class="retour" data-retour><svg class="i" aria-hidden="true"><use href="#i-chevron-left"/></svg>Plus</button><h1>Mairies</h1></header>
+<p class="intro">45 communes sur 47 n'ont pas de liste officielle en ligne. Envoyez-leur ce message, puis ajoutez les adresses reçues dans la liste des panneaux.</p>
+<details class="groupe lettre"><summary><svg class="i" aria-hidden="true"><use href="#i-message-square-text"/></svg><span>Le message à envoyer</span><svg class="i ch2" aria-hidden="true"><use href="#i-chevron-down"/></svg></summary><div><label class="ch">Votre nom, pour la signature<input id="sg" maxlength="80" autocomplete="name"></label><p><b>Objet :</b> <span id="mo"></span></p><pre id="mx"></pre><button class="go" id="mc">Copier le message</button></div></details>
+<div class="groupe" id="ml"></div>
+</section>
+
+<section class="vue" id="v-comptes" hidden><header class="tete"><button class="retour" data-retour><svg class="i" aria-hidden="true"><use href="#i-chevron-left"/></svg>Plus</button><h1>Comptes</h1></header>
+<form id="ivf" class="groupe bloc" novalidate><h2>Inviter quelqu’un</h2><label class="ch">Nom ou pseudo<input id="ivn" maxlength="60" autocomplete="off"></label><label class="ch">Droits<select id="ivr"></select></label><p class="doux" id="ivd"></p><button class="go">Créer le lien d’invitation</button></form><div id="al"><p class="intro">Chargement des comptes…</p></div>
+</section>
+
+<section class="vue" id="v-sources" hidden><header class="tete"><button class="retour" data-retour><svg class="i" aria-hidden="true"><use href="#i-chevron-left"/></svg>Plus</button><h1>Sources</h1></header>
+<div class="groupe bloc prose">
+<p><b>Panneaux publiés par la mairie.</b> 9 par la <a href="https://www.ville-lardy.fr/culture-sports-et-loisirs/vie-associative/affichage-libre/" target="_blank" rel="noopener">ville de Lardy</a> et 5 par la <a href="https://www.ville-breuillet.fr/RLP-(R%C3%A8glement-Local-de-Publicit%C3%A9)-/248/" target="_blank" rel="noopener">ville de Breuillet</a>.</p>
+<p><b>Panneaux non officiels.</b> 9 recensés par <a href="https://www.absurdediffusion.eu/annuaire?dept=91" target="_blank" rel="noopener">Absurde Diffusion</a> à Brétigny, Égly et Saint-Germain-lès-Arpajon. À confirmer sur place ou auprès de la mairie. Ils portent un « ? » sur la carte.</p>
+<p><b>Contacts des mairies.</b> <a href="https://ume.asso.fr/IMG/pdf/liste-maires-site-2026-2032.pdf" target="_blank" rel="noopener">Union des maires de l'Essonne</a>, liste du 17 décembre 2026. Pour Arpajon : <a href="https://www.banatic.interieur.gouv.fr/commune/91021-Arpajon" target="_blank" rel="noopener">ministère de l'Intérieur</a>.</p>
+<p><b>Carte et positions.</b> <a href="https://geoservices.ign.fr/" target="_blank" rel="noopener">IGN</a> et Base adresse nationale, complétées avec OpenStreetMap.</p>
+<p><b>Trajets.</b> Données <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>, calcul par le service de <a href="https://routing.openstreetmap.de/about.html" target="_blank" rel="noopener">FOSSGIS</a>. Votre position lui est envoyée arrondie à 100 m environ.</p></div>
+<h2 class="gt">La règle en ce moment</h2><div class="groupe bloc prose"><p>Depuis le 1er octobre 2026 et jusqu'à la fin de la présidentielle, toute affiche liée à l'élection est interdite hors des panneaux d'expression libre et des emplacements officiels (article L. 51 du code électoral).</p></div>
+</section>
+
 </main>
-<div class="b"><div class="w"><h2>Affiches</h2>
-<ul id="pl"></ul>
-<form id="pf" class="add" data-r="3"><input id="pn" maxlength="80" placeholder="Nom de l'affiche" aria-label="Nom de l'affiche" required><button class="go">Ajouter</button></form></div></div>
-<div class="b" style="margin-top:0;border-top:1px solid var(--line)"><div class="w"><h2 id="remarques">Remarques</h2>
-<div id="rl"></div></div></div>
-<div class="b" style="margin-top:0;border-top:1px solid var(--line)"><div class="w"><h2>D'où vient la liste</h2>
-<ul style="padding-left:20px">
-<li><b>Source mairie</b> : 9 panneaux publiés par la <a href="https://www.ville-lardy.fr/culture-sports-et-loisirs/vie-associative/affichage-libre/">ville de Lardy</a> et 5 par la <a href="https://www.ville-breuillet.fr/RLP-(R%C3%A8glement-Local-de-Publicit%C3%A9)-/248/">ville de Breuillet</a>.</li>
-<li><b>Source non officielle</b> : 9 panneaux recensés par <a href="https://www.absurdediffusion.eu/annuaire?dept=91">Absurde Diffusion</a> à Brétigny, Égly et Saint-Germain-lès-Arpajon. À confirmer sur place ou auprès de la mairie.</li>
-<li><b>Adresses des mairies</b> : <a href="https://ume.asso.fr/IMG/pdf/liste-maires-site-2026-2032.pdf">Union des maires de l'Essonne</a>, liste du 17 décembre 2026. Pour Arpajon : <a href="https://www.banatic.interieur.gouv.fr/commune/91021-Arpajon">ministère de l'Intérieur</a>.</li>
-<li><b>Positions sur la carte</b> : Base adresse nationale et <a href="https://geoservices.ign.fr/">IGN</a>, complétées avec OpenStreetMap.</li>
-<li><b>Trajets</b> : données <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>, calcul par le service de <a href="https://routing.openstreetmap.de/about.html">FOSSGIS</a>. Votre position lui est envoyée arrondie à 100 m environ.</li>
-</ul>
-<p>Depuis le 1er octobre 2026 et jusqu'à la fin de la présidentielle, toute affiche liée à l'élection est interdite hors des panneaux d'expression libre et des emplacements officiels (article L. 51 du code électoral).</p></div></div>
-<style>
-dialog{border:0;border-radius:10px;background:var(--bg);color:var(--ink);width:min(520px,calc(100vw - 24px));max-height:90dvh;overflow:auto;padding:20px}
-.bad{color:var(--hot);border-color:currentColor}.bad.go{background:#b83a14;color:#fff;border-color:#b83a14}
-dialog::backdrop{background:#0009}
-dialog h2{font-size:24px;margin-bottom:4px}
-dialog label{display:block;margin-top:12px;font-weight:600}dialog label :is(input,select,textarea){font-weight:400;margin-top:4px}
-.ck{display:flex!important;gap:10px;align-items:center}.ck input{width:24px;min-height:24px;margin:0!important}
-.act{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
-#toast{position:fixed;inset:auto 12px 16px;margin:auto;max-width:480px;background:var(--ink);color:var(--bg);padding:8px 8px 8px 16px;border-radius:8px;display:flex;justify-content:space-between;align-items:center;gap:12px}
-#toast button{flex:none;background:none;color:inherit;border-color:currentColor}
-</style>
-<dialog id="dlg" aria-labelledby="dt"><form id="df">
-<h2 id="dt"></h2><p id="dp" style="margin:0"></p><a id="dm">Ouvrir dans Google Maps</a>
-<div id="nw"><label>Commune<select id="nc"></select></label><label>Adresse ou repère<input id="na" maxlength="160"></label></div>
-<div id="cb"><label>Affiche collée<select id="fp"></select></label>
-<label id="onl">Nom de la nouvelle affiche<input id="fn" maxlength="80"></label>
-<label>Date et heure du collage (vide = maintenant)<input id="fd" type="datetime-local"></label>
-<div class="act"><button type="button" class="go" id="paste">Enregistrer le collage</button></div>
-<label class="ck"><input type="checkbox" id="fg">Affiche recouverte ou arrachée</label></div>
-<div id="inf"><label>Fiabilité de l'adresse<select id="fk"><option value="m">Source mairie</option><option value="v">Vérifié sur place</option><option value="s">Source non officielle, à confirmer</option></select></label>
-<label>Note<textarea id="fo" rows="2" maxlength="400"></textarea></label></div>
-<div id="hi"></div>
-<div class="act"><button type="button" id="pl2">Placer sur la carte</button><button type="button" id="rm2">Remarque</button><button type="button" id="dl" class="bad">Supprimer le panneau</button><button type="button" id="rs" class="go">Restaurer le panneau</button></div>
-<div class="act" style="margin-top:8px"><button id="sv">Enregistrer les infos</button><button type="button" id="un">Effacer le dernier collage</button><button type="button" id="cl">Fermer</button></div>
-</form></dialog>
-<dialog id="cf" aria-labelledby="cft"><h2 id="cft"></h2><p id="cfp" style="margin:6px 0 0"></p><p id="cfs" style="margin:8px 0 0;color:var(--soft)"></p><div class="act"><button class="bad go" id="cfy">Supprimer</button><button id="cfn">Annuler</button></div></dialog>
-<dialog id="rq" aria-labelledby="rqt"><form id="rf"><h2 id="rqt">Faire une remarque</h2><p id="rqp" style="margin:0"></p>
-<label>Votre remarque<textarea id="rx" rows="4" maxlength="1000" placeholder="Un panneau abîmé, une adresse fausse, une idée pour le site…"></textarea></label>
-<div class="act"><button class="go">Enregistrer</button><button type="button" id="rc">Annuler</button></div></form></dialog>
-<dialog id="gm" aria-labelledby="gmt"><h2 id="gmt"></h2><p id="gmp" class="soft" style="margin:4px 0 0"></p>
-<form id="gmf"><label>Droits<select id="gmr"></select></label><p class="soft" id="gmd" style="margin:8px 0 0"></p><div class="act"><button class="go">Enregistrer les droits</button></div></form>
-<div class="act"><button id="gmm">Lien de nouveau mot de passe</button><button id="gma"></button><button id="gms" class="bad">Supprimer le compte</button><button id="gmc">Fermer</button></div></dialog>
-<dialog id="ac" aria-labelledby="act"><h2 id="act"></h2><p id="acp" class="soft" style="margin:4px 0 0"></p>
-<form id="acf" method="post" novalidate><input name="username" id="acu" autocomplete="username" hidden>
-<label>Mot de passe actuel<span class="pw"><input id="ao" name="password" type="password" autocomplete="current-password" maxlength="72"><button type="button" data-eye="ao">Voir</button></span></label>
-<label>Nouveau mot de passe, 10 caractères au moins<span class="pw"><input id="an" name="new-password" type="password" autocomplete="new-password" maxlength="72" passwordrules="minlength: 10;"><button type="button" data-eye="an">Voir</button></span></label>
-<div class="act"><button class="go" id="acb">Changer le mot de passe</button></div></form>
-<div class="act"><button id="acx" class="bad">Se déconnecter</button><button id="acc">Fermer</button></div></dialog>
-<div id="pbar" hidden><div class="w"><b id="pn2" role="status"></b><label><input type="checkbox" id="pback">Revenir au point de départ à la fin</label><div class="act"><button id="pall">Tout choisir</button><button class="go" id="pcalc">Calculer le trajet</button><button id="pno">Fermer</button></div></div></div>
+
+<div id="v-carte">
+<div id="map" aria-label="Carte des panneaux"></div>
+<div id="haut"><div class="rang"><label class="pilule"><svg class="i" aria-hidden="true"><use href="#i-map-pin"/></svg><select id="com" aria-label="Commune"></select><svg class="i" aria-hidden="true"><use href="#i-chevron-down"/></svg></label><button id="who" class="moi" data-compte aria-label="Mon compte"></button></div><div class="puces" data-puces></div></div>
+<div id="outils"><button class="rond" id="fond" aria-label="Vue satellite" aria-pressed="false"><svg class="i" aria-hidden="true"><use href="#i-layers"/></svg></button><button class="rond" id="near" aria-label="Me localiser"><svg class="i" aria-hidden="true"><use href="#i-locate-fixed"/></svg></button></div>
+<div id="bas"></div>
+<div id="cross" hidden><svg width="44" height="48" viewBox="0 0 40 44"><path d="M20 28v14" stroke="#fff" stroke-width="6" stroke-linecap="round"/><path d="M20 28v14" stroke="#2743B5" stroke-width="3" stroke-linecap="round"/><rect x="3" y="3" width="34" height="26" rx="6" fill="#2743B5" stroke="#fff" stroke-width="2"/></svg></div>
+<div id="place" hidden><p id="plt"></p><div class="duo"><button class="sec" id="plno">Annuler</button><button class="go" id="plok">Valider ici</button></div></div>
+</div>
+
+<div id="choix" hidden><div class="rang"><strong id="pn2" role="status"></strong><button class="lien" id="pall"></button></div>
+<label class="bascule"><span>Revenir au départ à la fin</span><input type="checkbox" role="switch" id="pback"></label>
+<div class="trio"><button class="sec" id="pno">Annuler</button><button class="sec" id="pvue"></button><button class="go" id="pcalc">Calculer le trajet</button></div></div>
+</div>
+
+<dialog id="dlg" class="feuille" aria-labelledby="fit"><div class="poignee"></div><button type="button" class="rond fx" data-fermer aria-label="Fermer"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button><div id="fi"></div></dialog>
+<dialog id="ed" class="feuille" aria-labelledby="edt"><div class="poignee"></div><header class="tf"><div><h2 id="edt"></h2><p id="edp"></p></div><button type="button" class="rond" data-fermer aria-label="Fermer"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button></header>
+<form id="edf"><div id="nw"><label class="ch">Commune<select id="nc"></select></label><label class="ch">Adresse ou repère<input id="na" maxlength="160" placeholder="12 rue de la Gare"></label></div>
+<label class="ch">D'où vient l'adresse ?<select id="fk"><option value="m">Publiée par la mairie</option><option value="v">Vérifiée sur place</option><option value="s">Non officielle, à confirmer</option></select></label>
+<label class="ch">Note<textarea id="fo" rows="2" maxlength="400" placeholder="Accès, état du panneau…"></textarea></label>
+<button class="go" id="sv">Enregistrer</button></form><div class="actions" id="eda"><button type="button" id="pl2"><svg class="i" aria-hidden="true"><use href="#i-map-pin"/></svg>Placer sur la carte</button><button type="button" id="dl" class="bad"><svg class="i" aria-hidden="true"><use href="#i-trash-2"/></svg>Supprimer</button></div>
+</dialog>
+
+<dialog id="rq" class="feuille" aria-labelledby="rqt"><div class="poignee"></div><header class="tf"><div><h2 id="rqt">Faire une remarque</h2><p id="rqp"></p></div><button type="button" class="rond" data-fermer aria-label="Fermer"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button></header>
+<form id="rf"><textarea id="rx" rows="4" maxlength="1000" aria-label="Votre remarque" placeholder="Un panneau abîmé, une adresse fausse, une idée pour le site…"></textarea><button class="go">Enregistrer</button></form>
+</dialog>
+
+<dialog id="lk" class="feuille" aria-labelledby="lkt"><div class="poignee"></div><header class="tf"><div><h2 id="lkt"></h2></div><button type="button" class="rond" data-fermer aria-label="Fermer"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button></header>
+<p class="intro" id="lki"></p><input id="ivu" readonly aria-label="Lien à envoyer"><div class="duo"><button class="go" id="ivs"><svg class="i" aria-hidden="true"><use href="#i-share"/></svg>Envoyer</button><button class="sec" id="ivc"><svg class="i" aria-hidden="true"><use href="#i-copy"/></svg>Copier</button></div>
+</dialog>
+
+<dialog id="gm" class="feuille" aria-labelledby="gmt"><div class="poignee"></div><header class="tf"><div><h2 id="gmt"></h2><p id="gmp"></p></div><button type="button" class="rond" data-fermer aria-label="Fermer"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button></header>
+<form id="gmf"><label class="ch">Droits<select id="gmr"></select></label><p class="doux" id="gmd"></p><button class="go">Enregistrer les droits</button></form><div class="actions"><button type="button" id="gmm"><svg class="i" aria-hidden="true"><use href="#i-key-round"/></svg>Nouveau mot de passe</button><button type="button" id="gma"></button><button type="button" id="gms" class="bad"><svg class="i" aria-hidden="true"><use href="#i-trash-2"/></svg>Supprimer</button></div>
+</dialog>
+
+<dialog id="ac" class="feuille" aria-labelledby="act"><div class="poignee"></div><header class="tf"><div><h2 id="act"></h2><p id="acp"></p></div><button type="button" class="rond" data-fermer aria-label="Fermer"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button></header>
+<form id="acf" method="post" novalidate><input name="username" id="acu" autocomplete="username" hidden><label class="ch">Mot de passe actuel<span class="pw"><input id="ao" name="password" type="password" autocomplete="current-password" maxlength="72"><button type="button" data-eye="ao">Voir</button></span></label><label class="ch">Nouveau mot de passe, 10 caractères au moins<span class="pw"><input id="an" name="new-password" type="password" autocomplete="new-password" maxlength="72" passwordrules="minlength: 10;"><button type="button" data-eye="an">Voir</button></span></label><button class="go" id="acb">Changer le mot de passe</button></form><div class="actions"><button type="button" id="acx" class="bad"><svg class="i" aria-hidden="true"><use href="#i-log-out"/></svg>Se déconnecter</button></div>
+</dialog>
+
+<dialog id="cf" class="alerte" aria-labelledby="cft"><h2 id="cft"></h2><p id="cfp"></p><p id="cfs"></p><div class="duo"><button class="sec" id="cfn">Annuler</button><button class="go rouge" id="cfy"></button></div></dialog>
 <div id="toast" role="status" hidden><span id="tt"></span><button id="tu">Annuler</button></div>
 <script src="leaflet/leaflet.js"></script>
-<script>
-{
-const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
-const FREE={m:`Lardy|Mairie annexe, 5 bis route de Saint-Vrain|Parking du collège Germaine Tillion, face au 48 rue de Cochet|76 rue de Cochet, dans le virage après la nationale|Gare de Bouray, parvis (Lardy Pâté)|Rue Jacques Cartier, en face de Roady|Rue Jacques Cartier, devant la future salle polyvalente|Grande Rue, face à la mairie|Gare du Bourg, rue de la Roche qui Tourne|Gymnase Grenault, rue de Panserot
-Breuillet|École Port-Sud, avenue Surcouf|École Camille Magné, rue des Écoles|Terres Solles, angle rue des Vendanges et rue des Terres Solles|Passage à niveau de la gare Breuillet-Village, face à l'arrêt de bus|Gymnase, rue des Prairies`,
-s:`Brétigny-sur-Orge|100 avenue Salvador Allende|2 rue de la Côte de Valorge|4 avenue du Colonel Rozanoff|4 rue Victor Hugo|45 rue de la Mairie|45 rue de la Mairie (2e fiche, doublon possible)
-Égly|26 rue Molière
-Saint-Germain-lès-Arpajon|1 rue de la Commune de Paris|5 rue des Cendrennes`};
-const MA=`Angervilliers|contact@ville-angervilliers.fr|01 64 59 02 06
-Arpajon|standard@arpajon91.fr|01 69 26 15 05
-Authon-la-Plaine|mairiedauthonlaplaine@orange.fr|01 64 95 51 07
-Auvers-Saint-Georges|mairie@auvers-saint-georges.fr|01 60 80 34 01
-Avrainville|mairie@avrainville.fr|01 64 91 30 08
-Boissy-sous-Saint-Yon|mairie@boissy-ssy.fr|01 64 91 92 93
-Bouray-sur-Juine|accueil.mairie@bouraysurjuine.fr|01 69 27 44 36
-Brétigny-sur-Orge|contact@mairie-bretigny91.fr|01 69 88 40 40
-Breuillet|mairie@ville-breuillet.fr|01 69 94 60 40
-Breux-Jouy|mairie@breux-jouy.fr|01 64 58 41 41
-Chamarande|mairie@chamarande.fr|01 60 82 20 11
-Chatignonville|mairiechatignonville@orange.fr|01 64 95 51 80
-Chauffour-lès-Étréchy|mairiechauffour@wanadoo.fr|01 60 80 26 26
-Cheptainville|accueil@cheptainville.fr|01 69 14 82 12
-Corbreuse|mairie@corbreuse.fr|01 64 59 40 63
-Dourdan|maire@dourdan.fr|01 60 81 14 14
-Égly|mairie-egly@mairie-egly.fr|01 69 26 28 00
-Étréchy|secretariat@ville-etrechy.fr|01 60 80 33 77
-Guibeville|mairie.guibeville@wanadoo.fr|01 64 90 26 33
-Janville-sur-Juine|mairie@janville-sur-juine.fr|01 69 27 40 13
-La Forêt-le-Roi|laforetleroi@wanadoo.fr|01 64 95 71 22
-La Norville|mairie@lanorville91.fr|01 69 26 19 00
-Lardy|maire@ville-lardy.fr|01 69 27 14 00
-Le Plessis-Pâté|mairie@leplessispate.fr|01 60 85 59 00
-Le Val-Saint-Germain|courrieradm@mairie-du-val-st-germain.com|01 64 59 00 10
-Les Granges-le-Roi|accueil@lesgrangesleroi.com|01 64 59 73 54
-Leudeville|mairie@leudeville.fr|01 69 14 81 52
-Leuville-sur-Orge|mairie@leuville.fr|01 60 85 29 60
-Marolles-en-Hurepoix|mairie@marolles-en-hurepoix.fr|01 69 14 14 40
-Mauchamps|mairie@mauchamps.org|01 60 82 20 79
-Mérobert|mairie.merobert@wanadoo.fr|09 62 32 20 17
-Plessis-Saint-Benoist|mairie.plessis-saint-benoit@wanadoo.fr|01 64 95 51 26
-Richarville|mairie-richarville@wanadoo.fr|01 64 95 70 67
-Roinville|contact@mairie-roinville.fr|01 64 59 72 82
-Saint-Chéron|contact@saint-cheron.fr|01 69 14 13 00
-Saint-Cyr-sous-Dourdan|mairie@saint-cyr-sous-dourdan.fr|01 64 59 01 29
-Saint-Escobille|mairieescobille@wanadoo.fr|01 64 95 52 62
-Saint-Germain-lès-Arpajon|maire@ville-sgla.fr|01 69 26 26 20
-Saint-Maurice-Montcouronne|accueil@mairie-smm91.fr|01 64 58 91 55
-Saint-Sulpice-de-Favières|mairie@saint-sulpice-de-favieres.fr|01 64 58 42 33
-Saint-Vrain|mairie@saint-vrain91.fr|01 64 56 13 63
-Saint-Yon|mairie@saint-yon.fr|01 64 58 40 54
-Sermaise|secretariat@sermaise.fr|01 64 59 82 27
-Souzy-la-Briche|mairie@souzylabriche.fr|01 60 80 36 25
-Torfou|mairie.torfou@wanadoo.fr|01 60 82 39 40
-Villeconin|mairie.villeconin@wanadoo.fr|01 60 80 36 08
-Villeneuve-sur-Auvers|mairie-villeneuve-sur-auvers@wanadoo.fr|01 60 80 42 25`.split('\n').map(l=>{const[c,m,t]=l.split('|');return{c,m,t}});
-const slug=s=>s.normalize('NFD').replace(/[^a-zA-Z]+/g,'').toLowerCase();
-const BASE=[];
-for(const k in FREE)for(const l of FREE[k].split('\n')){const[c,...a]=l.split('|');a.forEach((p,i)=>BASE.push({id:k+'-'+slug(c)+'-'+(i+1),c,p,k}))}
-const POS={'s-bretignysurorge-1':[48.622537,2.313917],'s-bretignysurorge-2':[48.609318,2.281319],'s-bretignysurorge-3':[48.602297,2.305764],'s-bretignysurorge-4':[48.607604,2.305962],'s-bretignysurorge-5':[48.611587,2.305127],'s-bretignysurorge-6':[48.611587,2.305377,1],
-'s-egly-1':[48.580749,2.23114],'s-saintgermainlesarpajon-1':[48.606003,2.255496],'s-saintgermainlesarpajon-2':[48.597867,2.275127],
-'m-breuillet-1':[48.574537,2.194788],'m-breuillet-2':[48.569684,2.171942],'m-breuillet-3':[48.573866,2.179283],'m-breuillet-4':[48.564941,2.171712],'m-breuillet-5':[48.569395,2.17952],
-'m-lardy-1':[48.532239,2.294152],'m-lardy-2':[48.523569,2.293064],'m-lardy-3':[48.52237,2.28825,1],'m-lardy-4':[48.533205,2.290633],'m-lardy-5':[48.530395,2.288424],'m-lardy-6':[48.5272,2.2887,1],'m-lardy-7':[48.520632,2.265138],'m-lardy-8':[48.520681,2.255786],'m-lardy-9':[48.51706,2.25282]};
-const COM=MA.map(m=>m.c).sort((a,b)=>a.localeCompare(b,'fr'));
-const K={m:'Source mairie',v:'Vérifié sur place',s:'Source non officielle, à confirmer',x:'Supprimé'};
-const TAB=()=>[['c','Carte'],['f','Liste'],...(R()>2?[['m','Mairies']]:[]),...(S&&R()>3?[['a','Comptes']]:[])];
-// Droits. Le serveur les vérifie à chaque action ; ici on ne fait que masquer les boutons inutiles.
-const NIV={lecteur:1,colleur:2,responsable:3,admin:4};
-const ROL={lecteur:['Lecture seule','Voir la carte et les collages, préparer une tournée.'],colleur:['Colleur','Voir la carte, enregistrer des collages, signaler une affiche arrachée, laisser des remarques.'],responsable:['Responsable','Comme un colleur, et aussi ajouter, déplacer ou supprimer des panneaux, gérer les affiches et les mairies.'],admin:['Administrateur','Tout faire, et gérer les comptes et leurs droits.']};
-let S=null,moi=null,CPT=null;
-const R=()=>S?NIV[moi?.role]||1:3;
-const OFF={Lardy:1,Breuillet:1};
-let ls={};try{ls=JSON.parse(localStorage.getItem('aff')||'{}')}catch{}
-let tab=ls.vue||'c',db=null,ready=false,docs={},posters={},mair={},rem={},cur=null,undo=null,tm;
-$('days').value=ls.days||'14';
-// Le code d'accès arrive dans le lien (#acces=...), qui n'est jamais envoyé au serveur web.
-{const m=location.hash.match(/^#acces=([\w-]+)$/);try{if(m)localStorage.setItem('affcode',m[1]);db=m?m[1]:localStorage.getItem('affcode')}catch{db=m?m[1]:null}
- try{S=JSON.parse(localStorage.getItem('affsess')||'null');if(!S?.r)S=null;else{moi=JSON.parse(localStorage.getItem('affmoi')||'null');db=null}}catch{S=null}}
-const keep=()=>{try{localStorage.setItem('aff',JSON.stringify({vue:tab,days:$('days').value}))}catch{}};
-$('com').innerHTML='<option value="">Toutes les communes</option>'+COM.map(c=>`<option>${esc(c)}</option>`).join('');
-$('nc').innerHTML=COM.map(c=>`<option>${esc(c)}</option>`).join('');
-const all=()=>[...BASE,...Object.entries(docs).filter(([,d])=>d.c&&d.p).map(([id,d])=>({id,c:String(d.c),p:String(d.p),k:'m'}))].map(b=>{const d=docs[b.id]||{},h=Array.isArray(d.h)?d.h:[];const q=Number.isFinite(d.la)&&Number.isFinite(d.lo)?[d.la,d.lo,d.ap?1:0]:POS[b.id];return{...b,k:K[d.k]?d.k:b.k,h,gone:!!d.gone,note:d.note||'',pos:q}});
-const state=x=>!x.h.length?'never':x.gone||Date.now()-x.h[0].at>$('days').value*864e5?'old':'ok';
-const when=t=>new Date(t).toLocaleString('fr-FR',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
-const ago=t=>{const m=Math.floor((Date.now()-t)/6e4);return m<1?"à l'instant":m<60?`il y a ${m} min`:m<1440?`il y a ${Math.floor(m/60)} h`:`il y a ${Math.floor(m/1440)} j`};
-const maps=x=>'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(x.pos&&!x.pos[2]?x.pos[0]+','+x.pos[1]:x.p+', '+x.c+', Essonne');
-const route=x=>'https://www.google.com/maps/dir/?api=1&destination='+encodeURIComponent(x.pos&&!x.pos[2]?x.pos[0]+','+x.pos[1]:x.p+', '+x.c+', Essonne');
-const scope=()=>all().filter(x=>x.k!='x'||$('st').value=='x');
-const norm=s=>String(s).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
-const mst=m=>mair[slug(m.c)]?.s||(OFF[m.c]?'done':'');
-const view=()=>{const q=tab=='c'?'':norm($('q').value.trim()),s=$('st').value,c=$('com').value;
-return scope().filter(x=>(!c||x.c==c)&&(!s||(s=='x'?x.k=='x':s=='todo'?state(x)!='ok':state(x)==s))&&(!q||norm([x.c,x.p,x.h[0]?.p||'',x.note].join(' ')).includes(q)))};
-const isDone=x=>!!(tour&&x.h[0]&&x.h[0].at>=tour.at);
-function line(){if(!map)return;const k=!pick&&tour?.geo?tour.at+'':'';if(tl&&tl.k!=k){tl.remove();tl=null}if(k&&!tl){tl=L.layerGroup([L.polyline(tour.geo,{color:'#1a56db',weight:5,opacity:.75,dashArray:tour.road?null:'8 10'}),...(tour.start?[L.circleMarker(tour.start,{radius:8,color:'#fff',weight:3,fillColor:'#1a56db',fillOpacity:1}).bindTooltip('Départ')]:[])]).addTo(map);tl.k=k}}
-function tourUI(){document.body.classList.toggle('pick',!!pick);$('pbar').hidden=!pick;$('tgo').hidden=!!pick||!!tour;$('tour').hidden=!!pick||!tour;$('steps').hidden=!!pick||!tour||tab!='c';
- if(pick){const n=pick.size;$('pn2').textContent=n?`${n} panneau${n>1?'x':''} choisi${n>1?'s':''}`:'Touchez les panneaux à coller';$('pcalc').disabled=busy||!n;const V=view().filter(x=>x.pos&&x.k!='x');$('pall').textContent=V.length&&V.every(x=>pick.has(x.id))?'Tout retirer':'Tout choisir'}
- if(!tour||pick)return;
- const M=Object.fromEntries(all().map(x=>[x.id,x])),T=tour.ids.map(i=>M[i]).filter(x=>x&&x.k!='x'),d=T.filter(isDone).length,G=legs(M),h=Math.floor((tour.min||0)/60),m=Math.round((tour.min||0)%60);
- const nm=l=>l.a?(l.a==l.b||!l.b?'panneau '+l.a:`panneaux ${l.a} à ${l.b}`)+(l.home?' et retour':''):'retour';
- $('tour').innerHTML=`<h2>Ma tournée</h2><p>${T.length} panneau${T.length>1?'x':''}${tour.road?`, ${tour.km.toFixed(tour.km<10?1:0).replace('.',',')} km, environ ${h?h+' h ':''}${m} min de route`:''}${tour.back?', retour compris':''}</p>${d?`<p><b>${d} sur ${T.length} collé${d>1?'s':''}</b></p>`:''}
- ${d==T.length&&T.length?'<p><b>Tous les panneaux sont collés.</b></p>':''}${(d==T.length?[]:G).map((l,i)=>`<a class="go" href="${esc(l.url)}" target="_blank" rel="noopener">${G.length>1?`Google Maps, étape ${i+1} : ${nm(l)}`:'Ouvrir dans Google Maps'}</a>`).join('')}
- <div class="act" style="margin-top:10px"><button data-t2="mod">Modifier</button><button data-t2="re">Recalculer d'ici</button><button data-t2="end">Terminer</button></div>
- ${T.length>3?`<button class="txt" data-t2="big">${tour.big===false?"J'ai l'appli Google Maps : étapes de 10 arrêts":"Il manque des arrêts dans Google Maps ? Passer en étapes de 4"}</button>`:''}`;
- $('steps').innerHTML=tour.ids.map((id,i)=>{const x=M[id];if(!x||x.k=='x')return'';const k=isDone(x);return`<li class="${k?'ok':''}"><b class="n">${i+1}</b><div><strong>${esc(x.p)}</strong><small>${esc(x.c)}${k?', collé '+ago(x.h[0].at):''}</small></div><div class="q"><a href="${esc(route(x))}" target="_blank" rel="noopener">Y aller</a><button data-id="${esc(id)}">${R()>1?'Coller':'Voir'}</button></div></li>`}).join('')}
-const COL={ok:'#0b8f6a',old:'#e4572e',never:'#14201f'};
-let sw=null,g=null,mute=false;
-let pick=null,tour=null,tl=null;try{tour=JSON.parse(localStorage.getItem('afftour')||'null')}catch{}
-let map=null,mk={},fit=null,placing=null,me=null;
-const par=h=>h.n?' par '+esc(h.n):'';
-const remOf=id=>Object.values(rem).filter(m=>m.id==id&&!m.ok);
-const pop=id=>{const x=all().find(a=>a.id==id);if(!x)return'';const l=x.h[0],s=state(x);
- return`<strong>${esc(x.p)}</strong><small>${esc(x.c)}</small><div style="margin-top:8px">${l?`${esc(l.p)}<small>${esc(when(l.at))}, ${ago(l.at)}${par(l)}${x.gone?', recouverte ou arrachée':s=='old'?', à recoller':''}</small>`:'Jamais collé'}</div>${x.k=='s'?'<small>Source non officielle, à confirmer</small>':''}${x.pos?.[2]?'<small>Position approximative</small>':''}${x.note?`<small>${esc(x.note)}</small>`:''}${remOf(x.id).map(m=>`<small><b>Remarque :</b> ${esc(m.t)}</small>`).join('')}<div class="pa"><button data-id="${esc(x.id)}">${R()>1?'Coller':'Voir'}</button><a href="${esc(route(x))}" target="_blank" rel="noopener">Y aller</a></div>${R()>1?`<div class="pa two"><a href="#" role="button" data-rq="${esc(x.id)}">Remarque</a>${R()>2?`<a href="#" role="button" class="bad" data-dl="${esc(x.id)}">Supprimer</a>`:''}</div>`:''}`};
-function pins(){
- if(tab!='c'||!window.L||document.body.classList.contains('out'))return;
- if(!map){
-  map=L.map('map',{zoomControl:false,center:[48.56,2.22],zoom:11});L.control.zoom({position:'topleft',zoomInTitle:'Zoomer',zoomOutTitle:'Dézoomer'}).addTo(map);
-  const plan=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'}).addTo(map);
-  const sat=L.tileLayer('https://data.geopf.fr/wmts?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER=ORTHOIMAGERY.ORTHOPHOTOS&STYLE=normal&FORMAT=image/jpeg&TILEMATRIXSET=PM&TILEMATRIX={z}&TILEROW={y}&TILECOL={x}',{maxZoom:19,attribution:'© <a href="https://geoservices.ign.fr/">IGN</a>'});
-  L.control.layers({Plan:plan,Satellite:sat},null,{collapsed:false}).addTo(map);
-  map.attributionControl.setPrefix(false)}
- map.invalidateSize();
- const V=view(),on={};
- for(const x of V){if(!x.pos)continue;on[x.id]=1;const s=state(x),q=x.k=='s'||x.pos[2],num=!pick&&tour?tour.ids.indexOf(x.id)+1:0,ch=!!pick?.has(x.id),off=!pick&&tour&&!num,sig=[s,q,x.pos,num,ch,off,!!pick].join();
-  if(mk[x.id]&&mk[x.id].sig!=sig&&!mk[x.id].isPopupOpen()){mk[x.id].remove();delete mk[x.id]}
-  if(!mk[x.id]){const ic=L.divIcon({className:'pin',iconSize:[34,43],iconAnchor:[17,42],popupAnchor:[0,-38],html:`<svg width="34" height="43" viewBox="0 0 30 38" style="opacity:${off?.45:1}"><path d="M15 37C15 37 28 23 28 14A13 13 0 0 0 2 14C2 23 15 37 15 37Z" fill="${ch||num&&!isDone(x)?'#1a56db':COL[s]}" stroke="#fff" stroke-width="2"/>${ch?'<path d="M9 14l4.500 4.500L21.500 10" fill="none" stroke="#fff" stroke-width="3.200"/>':num||q?`<text x="15" y="${num?19:20}" text-anchor="middle" font-size="${num>9?13:num?15:17}" font-weight="800" fill="#fff" font-family="Archivo,sans-serif">${num||'?'}</text>`:'<circle cx="15" cy="14" r="5" fill="#fff"/>'}</svg>`});
-   mk[x.id]=L.marker([x.pos[0],x.pos[1]],{icon:ic,title:x.p+', '+x.c,alt:x.p+', '+x.c,riseOnHover:true}).bindPopup(()=>pop(x.id),{maxWidth:270,minWidth:220,autoPanPaddingTopLeft:[8,92],autoPanPaddingBottomRight:[8,8]});
-   const m=mk[x.id];m.off('click',m._openPopup).on('click',()=>pick?choose(x.id):m.openPopup()).addTo(map);m.sig=sig;if(num||ch)m.setZIndexOffset(500)}}
- line();
- for(const i in mk)if(!on[i]){mk[i].remove();delete mk[i]}
- const key=$('com').value+'|'+$('st').value,P=V.filter(x=>x.pos).map(x=>[x.pos[0],x.pos[1]]);
- if(fit!==key&&!placing){const B=fit===null&&tour?.geo&&!pick?tour.geo:P;fit=key;if(B.length)map.fitBounds(B,{padding:[36,48],maxZoom:16})}
- const N=R()>2?V.filter(x=>!x.pos):[];
- $('nopos').innerHTML=N.length?`<p style="margin:10px 0 0"><b>${N.length} sans position sur la carte.</b> Touchez une adresse pour la placer.</p>`+N.map(x=>`<button data-pl="${esc(x.id)}">${esc(x.c)}, ${esc(x.p)}</button>`).join(''):'';
-}
-function place(id){const x=all().find(a=>a.id==id);if(!x)return;tab='c';keep();draw();placing=id;map.closePopup();
- if(x.pos)map.setView([x.pos[0],x.pos[1]],18);
- else{const B=all().filter(a=>a.c==x.c&&a.pos).map(a=>[a.pos[0],a.pos[1]]);if(B.length)map.fitBounds(B,{maxZoom:15});else geo('',x.c).then(g=>g&&placing==id&&map.setView([g.la,g.lo],14))}
- $('plt').textContent='Déplacez la carte pour mettre la pointe sur : '+x.p+', '+x.c;$('cross').hidden=$('place').hidden=false;$('near').hidden=true;$('mapbox').scrollIntoView({block:'center'})}
-const unplace=()=>{placing=null;$('cross').hidden=$('place').hidden=true;$('near').hidden=false};
-// Géocodage officiel (IGN / Base adresse nationale). N'accepte que la bonne commune.
-async function geo(p,c){try{const j=await(await fetch('https://data.geopf.fr/geocodage/search?limit=5&q='+encodeURIComponent((p+' '+c+' Essonne').trim()),{signal:AbortSignal.timeout(8000)})).json();
- const f=j.features.find(f=>f.properties.depcode=='91'&&slug(f.properties.city||'')==slug(c)&&(!p||f.properties.score>.55&&f.properties.type!='municipality'));
- return f?{la:f.geometry.coordinates[1],lo:f.geometry.coordinates[0],ap:f.properties.type!='housenumber'}:null}catch{return null}}
-function draw(){
- if(!TAB().some(t=>t[0]==tab))tab='c';
- document.querySelectorAll('[data-r]').forEach(e=>e.classList.toggle('nor',R()<+e.dataset.r));$('who').hidden=!S;$('who').textContent=moi?.nom||'Mon compte';
- const todo=MA.filter(m=>mst(m)!='done').length,A=all().filter(x=>x.k!='x');
- $('tabs').innerHTML=TAB().map(([i,t])=>`<button data-t="${i}" aria-pressed="${i==tab}">${t}${i=='f'?` (${A.length})`:i=='m'?` (${todo})`:''}</button>`).join('');
- $('pane').hidden=tab=='m'||tab=='a';$('apane').hidden=tab!='a';document.body.classList.toggle('adm',tab=='a');$('tabs').classList.toggle('q',TAB().length>3);if(tab=='a')comptesUI();$('tip').hidden=tab!='f'||R()<3;$('list').hidden=$('q').hidden=$('days').hidden=tab!='f';$('mapbox').hidden=$('leg').hidden=$('nopos').hidden=tab!='c';$('mpane').hidden=tab!='m';
- $('ml').innerHTML=MA.map(m=>{const s=mst(m),d=mair[slug(m.c)];return`<div class="r"><div><strong>${esc(m.c)}</strong><small class="mail">${esc(m.m)}</small><small>${esc(m.t)}</small><small class="${s}">${s=='done'?(d?'Réponse reçue':'Liste déjà en ligne'):s=='sent'?'Demandé, '+esc(when(d.at)):'À contacter'}</small></div><div class="mb"><button data-cp="${esc(m.m)}">Copier l'adresse</button><button data-ms="${esc(m.c)}">${s=='done'?'Rouvrir':s=='sent'?'Réponse reçue':'Marquer envoyé'}</button></div></div>`}).join('');
- const ct={ok:0,old:0,never:0};A.forEach(x=>ct[state(x)]++);
-
- $('nums').innerHTML=[['ok','à jour'],['old','à recoller'],['never','jamais collés']].map(([k,t])=>`<div><b>${ready?ct[k]:'–'}</b><span><i style="background:var(--${k})"></i>${t}</span></div>`).join('');
- const g={};view().forEach(x=>(g[x.c]??=[]).push(x));
- sw=null; $('list').innerHTML=Object.keys(g).sort((a,b)=>a.localeCompare(b,'fr')).map(c=>`<section><h2>${esc(c)}</h2>${g[c].map(x=>{const s=state(x),l=x.h[0];const rw=`<div class="r"><div><strong>${esc(x.p)}</strong><small>${l?`${esc(l.p)}<br><span class="${s}">${esc(when(l.at))}, ${ago(l.at)}${par(l)}${x.gone?', recouverte ou arrachée':s=='old'?', à recoller':''}</span>`:'Jamais collé'}</small><small>${K[x.k]}${x.note?' · '+esc(x.note):''}</small></div><button data-id="${esc(x.id)}" aria-label="Coller ou modifier : ${esc(x.p)}">${x.k=='x'||R()<2?'Voir':'Coller'}</button></div>`.replace(/<button data-id=.*<\/button>/s,m=>pick&&x.k!='x'?`<button data-pk="${esc(x.id)}" aria-pressed="${pick.has(x.id)}">${pick.has(x.id)?'Choisi':'Choisir'}</button>`:m);return x.k=='x'||R()<3?rw:`<div class="sw" data-sw="${esc(x.id)}"><button class="sd" tabindex="-1" aria-hidden="true">Supprimer</button>${rw}</div>`}).join('')}</section>`).join('')||'<p>Aucun panneau ne correspond à ces filtres.</p>';
- pins();tourUI();
- const RL=Object.entries(rem).sort((a,b)=>(a[1].ok?1:0)-(b[1].ok?1:0)||b[1].at-a[1].at);
- $('rl').innerHTML=RL.map(([i,m])=>`<article class="${m.ok?'fait':''}"><p>${esc(m.t)}</p><small>${esc(when(m.at))}${par(m)}${m.l?', '+esc(m.l):''}${m.ok?', traitée':''}</small>${R()>2||R()>1&&m.by&&m.by==moi?.id?`<div class="act"><button data-ok="${esc(i)}">${m.ok?'Rouvrir':'Marquer traitée'}</button><button data-rd="${esc(i)}">Effacer</button></div>`:''}</article>`).join('')||'<p>Aucune remarque pour l\'instant.</p>';
- const P=Object.entries(posters).sort((a,b)=>String(a[1].name).localeCompare(String(b[1].name),'fr'));
- $('pl').innerHTML=P.map(([i,p])=>`<li><span>${esc(p.name)}</span>${R()>2?`<button data-dp="${esc(i)}">Retirer</button>`:''}</li>`).join('')||`<li>Aucune affiche pour l'instant.${R()>2?' Ajoutez la première ici.':''}</li>`;
-}
-const names=()=>Object.values(posters).map(p=>String(p.name)).sort((a,b)=>a.localeCompare(b,'fr'));
-function open(id,v){
- cur=id;const nw=id=='new',x=nw?{c:'',p:'',k:'m',h:[],note:''}:all().find(a=>a.id==id);if(!x)return;
- $('dt').textContent=nw?'Nouveau panneau':x.p;$('dp').textContent=x.c;$('dm').href=maps(x);
- $('dm').hidden=$('cb').hidden=$('pl2').hidden=nw;$('nw').hidden=!nw;$('un').hidden=!x.h.length;
- const l=x.h[0]?.p,G=R(),N=[...new Set([...names(),...(l&&G>2?[l]:[])])];
- $('fp').innerHTML=N.map(n=>`<option>${esc(n)}</option>`).join('')+(G>2?'<option value="+">Nouvelle affiche…</option>':N.length?'':'<option value="">Aucune affiche dans la liste</option>');
- $('fp').value=N.includes(l)?l:N[0]??(G>2?'+':'');$('paste').disabled=G<3&&!N.length;
- $('fn').value='';$('fd').value='';$('na').value='';if(nw&&$('com').value)$('nc').value=$('com').value;
- $('fg').checked=!!x.gone;$('fk').value=x.k=='x'?(docs[id]?.kp||'m'):x.k;$('fo').value=x.note;
- const del=x.k=='x';$('rs').hidden=!del;$('dl').hidden=$('rm2').hidden=nw||del;if(del)$('cb').hidden=$('pl2').hidden=$('un').hidden=true;$('sv').hidden=del||G<2||G<3&&!x.h.length;
- $('sv').textContent=G>2?'Enregistrer les infos':"Enregistrer l'état";$('inf').hidden=G<3;if(G<3){$('dl').hidden=$('pl2').hidden=$('rs').hidden=true;if(x.h[0]?.by!=moi?.id)$('un').hidden=true}if(G<2)$('cb').hidden=$('rm2').hidden=$('un').hidden=true;
- $('hi').innerHTML=x.h.length?'<p style="margin:14px 0 0"><b>Derniers collages</b><br>'+x.h.slice(0,5).map(h=>esc(when(h.at))+par(h)+' : '+esc(h.p)).join('<br>')+'</p>':'';
- if(v)for(const i in v)if($(i))i=='fg'?$(i).checked=v[i]:$(i).value=v[i];
- $('onl').hidden=$('fp').value!='+';$('dlg').open||$('dlg').showModal();
-}
-const F=['fp','fn','fd','fg','fk','fo','nc','na'];
-function say(t,u){(document.querySelector('dialog[open]')||document.body).append($('toast'));$('tt').textContent=t;undo=u;$('tu').hidden=!u;$('toast').hidden=false;clearTimeout(tm);tm=setTimeout(()=>$('toast').hidden=true,8000)}
-const SB='https://rfajeswrceyvcwgwyegd.supabase.co',KEY='sb_publishable_RCeoalItQlWLTk18VrN4Og__cm1iiuK';
-async function http(m,p,b,t){const c=new AbortController(),w=setTimeout(()=>c.abort(),15000);
- try{const x=await fetch(SB+p,{method:m,headers:{apikey:KEY,'Content-Type':'application/json',...(t?{Authorization:'Bearer '+t}:{})},body:b===undefined?undefined:JSON.stringify(b),signal:c.signal});
-  const z=await x.text();let j=null;try{j=z?JSON.parse(z):null}catch{}
-  if(x.ok)return j;const e=new Error(j?.message||j?.msg||x.status);e.s=x.status;e.c=String(j?.error_code||j?.code||'');throw e}finally{clearTimeout(w)}}
-// ---- Session : jeton d'accès d'une heure, renouvelé tout seul. Un verrou évite que deux onglets le renouvellent en même temps.
-const lireS=()=>{try{const v=JSON.parse(localStorage.getItem('affsess')||'null');return v?.r?v:null}catch{return S}};
-const garder=v=>{S=v;try{v?localStorage.setItem('affsess',JSON.stringify(v)):localStorage.removeItem('affsess')}catch{}};
-const sess=j=>({a:j.access_token,r:j.refresh_token,x:Date.now()+j.expires_in*1000});
-const MEL=i=>i+'@panneau-affichage.invalid',connecter=(i,p)=>http('POST','/auth/v1/token?grant_type=password',{email:MEL(i),password:p}).then(sess);
-const frais=v=>v.x-Date.now()>6e4;let rf=null;
-function jeton(mort){if(S&&!mort&&frais(S))return Promise.resolve(S.a);
- return rf??=(async()=>{const go=async()=>{const v=lireS()||S,fin=()=>Object.assign(new Error('session'),{out:true});if(!v)throw fin();if(v.a!=mort&&frais(v)){S=v;return v.a}
-   try{const w=sess(await http('POST','/auth/v1/token?grant_type=refresh_token',{refresh_token:v.r}));garder(w);return w.a}
-   catch(e){throw e.s>=400&&e.s<500&&e.s!=429?fin():e}};
-  return navigator.locks?navigator.locks.request('affsess',go):go()})().finally(()=>rf=null)}
-async function api(f,a={}){const go=t=>http('POST','/rest/v1/rpc/'+f,a,t);
- try{const t=await jeton();try{return await go(t)}catch(e){if(e.s!=401||e.c.startsWith('PT'))throw e;return await go(await jeton(t))}}
- catch(e){if(S&&(e.out||e.c=='PT401')){e.out=true;partir('Vous êtes déconnecté. Reconnectez-vous. Si ça ne marche plus, demandez à votre administrateur.')}throw e}}
-const rpc=(f,a)=>http('POST','/rest/v1/rpc/'+f,{code:db,...a}).catch(e=>{e.refus=e.s==401||e.s==403;throw e});
-const rate=e=>{if(e.out)return;say(e.refus?"Non enregistré : ce lien d'accès n'est plus valable.":e.c?.startsWith('PT')?e.message:'Non enregistré. Vérifiez la connexion et réessayez.');if(e.c=='PT403')load()};
-// Écriture. Renvoie {doc} (la fiche telle que la base l'a gardée) ou false.
-async function ecrire(f,a){n++;if(!ready){say("Chargement en cours : rien n'a été enregistré.");return false}
- try{const z=f?await api(f,a):await rpc('affichage_ecrire',a);n++;return{doc:f?z:a.data}}catch(e){rate(e);return false}}
-const put=(path,data)=>ecrire(S?'app_ecrire':'',{chemin:path,data:data||null});
-const poser=(o,i,d)=>{d?o[i]=d:delete o[i]};
-async function save(id,ch,t){const old=docs[id]?JSON.parse(JSON.stringify(docs[id])):null,p='panels/'+id;
- // avec un compte, on n'envoie que ce qui change : deux personnes peuvent modifier le même panneau
- const z=await put(p,S?ch:{...(old||{}),...ch});if(!z)return false;
- const inv=S&&(old||!id.startsWith('p-'))?Object.fromEntries(Object.keys(ch).map(k=>[k,old?.[k]??null])):old;
- fait(id,z.doc,t,()=>put(p,inv));return true}
-function fait(id,doc,t,un){poser(docs,id,doc);map?.closePopup();draw();$('dlg').close();say(t,async()=>{const z=await un();if(z){poser(docs,id,z.doc);draw();$('toast').hidden=true}})}
-const nid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
-async function addP(n){n=n.trim();if(!n||names().includes(n))return true;const i=nid();if(await put('posters/'+i,{name:n})){posters[i]={name:n};draw();return true}return false}
-$('tabs').onclick=e=>{const t=e.target.dataset.t;if(t){if(placing)unplace();tab=t;keep();draw();if(t=='a')comptes()}};
-$('q').oninput=$('com').onchange=$('st').onchange=draw;$('days').onchange=()=>{keep();draw()};
-$('list').onclick=e=>{const b=e.target.closest('[data-id],[data-pk]');if(!b)return;b.dataset.pk?choose(b.dataset.pk):open(b.dataset.id)};
-const MO="Panneaux d'affichage libre sur votre commune",body=()=>`Madame, Monsieur,
-
-Je cherche les adresses des panneaux d'affichage libre de votre commune, pour coller uniquement là où c'est autorisé. Je n'ai pas trouvé cette liste en ligne.
-
-Pourriez-vous m'envoyer l'adresse de chaque panneau, ou l'arrêté du maire qui fixe ces emplacements (article L. 581-13 du code de l'environnement) ?
-
-Je vous remercie de votre aide.
-
-${$('sg').value.trim()||'(votre nom)'}`;
-const sig=()=>{$('mx').textContent=body();try{localStorage.setItem('affsig',$('sg').value)}catch{}};
-try{$('sg').value=localStorage.getItem('affsig')||''}catch{}
-$('mo').textContent=MO;sig();$('sg').oninput=sig;
-const clip=async(t,m)=>{try{await navigator.clipboard.writeText(t);say(m)}catch{say('Copie refusée par le navigateur.')}};
-$('mc').onclick=()=>$('sg').value.trim()?clip(MO+'\n\n'+body(),'Message copié.'):($('sg').focus(),say('Indiquez votre nom pour la signature.'));
-$('ml').onclick=async e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.cp)return clip(b.dataset.cp,'Adresse copiée.');
- const m=MA.find(x=>x.c==b.dataset.ms),i=slug(m.c),s=mst(m),old=mair[i]?{...mair[i]}:null,d={s:s=='done'?'todo':s=='sent'?'done':'sent',at:Date.now()};
- if(await put('mairies/'+i,d)){mair[i]=d;draw();say(m.c+' : suivi mis à jour.',async()=>{if(await put('mairies/'+i,old)){old?mair[i]=old:delete mair[i];draw();$('toast').hidden=true}})}};
-$('new').onclick=()=>open('new');$('cl').onclick=()=>$('dlg').close();$('dlg').onclose=()=>cur=null;
-$('fp').onchange=()=>{$('onl').hidden=$('fp').value!='+';if(!$('onl').hidden)$('fn').focus()};
-$('paste').onclick=async()=>{const id=cur,n=($('fp').value=='+'?$('fn').value:$('fp').value).trim();if(!n){$('fn').focus();return say("Indiquez le nom de l'affiche.")}
- const at=$('fd').value?new Date($('fd').value).getTime():Date.now(),k=$('fk').value,note=$('fo').value.trim();if(at>Date.now()+6e4)return say('Cette date est dans le futur.');
- if($('fp').value=='+'&&!await addP(n))return;
- if(S){const x=byId()[id],av=(docs[id]?.h||[]).map(h=>h.at),inf=R()>2&&(k!=x.k||note!=x.note),old=docs[id];let z=await ecrire('app_coller',{panneau:id,affiche:n,quand:$('fd').value?at:null});if(!z)return;
-  const q=z.doc.h.find(h=>h.by==moi.id&&!av.includes(h.at))?.at;if(inf)z=await put('panels/'+id,{k,note})||z;
-  return fait(id,z.doc,'Collage enregistré.',async()=>{const y=await ecrire('app_retirer',{panneau:id,quand:q});return y&&inf?await put('panels/'+id,{k:old?.k??null,note:old?.note??null})||y:y})}
- const h=[{p:n,at},...(docs[id]?.h||[])].sort((a,b)=>b.at-a.at).slice(0,30);await save(id,{h,gone:false,k,note},'Collage enregistré.')};
-$('df').onsubmit=async e=>{e.preventDefault();const k=$('fk').value,note=$('fo').value.trim();
- if(cur=='new'){const p=$('na').value.trim();if(!p){$('na').focus();return say("Indiquez l'adresse du panneau.")}const c=$('nc').value,g=await geo(p,c);if(cur!='new')return;await save('p-'+nid(),{c,p,k,note,h:[],...(g||{})},g?(g.ap?'Panneau ajouté, position approximative.':'Panneau ajouté sur la carte.'):'Panneau ajouté. Adresse introuvable : placez-le sur la carte.')}
- else if(R()<3){const id=cur,oui=$('fg').checked,z=await ecrire('app_abimee',{panneau:id,oui});if(z)fait(id,z.doc,'État enregistré.',()=>ecrire('app_abimee',{panneau:id,oui:!oui}))}
- else await save(cur,{k,note,gone:$('fg').checked},'Fiche enregistrée.')};
-$('un').onclick=async()=>{const id=cur,quand=docs[id]?.h?.[0]?.at;if(S){const z=await ecrire('app_retirer',{panneau:id,quand});if(z)fait(id,z.doc,'Dernier collage effacé.',()=>ecrire('app_retirer',{panneau:id,quand,remettre:true}))}else save(cur,{h:(docs[cur]?.h||[]).slice(1),gone:false},'Dernier collage effacé.')};
-// Glisser vers la gauche pour supprimer, comme dans Mail : un peu = bouton, à fond = suppression directe.
-const SW=112,setX=(e,x)=>{e.x=x;e.lastElementChild.style.transform=x?`translateX(${x}px)`:'';e.firstElementChild.style.width=-x+'px'};
-const shut=()=>{const e=sw;if(!e)return;sw=null;e.classList.remove('drag');setX(e,0);setTimeout(()=>{if(sw!=e)e.classList.remove('on')},260)};
-const hush=()=>{mute=true;setTimeout(()=>mute=false,350)};
-const swDel=async e=>{const x=all().find(a=>a.id==e.dataset.sw);if(!x)return shut();setX(e,-e.offsetWidth);await new Promise(r=>setTimeout(r,220));if(!await save(x.id,{k:'x',kp:x.k},'Panneau supprimé.'))shut()};
-$('list').addEventListener('pointerdown',v=>{const e=v.target.closest('.sw');if(sw&&sw!=e){shut();hush();return}
- if(!e||v.pointerType=='mouse'||!v.isPrimary||v.target.closest('.sd'))return;g={e,x:v.clientX,y:v.clientY,b:e.x||0,t:performance.now(),on:false}});
-addEventListener('pointermove',v=>{if(!g||!v.isPrimary)return;const dx=v.clientX-g.x,dy=v.clientY-g.y;
- if(!g.on){if(Math.abs(dx)<8||Math.abs(dx)<=Math.abs(dy))return;g.on=true;sw=g.e;g.e.classList.add('on','drag')}
- setX(g.e,Math.min(0,g.b+dx))});
-const drop=v=>{if(!g||!v.isPrimary)return;const{e,on,b,x,t}=g;g=null;if(!on){if(b){shut();hush()}return}
- hush();e.classList.remove('drag');const w=e.offsetWidth,vx=(v.clientX-x)/(performance.now()-t);
- if(v.type=='pointerup'&&e.x<-w*.55)swDel(e);else if(e.x<-SW/2||v.type=='pointerup'&&vx<-.4&&e.x<-16)setX(e,-SW);else shut()};
-addEventListener('pointerup',drop);addEventListener('pointercancel',drop);
-addEventListener('scroll',()=>{if(sw&&!g)shut()},{passive:true});
-$('list').addEventListener('click',v=>{if(mute){mute=false;v.stopPropagation();v.preventDefault()}else if(v.target.closest('.sd')){v.stopPropagation();swDel(v.target.closest('.sw'))}},true);
-// ---- Tournée : choix des panneaux, ordre le plus court, liens Google Maps
-const BLUE='#1a56db',pt=x=>x[0]+','+x[1],byId=()=>Object.fromEntries(all().map(x=>[x.id,x]));
-const keepT=()=>{try{tour?localStorage.setItem('afftour',JSON.stringify(tour)):localStorage.removeItem('afftour')}catch{}};
-try{$('pback').checked=localStorage.getItem('affback')!='0'}catch{$('pback').checked=true}
-function choose(id){const x=byId()[id];if(!x?.pos)return say("Ce panneau n'a pas de position. Placez-le d'abord sur la carte.");pick.has(id)?pick.delete(id):pick.add(id);draw()}
-function startPick(){if(placing)unplace();pick=new Set(tour?tour.ids:[]);if(tab=='m')tab='c';map?.closePopup();draw()}
-const stopPick=()=>{pick=null;draw()};
-$('tgo').onclick=startPick;$('pno').onclick=stopPick;
-$('pall').onclick=()=>{const V=view().filter(x=>x.pos&&x.k!='x'),full=V.length&&V.every(x=>pick.has(x.id));V.forEach(x=>full?pick.delete(x.id):pick.add(x.id));draw()};
-$('pback').onchange=()=>{try{localStorage.setItem('affback',$('pback').checked?'1':'0')}catch{}};
-const here=()=>new Promise(r=>navigator.geolocation?navigator.geolocation.getCurrentPosition(p=>r([p.coords.latitude,p.coords.longitude]),()=>r(null),{enableHighAccuracy:true,timeout:9000,maximumAge:60000}):r(null));
-const km=(a,b)=>{const R=Math.PI/180,x=(b[1]-a[1])*R*Math.cos((a[0]+b[0])/2*R),y=(b[0]-a[0])*R;return Math.hypot(x,y)*6371};
-const osrm=async(what,P,q)=>{const x=await fetch(`https://routing.openstreetmap.de/routed-car/${what}/v1/driving/${P.map(p=>p[1].toFixed(5)+','+p[0].toFixed(5)).join(';')}?${q}`,{signal:AbortSignal.timeout(12000)});const j=await x.json();if(j.code!='Ok')throw 0;return j};
-// D = temps entre points ; s = 1 si le point 0 est le départ ; back = retour au point 0. Renvoie l'ordre des points à visiter.
-function best(D,s,back){const n=D.length-s,N=[...Array(n).keys()].map(i=>i+s),cost=o=>{let c=s?D[0][o[0]]:0;for(let i=1;i<o.length;i++)c+=D[o[i-1]][o[i]];return c+(back&&s?D[o[o.length-1]][0]:0)};
- if(n<2)return N;
- if(n<=12){ // exact
-  const F=1<<n,C=new Float64Array(F*n).fill(Infinity),B=new Int8Array(F*n).fill(-1);
-  for(let i=0;i<n;i++)C[(1<<i)*n+i]=s?D[0][i+s]:0;
-  for(let m=1;m<F;m++)for(let i=0;i<n;i++){const c=C[m*n+i];if(c==Infinity)continue;for(let j=0;j<n;j++)if(!(m>>j&1)){const k=(m|1<<j)*n+j,v=c+D[i+s][j+s];if(v<C[k]){C[k]=v;B[k]=i}}}
-  let e=0,b=Infinity;for(let i=0;i<n;i++){const v=C[(F-1)*n+i]+(back&&s?D[i+s][0]:0);if(v<b){b=v;e=i}}
-  const o=[];for(let m=F-1,i=e;i>=0;){o.unshift(i+s);const q=B[m*n+i];m&=~(1<<i);i=q}return o}
- let bo=null,bc=Infinity; // au-delà : plusieurs départs + améliorations locales
- const seeds=N.slice().sort((a,b)=>s?D[0][a]-D[0][b]:0).slice(0,12);
- for(const f of seeds){const left=new Set(N);let o=[f];left.delete(f);while(left.size){const l=o[o.length-1];let k=null;for(const j of left)if(k===null||D[l][j]<D[l][k])k=j;o.push(k);left.delete(k)}
-  let c=cost(o),go=true;while(go){go=false;
-   for(let i=0;i<n;i++)for(let j=i+1;j<n;j++){const t=[...o.slice(0,i),...o.slice(i,j+1).reverse(),...o.slice(j+1)],v=cost(t);if(v<c-1e-6){o=t;c=v;go=true}}
-   for(let L=1;L<=3;L++)for(let i=0;i+L<=n;i++){const seg=o.slice(i,i+L),rest=[...o.slice(0,i),...o.slice(i+L)];for(let j=0;j<=rest.length;j++){const t=[...rest.slice(0,j),...seg,...rest.slice(j)],v=cost(t);if(v<c-1e-6){o=t;c=v;go=true;break}}}}
-  if(c<bc){bc=c;bo=o}}
- return bo}
-let busy=false;
-async function calc(ids,back){if(busy)return;const M=byId(),X=ids.map(i=>M[i]).filter(x=>x?.pos&&x.k!='x');if(!X.length)return say('Choisissez au moins un panneau.');if(X.length>80)return say('80 panneaux au maximum par tournée.');
- busy=true;$('pcalc').disabled=true;$('pcalc').textContent='Calcul…';
- try{const st=await here(),P=X.map(x=>[x.pos[0],x.pos[1]]),rs=st&&[+st[0].toFixed(3),+st[1].toFixed(3)],A=st?[rs,...P]:P,s=st?1:0;let D,road=true;
-  if(A.length>1){try{D=(await osrm('table',A,'annotations=duration')).durations;if(D.some(l=>l.some(v=>v==null)))throw 0}catch{road=false;D=A.map(a=>A.map(b=>km(a,b)))}}else D=[[0]];
-  const o=best(D,s,back),Q=o.map(i=>A[i]),full=[...(st?[rs]:[]),...Q,...(st&&back?[rs]:[])];
-  tour={ids:o.map(i=>X[i-s].id),at:Date.now(),back:!!(back&&st),want:!!back,start:st,road:false,geo:full.length>1?full:null,big:tour?.big!==false};
-  if(road&&full.length>1)try{await new Promise(r=>setTimeout(r,1100));const z=(await osrm('route',full,'overview=simplified&geometries=geojson&steps=false')).routes[0];tour.geo=z.geometry.coordinates.map(c=>[+c[1].toFixed(5),+c[0].toFixed(5)]);tour.km=z.distance/1000;tour.min=z.duration/60;tour.road=true}catch{}
-  pick=null;tab='c';keep();keepT();draw();if(map&&tour.geo)map.fitBounds(tour.geo,{padding:[36,48],maxZoom:16});$('tour').scrollIntoView({block:'start'});
-  say(!st?'Position non disponible : le trajet part du premier panneau.':tour.road||full.length<2?'Trajet prêt.':"Service de trajet indisponible : ordre calculé à vol d'oiseau.")}
- finally{busy=false;$('pcalc').disabled=false;$('pcalc').textContent='Calculer le trajet'}}
-$('pcalc').onclick=()=>calc([...pick],$('pback').checked);
-// Google Maps accepte 9 étapes + 1 arrivée dans l'appli, 3 + 1 dans un navigateur mobile.
-function legs(M){const T=tour.ids.map((id,i)=>({n:i+1,x:M[id]})).filter(t=>t.x&&t.x.k!='x'&&t.x.pos&&!isDone(t.x)).map(t=>({n:t.n,p:[t.x.pos[0],t.x.pos[1]]}));if(tour.back&&tour.start&&T.length)T.push({n:0,p:tour.start});
- const z=tour.big===false?4:10,out=[];for(let i=0;i<T.length;i+=z){const c=T.slice(i,i+z),e=c.pop();out.push({a:(c[0]||e).n,b:e.n||(c.length?c[c.length-1].n:0),home:!e.n,url:'https://www.google.com/maps/dir/?api=1&travelmode=driving&destination='+encodeURIComponent(pt(e.p))+(c.length?'&waypoints='+encodeURIComponent(c.map(q=>pt(q.p)).join('|')):'')})}return out}
-$('tour').onclick=e=>{const b=e.target.dataset.t2;if(b=='mod')startPick();if(b=='re')calc(tour.ids.filter(i=>{const x=byId()[i];return x&&!isDone(x)}),tour.want);if(b=='big'){tour.big=tour.big===false;keepT();draw()}
- if(b=='end'){const o=tour;tour=null;keepT();fit=null;draw();say('Tournée terminée.',()=>{tour=o;keepT();draw();$('toast').hidden=true})}};
-$('steps').onclick=e=>{const b=e.target.dataset.id;if(b)open(b)};
-let rid=null,did=null;
-const lab=x=>x.p+', '+x.c;
-function remark(id){const x=id&&all().find(a=>a.id==id);rid=x?x.id:null;$('rqp').textContent=x?lab(x):'';$('rq').showModal();$('rx').focus()}
-function confirme(t,p,s,b,f){$('cft').textContent=t;$('cfp').textContent=p;$('cfs').textContent=s;$('cfy').textContent=b;did=f;$('cf').showModal()}
-function ask(id){const x=all().find(a=>a.id==id);if(x)confirme('Supprimer ce panneau ?',lab(x),'Il disparaît de la carte et de la liste. Vous pourrez le retrouver avec le filtre « Supprimés ».','Supprimer',()=>save(x.id,{k:'x',kp:x.k},'Panneau supprimé.'))}
-$('rnew').onclick=()=>remark(null);$('rc').onclick=()=>$('rq').close();$('cfn').onclick=()=>$('cf').close();
-$('rm2').onclick=()=>{const i=cur;$('dlg').close();remark(i)};
-$('dl').onclick=()=>{const i=cur;$('dlg').close();ask(i)};
-$('cfy').onclick=()=>{const f=did;did=null;$('cf').close();f?.()};
-$('rs').onclick=()=>save(cur,{k:docs[cur]?.kp||'m'},'Panneau restauré.');
-const putR=async(i,d,t)=>{const old=rem[i]?{...rem[i]}:null,z=await put('remarques/'+i,d);if(!z)return false;poser(rem,i,z.doc);draw();
- say(t,async()=>{const y=await put('remarques/'+i,old);if(y){poser(rem,i,y.doc);draw();$('toast').hidden=true}});return true};
-$('rf').onsubmit=async e=>{e.preventDefault();const t=$('rx').value.trim();if(!t){$('rx').focus();return say('Écrivez votre remarque.')}
- const x=rid&&all().find(a=>a.id==rid);if(await putR('r-'+nid(),{t,at:Date.now(),...(x?{id:x.id,l:lab(x)}:{})},'Remarque enregistrée.')){$('rx').value='';$('rq').close();document.body.append($('toast'));map?.closePopup()}};
-$('rl').onclick=e=>{const b=e.target.dataset;if(b.ok&&rem[b.ok])putR(b.ok,{...rem[b.ok],ok:!rem[b.ok].ok},rem[b.ok].ok?'Remarque rouverte.':'Remarque traitée.');if(b.rd)putR(b.rd,null,'Remarque effacée.')};
-$('map').onclick=e=>{const b=e.target.closest('[data-id],[data-rq],[data-dl]');if(!b)return;const d=b.dataset;if(d.id)return open(d.id);e.preventDefault();d.rq?remark(d.rq):ask(d.dl)};
-$('nopos').onclick=e=>{const i=e.target.dataset.pl;if(i)place(i)};
-$('pl2').onclick=()=>{const i=cur;$('dlg').close();place(i)};
-$('plno').onclick=unplace;
-$('plok').onclick=async()=>{const i=placing,c=map.getCenter();if(await save(i,{la:+c.lat.toFixed(6),lo:+c.lng.toFixed(6),ap:false},'Position enregistrée.')){unplace();draw()}};
-$('near').onclick=()=>{if(!map)return;$('near').textContent='Recherche…';const fin=t=>{$('near').textContent='Me localiser';if(t)say(t)};
- map.off('locationfound locationerror').on('locationfound',e=>{fin();me?me.setLatLng(e.latlng):me=L.circleMarker(e.latlng,{radius:9,color:'#fff',weight:3,fillColor:'#1a73e8',fillOpacity:1}).addTo(map);map.setView(e.latlng,15)}).on('locationerror',()=>fin('Position indisponible. Autorisez la localisation pour ce site.'));map.locate({enableHighAccuracy:true,timeout:12000})};
-$('tu').onclick=()=>undo&&undo();
-$('pf').onsubmit=async e=>{e.preventDefault();if(await addP($('pn').value))$('pn').value=''};
-$('pl').onclick=async e=>{const i=e.target.dataset.dp;if(!i)return;const o=posters[i];if(await put('posters/'+i)){delete posters[i];draw();say('Affiche retirée de la liste.',async()=>{if(await put('posters/'+i,{name:o.name})){posters[i]={name:o.name};draw();$('toast').hidden=true}})}};
-$('copy').onclick=()=>{clip(view().map(x=>`${x.c} : ${x.p}\n${K[x.k]}. ${x.h[0]?x.h[0].p+', '+when(x.h[0].at):'Jamais collé'}\n${maps(x)}`).join('\n\n'),'Liste copiée.')};
-// ---- Comptes (administrateur)
-const jour=t=>new Date(t).toLocaleDateString('fr-FR',{day:'numeric',month:'long'}),droit=i=>(ROL[i]||['?'])[0];
-for(const i of['ivr','gmr'])$(i).innerHTML=Object.keys(ROL).map(k=>`<option value="${k}">${ROL[k][0]}</option>`).join('');
-const dit=()=>{$('ivd').textContent=ROL[$('ivr').value][1];$('gmd').textContent=ROL[$('gmr').value]?.[1]||''};$('ivr').value='colleur';dit();$('ivr').onchange=$('gmr').onchange=dit;
-function comptesUI(){if(!CPT)return;const I=CPT.invitations;
- $('al').innerHTML=(I.length?`<h2>Liens en attente</h2>`+I.map(i=>`<div class="r"><div><strong>${esc(i.nom)}</strong><small>${i.type=='mdp'?'Nouveau mot de passe':'Invitation, '+esc(droit(i.role))}, valable jusqu'au ${esc(jour(i.expire))}</small></div><button data-an="${esc(i.id)}">Annuler</button></div>`).join(''):'')
- +`<h2>Comptes (${CPT.membres.length})</h2>`+CPT.membres.map(m=>`<div class="r${m.actif?'':' off'}"><div><strong>${esc(m.nom)}</strong><small>${esc(m.identifiant)}, ${esc(droit(m.role))}</small><small>${m.actif?m.vu?'Vu '+ago(Date.parse(m.vu)):'Jamais connecté':'Compte désactivé'}</small></div>${m.id==moi?.id?'<span class="soft">Vous</span>':`<button data-gm="${esc(m.id)}" aria-label="Gérer le compte de ${esc(m.nom)}">Gérer</button>`}</div>`).join('')}
-async function comptes(){if(!S||R()<4)return;try{CPT=await api('app_comptes');if(tab=='a')comptesUI()}catch(e){if(!e.out&&!CPT)$('al').innerHTML='<p>Connexion impossible pour le moment.</p>'}}
-// Action d'administration : renvoie {z} ou false, et recharge la liste.
-async function adm(f,a){try{const z=await api(f,a);comptes();return{z}}catch(e){if(!e.out)say(e.c?.startsWith('PT')?e.message:'Rien n\'a été changé. Vérifiez la connexion et réessayez.');if(e.c=='PT403')load();return false}}
-function lien(j,nom,mdp){$('ivt').textContent='Lien pour '+nom;$('ivp').textContent=`${mdp?'Il permet de choisir un nouveau mot de passe':'Il permet de créer son compte'}. Il marche une seule fois, pendant ${mdp?2:7} jours. Envoyez-le maintenant : il ne sera plus affiché.`;
- $('ivu').value=location.origin+location.pathname+'#invitation='+j;$('ivs').hidden=!navigator.share;$('ivl').hidden=false;$('ivl').scrollIntoView({block:'center'});$('ivl').focus({preventScroll:true})}
-$('ivf').onsubmit=async e=>{e.preventDefault();const nom=$('ivn').value.trim(),role=$('ivr').value;if(!nom){$('ivn').focus();return say('Indiquez un nom ou un pseudo.')}
- const go=async()=>{const z=await adm('app_inviter',{nom,role});if(z){$('ivn').value='';$('ivr').value='colleur';dit();lien(z.z,nom)}};
- role=='admin'?confirme('Inviter un administrateur ?',nom,'Cette personne pourra créer et supprimer des comptes, sauf le sien.','Créer le lien',go):go()};
-$('ivs').onclick=()=>navigator.share({text:"Voici ton lien pour le site de la tournée d'affichage :",url:$('ivu').value}).catch(()=>{});
-$('ivc').onclick=()=>clip($('ivu').value,'Lien copié.');$('ivu').onfocus=()=>$('ivu').select();$('ivx').onclick=()=>{$('ivl').hidden=true;$('ivu').value=''};
-let gid=null;const G2=()=>CPT?.membres.find(m=>m.id==gid);
-$('al').onclick=e=>{const d=e.target.dataset;if(d.an){const i=CPT.invitations.find(x=>x.id==d.an);if(i)confirme('Annuler ce lien ?',i.nom,'Le lien déjà envoyé ne marchera plus.','Annuler le lien',async()=>{if(await adm('app_annuler',{invitation:i.id}))say('Lien annulé.')})}
- if(d.gm){gid=d.gm;const m=G2();$('gmt').textContent=m.nom;$('gmp').textContent=`${m.identifiant}, compte créé le ${jour(m.cree)}`;$('gmr').value=m.role;dit();$('gma').textContent=m.actif?'Désactiver le compte':'Réactiver le compte';$('gmm').hidden=!m.actif;$('gm').showModal()}};
-$('gmc').onclick=()=>$('gm').close();
-$('gmf').onsubmit=async e=>{e.preventDefault();const m=G2(),role=$('gmr').value;const go=async()=>{if(await adm('app_membre',{membre:m.id,role,actif:m.actif}))say(`${m.nom} : ${droit(role)}.`)};$('gm').close();
- role=='admin'&&m.role!='admin'?confirme('Donner tous les droits ?',m.nom,'Cette personne pourra créer et supprimer des comptes, sauf le sien.','Donner les droits',go):go()};
-$('gma').onclick=async()=>{const m=G2();$('gm').close();const go=async()=>{if(await adm('app_membre',{membre:m.id,role:m.role,actif:!m.actif}))say(m.actif?`${m.nom} est déconnecté et n'a plus accès.`:`${m.nom} peut se reconnecter.`)};
- m.actif?confirme('Désactiver ce compte ?',m.nom,'La personne est déconnectée tout de suite. Vous pourrez réactiver le compte.','Désactiver',go):go()};
-$('gmm').onclick=async()=>{const m=G2();$('gm').close();const z=await adm('app_reinit',{membre:m.id});if(z)lien(z.z,m.nom,true)};
-$('gms').onclick=()=>{const m=G2();$('gm').close();confirme('Supprimer ce compte ?',m.nom,'Ses collages restent, sans son nom. On ne peut pas revenir en arrière.','Supprimer le compte',async()=>{if(await adm('app_supprimer_membre',{membre:m.id})){say('Compte supprimé.');load()}})};
-// ---- Connexion et invitation
-const dire=(i,t)=>{$(i).hidden=!t;$(i).textContent=t||''};
-function ecran(w,t){const o=!!w;document.body.classList.toggle('out',o);$('auth').hidden=!o;$('lf').hidden=w!='lf';$('nf').hidden=w!='nf';if(w=='lf')dire('lm',t)}
-function vider(){document.querySelectorAll('dialog[open]').forEach(d=>d.close());if(placing)unplace();ready=false;moi=CPT=null;docs={};posters={};mair={};rem={};pick=null;$('ivl').hidden=true;$('ivu').value='';n++}
-function partir(t){garder(null);try{localStorage.removeItem('affmoi');localStorage.removeItem('affcode')}catch{}db=null;vider();draw();ecran('lf',t)}
-function entrer(v){garder(v);db=null;try{localStorage.removeItem('affcode');localStorage.removeItem('affmoi')}catch{}vider();history.replaceState(null,'',location.pathname+location.search);fit=null;ecran(null);$('msg').hidden=false;$('msg').textContent='Chargement des collages…';draw();load();scrollTo(0,0)}
-const souci=(e,t)=>e.s==429?"Trop d'essais. Attendez quelques minutes.":e.s==400?t:'Connexion impossible pour le moment. Vérifiez le réseau et réessayez.';
-const occupe=async(b,t,f)=>{const v=$(b).textContent;$(b).disabled=true;$(b).textContent=t;try{await f()}finally{$(b).disabled=false;$(b).textContent=v}};
-const faible=(p,i)=>[...p].length<10?'Le mot de passe doit faire au moins 10 caractères.':i&&p.toLowerCase().includes(i)?"Le mot de passe ne doit pas contenir l'identifiant.":'';
-document.addEventListener('click',e=>{const i=e.target.dataset?.eye;if(!i)return;const v=$(i).type=='password';$(i).type=v?'text':'password';e.target.textContent=v?'Cacher':'Voir'});
-const cache=()=>document.querySelectorAll('[data-eye]').forEach(b=>{$(b.dataset.eye).type='password';b.textContent='Voir'});
-$('lf').onsubmit=e=>{e.preventDefault();const i=$('lu').value.trim().toLowerCase(),p=$('lp').value;if(!i||!p){$(i?'lp':'lu').focus();return dire('lm','Indiquez votre identifiant et votre mot de passe.')}
- dire('lm');occupe('lb','Connexion…',async()=>{try{const v=await connecter(i,p);$('lp').value='';cache();entrer(v)}catch(e){dire('lm',souci(e,'Identifiant ou mot de passe incorrect.'))}})};
-let inv=location.hash.match(/^#invitation=([0-9a-f]{48})$/)?.[1],iv=null;const fn=b=>http('POST','/functions/v1/comptes',b);
-$('nl').onclick=()=>{history.replaceState(null,'',location.pathname+location.search);inv=null;S?(ecran(null),fit=null,draw(),load()):ecran('lf')};
-async function invitation(){ecran('nf');$('nl').hidden=true;dire('nm');
- try{iv=await fn({action:'verifier',jeton:inv});const m=iv.type=='mdp';$('nt').textContent=m?'Nouveau mot de passe':'Créer mon compte';$('nb').textContent=m?'Enregistrer le mot de passe':'Créer mon compte';$('nr').hidden=m;
-  $('ni').textContent=m?`Bonjour ${iv.nom}. Choisissez votre nouveau mot de passe.`:`Bonjour ${iv.nom}. Votre rôle : ${droit(iv.role)}. ${ROL[iv.role]?.[1]||''}`;
-  if(S&&!m)$('ni').textContent+=` Attention, ce téléphone est déjà connecté${moi?.nom?' au compte de '+moi.nom:''}.`;
-  $('nu').value=iv.identifiant||iv.nom.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'.').replace(/^\.+|\.+$/g,'').slice(0,30);$('nu').readOnly=m;$('nz').hidden=false}
- catch(e){$('nz').hidden=true;$('ni').textContent='';dire('nm',e.s==410?"Ce lien n'est plus valable : il a déjà servi, il a expiré ou il a été annulé. Demandez-en un nouveau.":'Connexion impossible pour le moment. Vérifiez le réseau, puis rechargez la page.')}
- $('nl').textContent=S?'Revenir au site':"J'ai déjà un compte";$('nl').hidden=false}
-$('nf').onsubmit=e=>{e.preventDefault();if(!iv)return;const i=$('nu').value.trim().toLowerCase(),p=$('np').value;
- if(!/^[a-z0-9][a-z0-9._-]{2,29}$/.test(i)){$('nu').focus();return dire('nm','Identifiant : 3 à 30 lettres sans accent, chiffres, points ou tirets.')}
- const f=faible(p,i);if(f){$('np').focus();return dire('nm',f)}
- dire('nm');occupe('nb','Un instant…',async()=>{try{await fn({action:'accepter',jeton:inv,identifiant:i,mdp:p})}
-  catch(e){if(e.s&&e.s<500&&e.s!=410)return dire('nm',e.message);
-   try{const v=await connecter(i,p);$('np').value='';cache();inv=null;return entrer(v)}catch{} // la réponse s'est perdue mais le compte est peut-être créé
-   return dire('nm',e.s?e.message:'Connexion impossible pour le moment. Réessayez.')}
-  inv=null;$('np').value='';cache();try{entrer(await connecter(i,p))}catch{history.replaceState(null,'',location.pathname);$('lu').value=i;ecran('lf',"C'est enregistré. Connectez-vous avec votre identifiant et votre mot de passe.")}})};
-$('who').onclick=()=>{$('act').textContent=moi?.nom||'Mon compte';$('acp').textContent=moi?`${moi.identifiant}, ${droit(moi.role)}`:'';$('acu').value=moi?.identifiant||'';$('ao').value=$('an').value='';cache();$('ac').showModal()};
-$('acc').onclick=()=>$('ac').close();$('ac').onclose=()=>{$('ao').value=$('an').value='';document.body.append($('toast'))};
-$('acf').onsubmit=e=>{e.preventDefault();if(!moi)return say('Chargement en cours.');const i=moi.identifiant,a=$('ao').value,p=$('an').value,f=faible(p,i);if(!a){$('ao').focus();return say('Indiquez votre mot de passe actuel.')}if(f){$('an').focus();return say(f)}
- occupe('acb','Un instant…',async()=>{let v;try{v=await connecter(i,a)}catch(e){return say(souci(e,'Le mot de passe actuel est incorrect.'))}
-  try{await http('PUT','/auth/v1/user',{password:p,current_password:a},v.a);garder(v);$('ac').close();say('Mot de passe changé. Vos autres appareils sont déconnectés.')}
-  catch(e){http('POST','/auth/v1/logout?scope=local',undefined,v.a).catch(()=>{});say(e.c=='same_password'?"Choisissez un mot de passe différent de l'ancien.":e.c=='weak_password'?'Ce mot de passe est trop facile à deviner.':'Mot de passe non changé. Réessayez.')}})};
-$('acx').onclick=async()=>{$('ac').close();const t=S?.a;tour=null;keepT();partir('');if(t)http('POST','/auth/v1/logout?scope=local',undefined,t).catch(()=>{})};
-addEventListener('storage',e=>{if(e.key!='affsess')return;const v=lireS();if(v&&S)S=v;else if(!v&&S){S=null;partir('')}else if(v&&!S&&!inv)entrer(v)});
-if(inv)ecran('nf');else if(!S&&!db)ecran('lf');
-draw();setInterval(()=>{if(!sw&&!g)draw()},6e4);
-const err=t=>{$('msg').hidden=false;$('msg').textContent=t};
-let n=0;
-async function load(){
- if(!S&&!db)return;const k=++n;
- try{const z=S?await api('app_lire'):null,all=z?z.docs:await rpc('affichage_lire',{});if(k!=n||ready&&(sw||g))return;
-  if(z){moi=z.moi;try{localStorage.setItem('affmoi',JSON.stringify(moi))}catch{}}
-  const o={panels:{},posters:{},mairies:{},remarques:{}};for(const p in all){const[c,i]=p.split('/');if(o[c])o[c][i]=all[p]}
-  docs=o.panels;posters=o.posters;mair=o.mairies;rem=o.remarques;ready=true;$('msg').hidden=true;draw()}
- catch(e){if(e.out||k!=n)return;if(e.refus)return partir("L'ancien lien ne marche plus : il faut maintenant un compte. Demandez une invitation à votre administrateur.");err('Connexion impossible pour le moment. Nouvel essai automatique dans 30 secondes.')}}
-if(inv)invitation();else{load();if(tab=='a')comptes()}
-setInterval(()=>{if(!document.hidden&&!sw&&!g&&!document.querySelector('dialog[open]')){load();if(tab=='a')comptes()}},3e4);
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!sw&&!g&&!document.querySelector('dialog[open]'))load()});
-addEventListener('hashchange',()=>location.reload());
-}
-</script></body></html>
+<script src="donnees.js?v=3"></script>
+<script src="app.js?v=3"></script>
+</body></html>
