@@ -13,7 +13,7 @@
 <link rel="manifest" href="app.webmanifest?v=11">
 <link rel="preload" href="polices/figtree.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="leaflet/leaflet.css">
-<link rel="stylesheet" href="style.css?v=11">
+<link rel="stylesheet" href="style.css?v=12">
 </head><body class="out">
 <!-- Icônes : Lucide, licence ISC (https://lucide.dev/license) -->
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -117,7 +117,7 @@
 <p><b>Aucun panneau.</b> Angervilliers : un arrêté municipal interdit tout affichage autre que celui des associations de la commune (réponse de la mairie du 24 décembre 2026).</p>
 <p><b>Panneaux non officiels.</b> 9 recensés par <a href="https://www.absurdediffusion.eu/annuaire?dept=91" target="_blank" rel="noopener">Absurde Diffusion</a> à Brétigny, Égly et Saint-Germain-lès-Arpajon. Celui d'Égly est remplacé par la liste de la mairie. Les autres sont à confirmer sur place ou auprès de la mairie. L'appli le rappelle sur leur fiche.</p>
 <p><b>Contacts des mairies.</b> <a href="https://ume.asso.fr/IMG/pdf/liste-maires-site-2026-2032.pdf" target="_blank" rel="noopener">Union des maires de l'Essonne</a>, liste du 17 décembre 2026. Pour Arpajon : <a href="https://www.banatic.interieur.gouv.fr/commune/91021-Arpajon" target="_blank" rel="noopener">ministère de l'Intérieur</a>.</p>
-<p><b>Carte et positions.</b> <a href="https://geoservices.ign.fr/" target="_blank" rel="noopener">IGN</a> et Base adresse nationale, complétées avec OpenStreetMap.</p>
+<p><b>Carte et positions.</b> <a href="https://geoservices.ign.fr/" target="_blank" rel="noopener">IGN</a> et Base adresse nationale, complétées avec OpenStreetMap. Quand vous touchez « Ajouter un panneau ici », la position du panneau est envoyée à l'IGN pour trouver son adresse.</p>
 <p><b>Trajets.</b> Données <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>, calcul par le service de <a href="https://routing.openstreetmap.de/about.html" target="_blank" rel="noopener">FOSSGIS</a>. Votre position lui est envoyée arrondie à 100 m environ.</p></div>
 <h2 class="gt">Les partis proposés</h2><div class="groupe bloc prose"><p>Les partis qui ont au moins un député ou un candidat déclaré à la présidentielle de 2027, par ordre alphabétique. Relevé du 24 décembre 2026, d'après <a href="https://www.touteleurope.eu/vie-politique-des-etats-membres/presidentielle-2027-qui-sont-les-candidats-deja-declares/" target="_blank" rel="noopener">Toute l'Europe</a>, <a href="https://fr.vikidia.org/wiki/Liste_des_partis_politiques_fran%C3%A7ais_actifs" target="_blank" rel="noopener">Vikidia</a> et <a href="https://www.societe.com/politique/presidentielle-2027" target="_blank" rel="noopener">Societe.com</a>. Les couleurs servent seulement à les distinguer sur la carte.</p></div>
 <h2 class="gt">La règle en ce moment</h2><div class="groupe bloc prose"><p>Depuis le 1er octobre 2026 et jusqu'à la fin de la présidentielle, toute affiche liée à l'élection est interdite hors des panneaux d'expression libre et des emplacements officiels (article L. 51 du code électoral).</p></div>
@@ -128,6 +128,7 @@
 <div id="v-carte">
 <div id="map" aria-label="Carte des panneaux"></div>
 <div id="haut"><div class="rang"><label class="pilule"><svg class="i" aria-hidden="true"><use href="#i-map-pin"/></svg><select id="com" aria-label="Commune"></select><svg class="i" aria-hidden="true"><use href="#i-chevron-down"/></svg></label><button id="who" class="moi" data-compte aria-label="Mon compte"></button></div><div class="puces" data-puces></div><button id="tv" hidden><svg class="i" aria-hidden="true"><use href="#i-chevron-left"/></svg>Voir toutes les villes</button></div>
+<button id="ici" data-r="3"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg>Ajouter un panneau ici</button>
 <div id="outils"><button class="rond" id="fond" aria-label="Vue satellite" aria-pressed="false"><svg class="i" aria-hidden="true"><use href="#i-layers"/></svg></button><button class="rond" id="near" aria-label="Me localiser"><svg class="i" aria-hidden="true"><use href="#i-locate-fixed"/></svg></button></div>
 <div id="bas"></div>
 <div id="cross" hidden><svg width="44" height="48" viewBox="0 0 40 44"><path d="M20 28v14" stroke="#fff" stroke-width="6" stroke-linecap="round"/><path d="M20 28v14" stroke="#2743B5" stroke-width="3" stroke-linecap="round"/><rect x="3" y="3" width="34" height="26" rx="6" fill="#2743B5" stroke="#fff" stroke-width="2"/></svg></div>
@@ -141,9 +142,9 @@
 
 <dialog id="dlg" class="feuille" aria-labelledby="fit"><div class="poignee"></div><button type="button" class="rond fx" data-fermer aria-label="Fermer"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button><div id="fi"></div></dialog>
 <dialog id="ed" class="feuille" aria-labelledby="edt"><div class="poignee"></div><header class="tf"><div><h2 id="edt"></h2><p id="edp"></p></div><button type="button" class="rond" data-fermer aria-label="Fermer"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button></header>
-<form id="edf"><div id="nw"><label class="ch">Commune<select id="nc"></select></label><label class="ch">Adresse ou repère<input id="na" maxlength="160" placeholder="12 rue de la Gare"></label></div>
-<label class="ch">D'où vient l'adresse ?<select id="fk"><option value="m">Donnée par la mairie</option><option value="v">Vérifiée sur place</option><option value="s">Non officielle, à confirmer</option></select></label>
-<label class="ch">Nombre d'affiches à prévoir<input id="fnb" type="number" inputmode="numeric" min="1" max="99" placeholder="Laissez vide si vous ne savez pas"></label>
+<form id="edf"><button type="button" class="sec" id="edi0"><svg class="i" aria-hidden="true"><use href="#i-locate-fixed"/></svg>Je suis devant le panneau</button><p class="info" id="edv" hidden></p><div id="nw"><label class="ch">Commune<select id="nc"></select></label><label class="ch">Adresse ou repère<input id="na" maxlength="160" placeholder="12 rue de la Gare"></label></div>
+<label class="ch" id="fkl">D'où vient l'adresse ?<select id="fk"><option value="m">Donnée par la mairie</option><option value="v">Vérifiée sur place</option><option value="s">Non officielle, à confirmer</option></select></label>
+<div class="nb" id="fnl"><label for="fnb">Affiches à prévoir</label><button type="button" class="rond" id="fnm" aria-label="Une affiche de moins">−</button><input id="fnb" type="number" inputmode="numeric" min="1" max="99" placeholder="?" aria-describedby="fnh"><button type="button" class="rond" id="fnq" aria-label="Une affiche de plus">+</button></div><p class="doux" id="fnh"></p>
 <label class="ch">Note<textarea id="fo" rows="2" maxlength="400" placeholder="Accès, état du panneau…"></textarea></label>
 <button class="go" id="sv">Enregistrer</button></form><div class="actions" id="eda"><button type="button" id="pl2"><svg class="i" aria-hidden="true"><use href="#i-map-pin"/></svg>Placer sur la carte</button><button type="button" id="dl" class="bad"><svg class="i" aria-hidden="true"><use href="#i-trash-2"/></svg>Supprimer</button></div>
 </dialog>
@@ -173,6 +174,8 @@
 <dialog id="vl" class="feuille" aria-labelledby="vlt"><div class="poignee"></div><header class="tf"><div><h2 id="vlt">Quelles villes ?</h2><p>Cochez-en une ou plusieurs.</p></div><button type="button" class="rond" data-fermer aria-label="Fermer"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button></header>
 <div id="vll" class="groupe"></div><label class="bascule"><span>Revenir au départ à la fin</span><input type="checkbox" role="switch" id="vlb"></label><button type="button" class="lien" id="vlp">Choisir panneau par panneau</button>
 <div class="bas"><p id="vln" role="status"></p><button type="button" class="go" id="vlg"></button></div></dialog>
+<dialog id="em" class="feuille" aria-labelledby="emt"><div class="poignee"></div><header class="tf"><div><h2 id="emt">Affiches à emporter</h2><p id="ems"></p></div><button type="button" class="rond" data-fermer aria-label="Fermer"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button></header>
+<div id="emc" role="status"></div><div class="bas"><p id="emz"></p><button type="button" class="go" data-fermer>Voir le trajet</button></div></dialog>
 <dialog id="fl" class="feuille" aria-labelledby="flt"><div class="poignee"></div><header class="tf"><div><h2 id="flt"></h2><span id="fle" class="et"></span></div><button type="button" class="rond" data-fermer aria-label="Fermer"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button></header>
 <div id="flc" tabindex="0" role="log" aria-label="Messages"></div>
 <form id="flf"><textarea id="flx" rows="2" maxlength="1000" aria-label="Votre réponse"></textarea><button class="go" id="fls">Envoyer</button></form>
@@ -181,6 +184,6 @@
 <dialog id="gd" aria-labelledby="gdt"><div id="trou"></div><div id="bulle"><p id="gdn"></p><h2 id="gdt" tabindex="-1"></h2><div id="gdc"></div><div class="duo"><button type="button" class="sec" id="gdp"></button><button type="button" class="go" id="gds"></button></div></div></dialog>
 <div id="toast" role="status" hidden><span id="tt"></span><button id="tu">Annuler</button></div>
 <script src="leaflet/leaflet.js"></script>
-<script src="donnees.js?v=11"></script>
-<script src="app.js?v=11"></script>
+<script src="donnees.js?v=12"></script>
+<script src="app.js?v=12"></script>
 </body></html>

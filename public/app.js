@@ -167,7 +167,7 @@ const cadre=B=>{if(map&&B?.length)map.fitBounds(B,{paddingTopLeft:[34,$('haut').
 function line(){if(!map)return;const k=!pick&&tour?.geo?tour.at+'':'';if(tl&&tl.k!=k){tl.remove();tl=null}if(k&&!tl){tl=L.layerGroup([L.polyline(tour.geo,{color:'#fff',weight:9,opacity:.9,interactive:false}),L.polyline(tour.geo,{color:'#2743B5',weight:5,opacity:.85,interactive:false,dashArray:tour.road?null:'8 10'}),...(tour.start?[L.circleMarker(tour.start,{radius:8,color:'#fff',weight:3,fillColor:'#2743B5',fillOpacity:1,interactive:false})]:[])]).addTo(map);tl.k=k}}
 $('fond').onclick=()=>{if(!map)return;const s=!map.hasLayer(map.F[1]);map.removeLayer(map.F[s?0:1]);map.addLayer(map.F[s?1:0]);$('map').classList.toggle('sat',s);$('fond').setAttribute('aria-pressed',s)};
 $('near').onclick=()=>{if(!map)return;$('near').classList.add('att');const fin=t=>{$('near').classList.remove('att');if(t)say(t)};
- map.off('locationfound locationerror').on('locationfound',e=>{fin();me?me.setLatLng(e.latlng):me=L.circleMarker(e.latlng,{radius:9,color:'#fff',weight:3,fillColor:'#1A73E8',fillOpacity:1}).addTo(map);map.setView(e.latlng,15)}).on('locationerror',()=>fin('Position indisponible. Autorisez la localisation pour ce site.'));map.locate({enableHighAccuracy:true,timeout:12000})};
+ map.off('locationfound locationerror').on('locationfound',e=>{fin();moiIci(e.latlng);map.setView(e.latlng,15)}).on('locationerror',()=>fin('Position indisponible. Autorisez la localisation pour ce site.'));map.locate({enableHighAccuracy:true,timeout:12000})};
 // bas de la carte : préparer une tournée, ou le prochain arrêt
 function basUI(){const T=etapes(),d=T.filter(isDone).length,x=T.find(y=>!isDone(y));
  peindre($('bas'),pick?'':!tour?`<button class="go" data-t="villes">${ico('route')}Préparer une tournée</button>`:
@@ -175,18 +175,37 @@ function basUI(){const T=etapes(),d=T.filter(isDone).length,x=T.find(y=>!isDone(
  `<div class="arret"><div class="r">${panneau('ok')}<span class="tx"><strong>Tournée finie</strong><small>${px(T.length)} sur ${T.length}</small></span></div><button class="go" data-t="end">Terminer</button></div>`);
  $('v-carte').style.setProperty('--bas',$('bas').offsetHeight+26+'px')}
 $('bas').addEventListener('click',e=>{const i=e.target.closest('[data-id]')?.dataset.id;if(i)open(i)});
-// placer un panneau à la main
-function place(id){const x=un(id);if(!x)return;aller('carte');placing=id;document.body.classList.add('placer');
- if(x.pos)map.setView([x.pos[0],x.pos[1]],18);
+// placer un panneau à la main. Leaflet ignore un déplacement demandé pendant un zoom : on attend la fin.
+const versCarte=()=>{fit=f.com+'|'+f.et;if(ici('carte')!=vue)aller('carte');else if(placing)unplace()};
+const vise=(c,z)=>{const v=()=>map.setView(c,z,{animate:false});map._animatingZoom?map.once('zoomend',v):v()};
+function place(id){const x=un(id);if(!x)return;versCarte();if(!map)return;placing=id;document.body.classList.add('placer');
+ if(x.pos)vise([x.pos[0],x.pos[1]],18);
  else{const B=all().filter(a=>a.c==x.c&&a.pos).map(a=>[a.pos[0],a.pos[1]]);if(B.length)map.fitBounds(B,{maxZoom:15});else geo('',x.c).then(g=>g&&placing==id&&map.setView([g.la,g.lo],14))}
  $('plt').textContent='Déplacez la carte pour mettre le pied du panneau au bon endroit : '+lab(x);$('cross').hidden=$('place').hidden=false}
+// Nouveau panneau : la carte s'ouvre sur la position du téléphone (p), ou reste où elle est.
+function placeNeuf(p){versCarte();if(!map)return;placing='neuf';document.body.classList.add('placer');if(p){moiIci([p.la,p.lo]);vise([p.la,p.lo],18)}pins();
+ $('plt').textContent=!p?'Déplacez et zoomez la carte pour mettre le repère sur le panneau.':p.ac>40?`Position peu précise, à ${Math.round(p.ac/10)*10} m près. Déplacez la carte pour mettre le repère sur le panneau.`:'Le repère est là où vous êtes. Si le panneau est à côté, déplacez la carte.';$('cross').hidden=$('place').hidden=false}
 const unplace=()=>{placing=null;document.body.classList.remove('placer');$('cross').hidden=$('place').hidden=true};
 $('plno').onclick=unplace;
-$('plok').onclick=async()=>{const i=placing,c=map.getCenter();if(await save(i,{la:+c.lat.toFixed(6),lo:+c.lng.toFixed(6),ap:false},'Position enregistrée.')){unplace();draw()}};
+$('plok').onclick=async()=>{const i=placing,c=map.getCenter();if(i=='neuf')return occupe('plok','Recherche…',async()=>{const q={la:+c.lat.toFixed(6),lo:+c.lng.toFixed(6)},a=await adresse(q);if(placing!='neuf')return;unplace();neuf(q,a)});
+ if(await save(i,{la:+c.lat.toFixed(6),lo:+c.lng.toFixed(6),ap:false},'Position enregistrée.')){unplace();draw()}};
 // Géocodage officiel (IGN / Base adresse nationale). N'accepte que la bonne commune.
 async function geo(p,c){try{const j=await(await fetch('https://data.geopf.fr/geocodage/search?limit=5&q='+encodeURIComponent((p+' '+c+' Essonne').trim()),{signal:AbortSignal.timeout(8000)})).json();
  const f=j.features.find(f=>f.properties.depcode=='91'&&slug(f.properties.city||'')==slug(c)&&(!p||f.properties.score>.55&&f.properties.type!='municipality'));
  return f?{la:f.geometry.coordinates[1],lo:f.geometry.coordinates[0],ap:f.properties.type!='housenumber'}:null}catch{return null}}
+// L'inverse : l'adresse la plus proche d'un point.
+async function adresse(q){try{const j=await(await fetch(`https://data.geopf.fr/geocodage/reverse?limit=1&lat=${q.la}&lon=${q.lo}`,{signal:AbortSignal.timeout(6000)})).json(),a=j.features[0]?.properties;if(!a?.city)return null;
+ const no=a.type=='housenumber',p=String(a.name||'').replace(/^(\d\S*(?: (?:bis|ter|quater))?) (\p{Lu})/u,(m,n,l)=>n+' '+l.toLowerCase());return{p:no&&a.distance>30?'Près du '+p:a.type=='municipality'?'':p,c:COM.find(c=>slug(c)==slug(a.city))||'',v:String(a.city)}}catch{return null}}
+// Position fraîche : on laisse quelques secondes au téléphone pour l'affiner.
+const position=()=>new Promise(r=>{const G=navigator.geolocation;if(!G)return r({e:2});let b=null,t,w,ok=false;const fin=e=>{if(ok)return;ok=true;clearTimeout(t);G.clearWatch(w);r(b||{e})};
+ w=G.watchPosition(({coords:c})=>{if(!b)t=setTimeout(fin,5000);if(!b||c.accuracy<b.ac)b={la:c.latitude,lo:c.longitude,ac:c.accuracy};if(c.accuracy<=15)fin()},e=>fin(e.code),{enableHighAccuracy:true,timeout:15000,maximumAge:0})});
+const moiIci=q=>{if(me)me.setLatLng(q);else me=L.circleMarker(q,{radius:9,color:'#fff',weight:3,fillColor:'#1A73E8',fillOpacity:1}).addTo(map)};
+let cherche=false;
+async function ajouterIci(){if(cherche||placing||R()<3)return;if(!ready)return say('Chargement en cours. Réessayez dans un instant.');tait();cherche=true;$('ici').classList.add('att');
+ try{const p=await position();if(document.querySelector('dialog[open]')||pick||document.body.classList.contains('out'))return;
+  if(p.e)return say(p.e==1?'Position refusée. Autorisez-la dans les réglages du téléphone, ou placez le panneau vous-même.':'Position introuvable. Réessayez dehors, ou placez le panneau vous-même.',()=>{tait();placeNeuf()},'Placer');placeNeuf(p)}
+ finally{cherche=false;$('ici').classList.remove('att')}}
+$('ici').onclick=ajouterIci;$('edi0').onclick=()=>{$('ed').close();ajouterIci()};
 
 // ---- Fiche d'un panneau
 function open(id,a){const x=un(id);if(!x)return;cur=id;depart(x);if(a)aff=a;fiche();if(!$('dlg').open)$('dlg').showModal();$('dlg').scrollTop=0;sel=id;pins();
@@ -213,11 +232,11 @@ function fiche(){const x=un(cur);if(!x)return;const G=R(),s=state(x),l=x.h[0],de
 // Nombre d'affiches à prévoir : l'écran suit le doigt, l'enregistrement part une fois le nombre choisi.
 let nbT=null;
 function nbUI(){const o=$('nbv'),x=un(cur),n=$('nbp');if(n&&x)n.textContent=x.nb&&state(x)!='ok'?`Prévoir ${s_(x.nb,'affiche')}.`:'';if(!o||!x)return;o.textContent=x.nb||'?';$('fi').querySelector('[data-a=moins]').disabled=!x.nb;$('fi').querySelector('[data-a=plus]').disabled=x.nb>98}
-function nombre(x,d){const v=Math.max(0,Math.min(99,x.nb+d));if(v==x.nb||!ready)return;if(nbT?.id!=x.id){nbSave();nbT={id:x.id,av:x.nb}}
- clearTimeout(nbT.tm);poser(docs,x.id,{...docs[x.id],nb:v||null});nbUI();nbT.tm=setTimeout(nbSave,900)}
+function nombre(x,d,apres=nbUI){const v=Math.max(0,Math.min(99,x.nb+d));if(v==x.nb||!ready)return;if(nbT?.id!=x.id){nbSave();nbT={id:x.id,av:x.nb}}
+ clearTimeout(nbT.tm);poser(docs,x.id,{...docs[x.id],nb:v||null});apres();nbT.tm=setTimeout(nbSave,900)}
 async function nbSave(){const t=nbT;if(!t)return;nbT=null;clearTimeout(t.tm);const v=un(t.id)?.nb||0;if(v==t.av)return;
- const z=await put('panels/'+t.id,{nb:v||null}),nb=nbT?.id==t.id?docs[t.id]?.nb:z?z.doc?.nb:t.av||null;poser(docs,t.id,{...(z?z.doc:docs[t.id]),nb});draw();if(cur==t.id)nbUI()}
-$('dlg').addEventListener('close',nbSave);document.addEventListener('visibilitychange',()=>{if(document.hidden)nbSave()});
+ const z=await put('panels/'+t.id,{nb:v||null}),nb=nbT?.id==t.id?docs[t.id]?.nb:z?z.doc?.nb:t.av||null;poser(docs,t.id,{...(z?z.doc:docs[t.id]),nb});draw();if(cur==t.id)nbUI();if($('em').open)emMaj()}
+for(const d of['dlg','em'])$(d).addEventListener('close',nbSave);document.addEventListener('visibilitychange',()=>{if(document.hidden)nbSave()});
 // Au départ : la dernière affiche utilisée sur ce téléphone, sinon celle du panneau.
 function depart(x){const N=names(),ok=m=>m&&(N.includes(m)||PN[m]);aff=[lit('affder',''),x.h[0]?.p,N[0]].find(ok)||null;if(PN[aff]&&!lit('affrec',[]).includes(aff))pose('affrec',[aff,...lit('affrec',[])].slice(0,3));tous=!N.length&&!aff}
 $('fi').onchange=e=>{if(e.target.name=='aff'){aff=e.target.value;$('paste').disabled=false;$('paste').textContent="J'ai collé ici"}};
@@ -244,13 +263,25 @@ $('sgc').onclick=async e=>{const b=e.target.closest('[data-g],[data-c]');if(!b)r
  fait(id,z.doc,d.c?`${x.h.length?'Recouverte par':'Affiche vue :'} ${d.c}.`:d.g=='vide'?'Affiche signalée arrachée.':d.g=='ok'?'Affiche de nouveau en place.':'Signalement retiré.',()=>x.cv?ecrire('app_couvrir',{panneau:id,affiche:x.cv.p}):x.h.length?ecrire('app_abimee',{panneau:id,oui:x.gone}):ecrire('app_couvrir',{panneau:id,affiche:null}))};
 
 // ---- Ajouter ou modifier un panneau
-let edi=null;
-$('nc').innerHTML=COM.map(c=>`<option>${esc(c)}</option>`).join('');
-function edite(id){const x=id&&un(id);edi=x?id:'new';$('edt').textContent=x?'Modifier le panneau':'Nouveau panneau';$('edp').textContent=x?lab(x):'';$('nw').hidden=!!x;$('eda').hidden=!x;$('fk').value=x?x.k:'m';$('fo').value=x?x.note:'';$('fnb').value=x?.nb||'';$('na').value='';if(!x&&f.com)$('nc').value=f.com;$('sv').textContent=x?'Enregistrer':'Ajouter ce panneau';$('ed').showModal()}
+let edi=null,ng=null; // panneau modifié ou « new » ; position du nouveau panneau s'il vient de la carte
+$('nc').innerHTML=`<option value="">Choisissez la commune</option>${COM.map(c=>`<option>${esc(c)}</option>`).join('')}`;
+function edite(id){const x=id&&un(id);edi=x?id:'new';ng=null;$('edt').textContent=x?'Modifier le panneau':'Nouveau panneau';$('edp').textContent=x?lab(x):'';$('nw').hidden=!!x;$('eda').hidden=!x;$('fkl').hidden=false;$('edi0').hidden=!!x;$('fk').value=x?x.k:'m';$('fo').value=x?x.note:'';$('fnb').value=x?.nb||'';$('na').value='';if(!x)$('nc').value=f.com;$('edv').hidden=true;$('sv').textContent=x?'Enregistrer':'Ajouter ce panneau';fnbUI();$('ed').showModal();$('ed').scrollTop=0}
+// Devant le panneau : la position est connue, il reste à dire combien d'affiches il faut.
+const metres=(x,q)=>km([x.pos[0],x.pos[1]],[q.la,q.lo])*1000;
+function neuf(q,a){edite();ng=q;$('edp').textContent='Placé sur la carte.';$('fkl').hidden=$('edi0').hidden=true;$('na').value=a?.p||'';$('nc').value=a?.c||'';fnbUI();
+ // le même panneau est peut-être déjà noté : positions précises à 40 m, approximatives à 150 m
+ const pr=all().filter(x=>x.pos&&x.k!='x').map(x=>[metres(x,q),x]).filter(([m,x])=>m<=(x.pos[2]?150:40)).sort((a,b)=>a[0]-b[0])[0];
+ const h=pr?`<b>Déjà sur la carte, tout près :</b> ${esc(lab(pr[1]))}.<button type="button" class="mini" data-deja="${esc(pr[1].id)}">C'est ce panneau</button>`:a&&!a.c?`<b>Vous êtes à ${esc(a.v)}</b>, hors des ${COM.length} communes suivies. Si c'est une erreur, choisissez la commune.`:!a?"Adresse introuvable. Écrivez l'adresse ou un repère.":'';
+ $('edv').innerHTML=fr(h);$('edv').hidden=!h}
+$('edv').onclick=e=>{const i=e.target.closest('[data-deja]')?.dataset.deja,x=i&&un(i),q=ng;if(!x)return;if(x.pos?.[2]&&q)return save(i,{la:q.la,lo:q.lo,ap:false},'Position corrigée.');$('ed').close();open(i)};
+function fnbUI(){const v=parseInt($('fnb').value)||0;$('fnm').disabled=v<1;$('fnq').disabled=v>98;$('fnh').textContent=ng?"À remplir : combien d'affiches faut-il pour ce panneau ?":v?'':'Laissez vide si vous ne savez pas.'}
+$('fnb').oninput=fnbUI;for(const[i,d]of[['fnm',-1],['fnq',1]])$(i).onclick=()=>{$('fnb').value=Math.max(0,Math.min(99,(parseInt($('fnb').value)||0)+d))||'';fnbUI()};
 $('new').onclick=()=>edite();
 $('edf').onsubmit=async e=>{e.preventDefault();const k=$('fk').value,note=$('fo').value.trim(),nb=Math.min(99,Math.max(0,parseInt($('fnb').value)||0))||null;
  if(edi!='new')return save(edi,{k,note,nb},'Fiche enregistrée.');
- const p=$('na').value.trim(),c=$('nc').value;if(!p){$('na').focus();return say("Indiquez l'adresse du panneau.")}
+ const p=$('na').value.trim(),c=$('nc').value,q=ng;if(!c){$('nc').focus();return say('Choisissez la commune.')}if(!p){$('na').focus();return say("Indiquez l'adresse du panneau.")}
+ if(q){if(!nb){$('fnl').scrollIntoView({block:'center',behavior:'smooth'});return say("Indiquez le nombre d'affiches avec le bouton\u00a0+.")}
+  return occupe('sv','Enregistrement…',async()=>{f.com=f.et='';fit='|';await save('p-'+nid(),{c,p,k:'v',note,nb,h:[],...q,ap:false},'Panneau ajouté sur la carte.')})}
  await occupe('sv','Recherche de l’adresse…',async()=>{const g=await geo(p,c);if(edi!='new'||!$('ed').open)return;await save('p-'+nid(),{c,p,k,note,nb,h:[],...(g||{})},g?(g.ap?'Panneau ajouté, position approximative.':'Panneau ajouté sur la carte.'):'Panneau ajouté. Adresse introuvable : ouvrez sa fiche, puis Modifier, pour le placer.')})};
 $('pl2').onclick=()=>{$('ed').close();place(edi)};
 $('dl').onclick=()=>{const x=un(edi);$('ed').close();if(x)confirme('Supprimer ce panneau ?',lab(x),'Il disparaît de la carte et de la liste. Vous pourrez le retrouver dans la liste, avec le filtre « Supprimés ».','Supprimer',()=>save(x.id,{k:'x',kp:x.k},'Panneau supprimé.'))};
@@ -317,16 +348,27 @@ function tourUI(){const Z=$('v-tour');
  const nm=l=>l.a?(l.a==l.b||!l.b?'panneau '+l.a:`panneaux ${l.a} à ${l.b}`)+(l.home?' et retour':''):'retour';
  peindre(Z,`<header class="tete"><h1>Ma tournée</h1></header><div class="resume"><dl><div><dt>${T.length>1?'panneaux':'panneau'}</dt><dd>${T.length}</dd></div>${tour.road?`<div><dt>${tour.back?'retour compris':'de route'}</dt><dd>${tour.km.toFixed(tour.km<10?1:0).replace('.',',')} km</dd></div><div><dt>au volant</dt><dd>${h?h+' h '+String(m).padStart(2,'0'):m+' min'}</dd></div>`:''}</dl>
  <div class="jauge" role="img" aria-label="${d} sur ${T.length} collés">${T.map(x=>`<i class="${isDone(x)?'ok':''}"></i>`).join('')}</div>
- ${nt||nq&&R()>2?`<p class="emp">${ico('image')}<span>${nt?`<b>${s_(nt,'affiche')} ${d?'encore à coller':'à emporter'}</b>`:''}${nq?`<small>${nt?`Sans compter ${px(nq)} au nombre inconnu.`:"Indiquez le nombre d'affiches dans la fiche de chaque panneau : le total s'affichera ici."}</small>`:''}</span></p>`:''}
+ ${nt||nq&&R()>2?`<p class="emp">${ico('image')}<span>${nt?`<b>${s_(nt,'affiche')} ${d?'encore à coller':'à emporter'}</b>`:''}${nq?`<small>${nt?`Sans compter ${px(nq)} au nombre inconnu.`:"Indiquez le nombre d'affiches dans la fiche de chaque panneau : le total s'affichera ici."}</small>`:''}</span></p>${nq&&R()>2?`<button class="lien" data-t="aff">Indiquer les nombres qui manquent</button>`:''}`:''}
  ${d==T.length?`<p><b>Tous les panneaux sont collés.</b></p><button class="go" data-t="end">Terminer la tournée</button>`:G.map((l,i)=>`<a class="${i?'sec':'go'}" href="${esc(l.url)}" target="_blank" rel="noopener">${i?'':ico('navigation')}${G.length>1?`Google Maps, ${nm(l)}`:'Ouvrir dans Google Maps'}</a>`).join('')}</div>
  <ol class="etapes">${tour.ids.map((id,i)=>{const x=T.find(y=>y.id==id);if(!x)return'';const k=isDone(x),t=`<strong>${esc(x.p)}</strong><small>${esc(x.c)}${k?', collé '+ago(x.h[0].at):x.nb?', '+s_(x.nb,'affiche'):''}</small>`;return`<li class="${k?'fait':x==sv?'suiv':''}"><span class="no">${k?ico('check'):i+1}</span>${x==sv?`<div class="groupe"><p>Prochain arrêt</p>${t}<div class="duo"><a class="go" href="${esc(route(x))}" target="_blank" rel="noopener">${ico('navigation')}Y aller</a><button class="sec" data-id="${esc(id)}">${R()>1?"J'ai collé":'Voir la fiche'}</button></div></div>`:`<button class="r" data-id="${esc(id)}"><span class="tx">${t}</span>${ico('chevron-right')}</button>`}</li>`}).join('')}</ol>
  <div class="actions"><button data-t="mod">${ico('pencil')}Modifier</button><button data-t="re">${ico('rotate-cw')}Recalculer d'ici</button>${d<T.length?`<button data-t="end">${ico('x')}Terminer</button>`:''}</div>
  ${T.length>3?`<button class="lien" data-t="big">${tour.big===false?"J'ai l'appli Google Maps : étapes de 10 arrêts":'Il manque des arrêts dans Google Maps ?'}</button>`:''}`)}
 $('v-tour').addEventListener('click',e=>{const i=e.target.closest('[data-id]')?.dataset.id;if(i)open(i)});
-function actT(b){if(b=='villes')choisirVilles();if(b=='choisir'||b=='mod')startPick();
+function actT(b){if(b=='villes')choisirVilles();if(b=='choisir'||b=='mod')startPick();if(b=='aff')emporter('');
  if(b=='re')calc(tour.ids.filter(i=>{const x=un(i);return x&&!isDone(x)}),tour.want);
  if(b=='big'){tour.big=tour.big===false;keepT();draw();say(tour.big?'Étapes de 10 arrêts.':'Trajet coupé en étapes de 4 arrêts.')}
  if(b=='end'){const o=tour;tour=null;keepT();fit=null;draw();say('Tournée terminée.',()=>{tour=o;keepT();draw();tait()})}}
+// Avant de partir : le total d'affiches à emporter, et les panneaux dont le nombre manque.
+let emL=[];
+const emT=()=>etapes().filter(x=>!isDone(x));
+function emporter(t){const T=emT();if(!T.length)return t&&say(t);emL=T.filter(x=>!x.nb).map(x=>x.id);const g=R()>2;$('ems').textContent=fr(t);
+ $('emc').innerHTML=fr(`<p class="tot"><b id="emn"></b><span id="emq"></span></p><p class="er" id="emm"></p>${emL.length?`<ul class="man">${emL.map(i=>{const x=un(i);return`<li data-em="${esc(i)}"><span><strong>${esc(x.p)}</strong><small>${esc(x.c)}</small></span>${g?`<button type="button" class="rond" data-d="-1" aria-label="Une affiche de moins">−</button><output></output><button type="button" class="rond" data-d="1" aria-label="Une affiche de plus">+</button>`:''}</li>`}).join('')}</ul>`:''}`);
+ emMaj();$('em').showModal();$('em').scrollTop=0}
+function emMaj(){const T=emT(),n=somme(T),q=T.filter(x=>!x.nb).length,k=T.length-q;
+ $('emn').textContent=n?s_(n,'affiche'):'';$('emq').textContent=n?`pour ${px(k)}`:'';$('emn').parentNode.hidden=!n;
+ $('emz').hidden=emL.length<3||!n;$('emz').textContent=`${s_(n,'affiche')} à emporter`;$('emm').hidden=!q;$('emm').textContent=fr(`Le nombre d'affiches manque pour ${n?q>1?`${q} autres panneaux`:'1 autre panneau':q>1?`les ${q} panneaux`:'ce panneau'}. ${R()>2?'Indiquez-le ici avec le bouton\u00a0+.':n?'Prévoyez-en quelques-unes en plus.':"Un responsable peut l'indiquer dans l'appli."}`);
+ $('emc').querySelectorAll('[data-em]').forEach(l=>{const x=un(l.dataset.em),o=l.querySelector('output');if(!o||!x)return;o.textContent=x.nb||'?';l.querySelector('[data-d="-1"]').disabled=!x.nb;l.querySelector('[data-d="1"]').disabled=x.nb>98})}
+$('emc').onclick=e=>{const b=e.target.closest('[data-d]'),x=b&&un(b.closest('[data-em]').dataset.em);if(x)nombre(x,+b.dataset.d,emMaj)};
 // Des villes entières : on prend ce qui est à coller ou à refaire, ou tout si la ville est en ordre.
 let vs=new Set();
 const parVilles=()=>{const G={};for(const x of all())if(x.k!='x'&&x.pos)(G[x.c]??=[]).push(x);return Object.keys(G).sort((a,b)=>a.localeCompare(b,'fr')).map(c=>{const X=G[c],T=X.filter(x=>state(x)!='ok'),a=X.filter(x=>state(x)=='never').length;return{c,X:T.length?T:X,t:[a?a+' à coller':'',T.length-a?T.length-a+' à refaire':''].filter(Boolean).join(', ')||'Tout est en place'}})};
@@ -337,7 +379,7 @@ const prisV=()=>parVilles().filter(v=>vs.has(v.c));
 function villesUI(){const A=parVilles(),X=prisV().flatMap(v=>v.X),n=X.length;$('vll').querySelectorAll('[data-vi]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.vi?vs.has(b.dataset.vi):A.every(v=>vs.has(v.c))));
  $('vlg').disabled=!n;$('vlg').textContent=n?'Calculer le trajet':'Cochez une ville';$('vln').textContent=n?`${s_(vs.size,'ville')}, ${px(n)}${X.every(x=>x.nb)?', '+s_(somme(X),'affiche'):''}`:''}
 $('vll').onclick=e=>{const b=e.target.closest('[data-vi]');if(!b)return;const v=b.dataset.vi,A=parVilles();if(v)vs.has(v)?vs.delete(v):vs.add(v);else vs=new Set(A.every(x=>vs.has(x.c))?[]:A.map(x=>x.c));villesUI()};
-$('vlg').onclick=()=>{const ids=prisV().flatMap(v=>v.X.map(x=>x.id));$('pback').checked=$('vlb').checked;pose('affback',$('vlb').checked?1:0);$('vl').close();f.com='';startPick(ids);calc(ids,$('vlb').checked)};
+$('vlg').onclick=()=>{const ids=prisV().flatMap(v=>v.X.map(x=>x.id));$('pback').checked=$('vlb').checked;pose('affback',$('vlb').checked?1:0);$('vl').close();f.com='';startPick(ids);calc(ids,$('vlb').checked,true)};
 $('vlp').onclick=()=>{$('vl').close();startPick()};
 function choose(id){const x=un(id);if(!x?.pos)return say("Ce panneau n'a pas de position. Placez-le d'abord sur la carte.");pick.has(id)?pick.delete(id):pick.add(id);draw()}
 function startPick(ids){pick=new Set(ids||(tour?tour.ids.filter(i=>un(i)?.pos&&un(i).k!='x'):[]));document.body.classList.add('pick');if(['x','np'].includes(f.et))f.et='';if(vue!='liste')aller('carte');else draw()}
@@ -346,7 +388,7 @@ const V2=()=>view().filter(x=>x.pos&&x.k!='x');
 function choixUI(){$('choix').hidden=!pick;if(!pick)return;const k=pick.size,V=V2();const pk=k?all().filter(x=>pick.has(x.id)):[];$('pn2').textContent=k?pk.every(x=>x.nb)?`${px(k)}, ${s_(somme(pk),'affiche')}`:`${px(k)} choisi${k>1?'s':''}`:vm.length?'Touchez une ville, puis ses panneaux':'Touchez les panneaux à coller';$('pcalc').disabled=busy||!k;$('pall').textContent=V.length&&V.every(x=>pick.has(x.id))?'Tout retirer':'Tout choisir';$('pvue').textContent=vue=='carte'?'Liste':'Carte'}
 $('pno').onclick=()=>{stopPick();draw()};$('pvue').onclick=()=>aller(vue=='carte'?'liste':'carte');
 $('pall').onclick=()=>{const V=V2(),full=V.length&&V.every(x=>pick.has(x.id));V.forEach(x=>full?pick.delete(x.id):pick.add(x.id));draw()};
-$('pcalc').onclick=()=>calc([...pick],$('pback').checked);
+$('pcalc').onclick=()=>calc([...pick],$('pback').checked,true);
 const here=()=>new Promise(r=>navigator.geolocation?navigator.geolocation.getCurrentPosition(p=>r([p.coords.latitude,p.coords.longitude]),()=>r(null),{enableHighAccuracy:true,timeout:9000,maximumAge:60000}):r(null));
 const km=(a,b)=>{const R=Math.PI/180,x=(b[1]-a[1])*R*Math.cos((a[0]+b[0])/2*R),y=(b[0]-a[0])*R;return Math.hypot(x,y)*6371};
 const osrm=async(what,P,q)=>{const x=await fetch(`https://routing.openstreetmap.de/routed-car/${what}/v1/driving/${P.map(p=>p[1].toFixed(5)+','+p[0].toFixed(5)).join(';')}?${q}`,{signal:AbortSignal.timeout(12000)});const j=await x.json();if(j.code!='Ok')throw 0;return j};
@@ -370,7 +412,7 @@ function best(D,s,back){const n=D.length-s,N=[...Array(n).keys()].map(i=>i+s),co
 // Google Maps accepte 9 étapes + 1 arrivée dans l'appli, 3 + 1 dans un navigateur mobile.
 function legs(M){const T=tour.ids.map((id,i)=>({n:i+1,x:M[id]})).filter(t=>t.x&&t.x.k!='x'&&t.x.pos&&!isDone(t.x)).map(t=>({n:t.n,p:[t.x.pos[0],t.x.pos[1]]}));if(tour.back&&tour.start&&T.length)T.push({n:0,p:tour.start});
  const z=tour.big===false?4:10,out=[];for(let i=0;i<T.length;i+=z){const c=T.slice(i,i+z),e=c.pop();out.push({a:(c[0]||e).n,b:e.n||(c.length?c[c.length-1].n:0),home:!e.n,url:'https://www.google.com/maps/dir/?api=1&travelmode=driving&destination='+encodeURIComponent(pt(e.p))+(c.length?'&waypoints='+encodeURIComponent(c.map(q=>pt(q.p)).join('|')):'')})}return out}
-async function calc(ids,back){if(busy)return;const M=byId(),X=ids.map(i=>M[i]).filter(x=>x?.pos&&x.k!='x');if(!X.length)return say('Choisissez au moins un panneau.');if(X.length>80)return say('80 panneaux au maximum par tournée.');
+async function calc(ids,back,bilan){if(busy)return;const M=byId(),X=ids.map(i=>M[i]).filter(x=>x?.pos&&x.k!='x');if(!X.length)return say('Choisissez au moins un panneau.');if(X.length>80)return say('80 panneaux au maximum par tournée.');
  busy=true;$('pcalc').disabled=true;$('pcalc').textContent='Calcul…';
  try{const st=await here(),P=X.map(x=>[x.pos[0],x.pos[1]]),rs=st&&[+st[0].toFixed(3),+st[1].toFixed(3)],A=st?[rs,...P]:P,s=st?1:0;let D,road=true;
   if(A.length>1){try{D=(await osrm('table',A,'annotations=duration')).durations;if(D.some(l=>l.some(v=>v==null)))throw 0}catch{road=false;D=A.map(a=>A.map(b=>km(a,b)))}}else D=[[0]];
@@ -378,7 +420,7 @@ async function calc(ids,back){if(busy)return;const M=byId(),X=ids.map(i=>M[i]).f
   tour={ids:o.map(i=>X[i-s].id),at:Date.now(),back:!!(back&&st),want:!!back,start:st,road:false,geo:full.length>1?full:null,big:tour?.big!==false};
   if(road&&full.length>1)try{await new Promise(r=>setTimeout(r,1100));const z=(await osrm('route',full,'overview=simplified&geometries=geojson&steps=false')).routes[0];tour.geo=z.geometry.coordinates.map(c=>[+c[1].toFixed(5),+c[0].toFixed(5)]);tour.km=z.distance/1000;tour.min=z.duration/60;tour.road=true}catch{}
   stopPick();keepT();f.com=f.et='';fit='|';aller(large.matches?'tour':'carte');cadre(tour.geo||P);
-  say(!st?'Position non disponible : le trajet part du premier panneau.':tour.road||full.length<2?`Trajet prêt${tour.road?` : ${tour.km.toFixed(tour.km<10?1:0).replace('.',',')} km, ${Math.round(tour.min)} min de route`:''}.`:"Service de trajet indisponible : ordre calculé à vol d'oiseau.")}
+  const t=(!st?'Position non disponible : le trajet part du premier panneau.':tour.road||full.length<2?`Trajet prêt${tour.road?` : ${tour.km.toFixed(tour.km<10?1:0).replace('.',',')} km, ${Math.round(tour.min)} min de route`:''}.`:"Service de trajet indisponible : ordre calculé à vol d'oiseau.");if(bilan&&!document.querySelector('dialog[open]'))emporter(t);else say(t)}
  finally{busy=false;$('pcalc').disabled=false;$('pcalc').textContent='Calculer le trajet'}}
 
 // ---- Plus
@@ -527,13 +569,13 @@ let ouv='';
 function aideUI(){const g=R(),S_=[
  g>1&&['Enregistrer un collage','check',liste(['Sur la carte, touchez le panneau où vous êtes.',"Touchez l'affiche que vous venez de coller.","Touchez <b>« J'ai collé ici »</b>."])+'<p>C’est tout. La date et votre nom sont notés tout seuls.</p>'],
  ['Lire la carte','map','<p>De loin, chaque <b>rond bleu</b> est une ville. Le chiffre dit combien de panneaux il y a. <b>Touchez le rond</b> pour les voir.</p>'+legende()+`<ul class="leg">${leg(panneau('never',{n:1}),'<b>Numéro bleu</b> : étape de votre tournée.')}</ul><p>Quand une affiche est collée, on la voit sur le panneau. Écartez deux doigts sur la carte pour la voir en plus grand.</p><p>Les quatre boutons du haut trient les panneaux.</p>`],
- ['Préparer une tournée','route',liste(["Ouvrez l'onglet <b>Tournée</b>, puis <b>« Choisir les villes »</b>.",'Cochez une ou plusieurs villes.','Touchez <b>« Calculer le trajet »</b>.','Touchez <b>« Démarrer »</b> : Google Maps vous guide.',g>1&&"À chaque arrêt, revenez ici et touchez <b>« J'ai collé »</b>."])+'<p>Si le téléphone demande votre position, touchez « Autoriser ». Sinon le trajet part du premier panneau.</p><p>Vous voulez seulement quelques panneaux ? Touchez <b>« Choisir panneau par panneau »</b>.</p>'],
- g>2&&["Nombre d'affiches par panneau",'image',"<p>Touchez un panneau, puis <b>+</b> ou <b>−</b> à côté de « Affiches à prévoir ».</p><p>L'onglet <b>Tournée</b> fait le total à emporter.</p>"],
+ ['Préparer une tournée','route',liste(["Ouvrez l'onglet <b>Tournée</b>, puis <b>« Choisir les villes »</b>.",'Cochez une ou plusieurs villes.','Touchez <b>« Calculer le trajet »</b>. L’appli vous dit combien d’affiches emporter.','Touchez <b>« Démarrer »</b> : Google Maps vous guide.',g>1&&"À chaque arrêt, revenez ici et touchez <b>« J'ai collé »</b>."])+'<p>Si le téléphone demande votre position, touchez « Autoriser ». Sinon le trajet part du premier panneau.</p><p>Vous voulez seulement quelques panneaux ? Touchez <b>« Choisir panneau par panneau »</b>.</p>'],
+ g>2&&["Nombre d'affiches par panneau",'image',"<p>Touchez un panneau, puis <b>+</b> ou <b>−</b> à côté de « Affiches à prévoir ».</p><p>Quand vous préparez une tournée, l'appli fait le total à emporter et vous prévient si un nombre manque.</p>"],
  g>1&&['Retirer une affiche','trash-2',liste(['Touchez le panneau.','Sous l’affiche, touchez <b>« Retirer cette affiche »</b>.','Touchez <b>« Retirer »</b> pour confirmer.'])+'<p>Le panneau redevient vide.</p>'],
  g>1&&['Affiche arrachée ou recouverte','flag',liste(['Touchez le panneau.','Touchez <b>« Signaler »</b>.',"Touchez <b>« Arrachée »</b>, ou le parti qui a collé par-dessus."])],
  g>1&&['Je me suis trompé','undo-2',"<p>Juste après, touchez <b>« Annuler »</b> dans le message en haut de l'écran.</p><p>Plus tard, touchez le panneau, puis <b>« Retirer cette affiche »</b>.</p>"],
  g>2&&["Mettre la photo d'une affiche",'camera',liste(['Ouvrez <b>Plus</b>, puis <b>Affiches</b>.','Touchez <b>« Ajouter une affiche »</b>.','Prenez-la en photo, donnez-lui un nom, puis touchez <b>« Enregistrer »</b>.'])],
- g>2&&['Ajouter ou corriger un panneau','plus','<p><b>Ajouter</b> : onglet Liste, bouton + en haut à droite.</p><p><b>Corriger, déplacer ou supprimer</b> : touchez le panneau, puis <b>« Modifier »</b>.</p>'],
+ g>2&&['Ajouter ou corriger un panneau','plus',liste(['Devant le panneau, ouvrez la <b>Carte</b> et touchez <b>« Ajouter un panneau ici »</b>.','Si le repère n’est pas au bon endroit, déplacez la carte. Puis <b>« Valider ici »</b>.','Indiquez le nombre d’affiches, puis touchez <b>« Ajouter ce panneau »</b>.'])+'<p><b>Sans être sur place</b> : onglet Liste, bouton + en haut à droite.</p><p><b>Corriger, déplacer ou supprimer</b> : touchez le panneau, puis <b>« Modifier »</b>.</p>'],
  ['Proposer une amélioration','message-square-text','<p>Ouvrez <b>Plus</b>, puis <b>« Proposer une amélioration »</b>.</p><p>La réponse arrive au même endroit. Un rond rouge vous prévient. Vous pouvez répondre à votre tour.</p><p>Un souci sur un panneau ? Touchez-le, puis <b>« Remarque »</b>.</p>'],
  g>3&&["Inviter quelqu'un",'users-round',liste(['Ouvrez <b>Plus</b>, puis <b>Comptes</b>.','Écrivez son nom et choisissez ses droits.',"Touchez <b>« Créer le lien d'invitation »</b>, puis envoyez-lui le lien."])+"<p>Dites-lui de l'ouvrir avec Safari sur iPhone, ou Chrome sur Android. L'appli lui explique la suite.</p>"],
  ['Mot de passe oublié','key-round',g>3?'<p>Ouvrez Plus, puis Comptes. Touchez la personne, puis <b>« Nouveau mot de passe »</b> et envoyez-lui le lien.</p><p>Pour vous-même, demandez à un autre administrateur.</p>':"<p>Demandez à votre administrateur un lien de nouveau mot de passe. Il suffit de l'ouvrir et d'en choisir un autre.</p>"],
