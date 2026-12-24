@@ -75,12 +75,12 @@ function repere(x,o={}){const s=state(x),v=o.n?null:vu(x);return v?`<span class=
 const flou=x=>x.k=='s'||!!x.pos?.[2];
 
 // ---- Navigation
-const SOUS=['classement','affiches','remarques','mairies','comptes','sources'],VUES=['carte','liste','tour','aide','plus',...SOUS];
+const SOUS=['classement','alertes','affiches','remarques','mairies','comptes','sources'],VUES=['carte','liste','tour','aide','plus',...SOUS];
 const permis=v=>VUES.includes(v)&&(v!='mairies'||R()>2)&&(v!='comptes'||R()>3);
 // Sur grand écran la carte est toujours là : son onglet devient la liste.
 const ici=v=>{v=permis(v)?v:'carte';return v=='carte'&&large.matches?'liste':v};
 let dv='carte'; // dernier écran utile, joint aux remarques
-function aller(v,pousse){if(placing)unplace();tait();const m=v==vue;vue=ici(v);if(pousse)history.pushState({v:vue},'');else if(history.state?.v)history.replaceState(null,'');if(vue!='plus'&&vue!='remarques')dv=vue;keep();draw();$('v-'+vue).scrollTop=0;if(m&&vue=='carte'){fit=null;pins()}if(vue=='comptes')comptes()}
+function aller(v,pousse){if(placing)unplace();tait();const m=v==vue;vue=ici(v);if(pousse)history.pushState({v:vue},'');else if(history.state?.v)history.replaceState(null,'');if(vue!='plus'&&vue!='remarques')dv=vue;keep();draw();$('v-'+vue).scrollTop=0;if(m&&vue=='carte'){fit=null;pins()}if(vue=='comptes')comptes();if(vue=='alertes')alertes()}
 addEventListener('popstate',e=>{const S_=SOUS.includes(vue);if(S_||e.state?.v){vue=!S_&&permis(e.state.v)?e.state.v:'plus';keep();draw();if(vue=='comptes')comptes()}});
 document.addEventListener('click',e=>{const b=e.target.closest('[data-v],[data-retour],[data-compte],[data-t]');if(!b)return;const d=b.dataset;
  if(d.v)aller(d.v,SOUS.includes(d.v));else if('retour'in d)history.state?.v==vue?history.back():aller('plus');else if('compte'in d)compte();else actT(d.t)});
@@ -101,7 +101,7 @@ function draw(){
  document.querySelectorAll('[data-puces]').forEach(z=>{const a=z.contains(document.activeElement);if(peindre(z,P.map(([k,t])=>`<button class="puce" data-et="${k}" aria-pressed="${k==f.et}"><b>${ready?nb(k):''}</b><span>${t}</span></button>`).join(''))&&a)z.querySelector('[aria-pressed=true]')?.focus()});
  const C={};A.forEach(x=>{if(x.k!='x')C[x.c]=(C[x.c]||0)+1});if(f.com)C[f.com]??=0;
  peindre($('com'),'<option value="">Toutes les villes</option>'+Object.keys(C).sort((a,b)=>a.localeCompare(b,'fr')).map(c=>`<option value="${esc(c)}">${esc(c)} (${C[c]})</option>`).join(''));$('com').value=f.com;
- ({liste:listeUI,tour:tourUI,aide:aideUI,plus:plusUI,classement:classementUI,affiches:affichesUI,remarques:remarquesUI,mairies:mairiesUI,comptes:comptesUI})[vue]?.();
+ ({liste:listeUI,tour:tourUI,aide:aideUI,plus:plusUI,classement:classementUI,alertes:alertesUI,affiches:affichesUI,remarques:remarquesUI,mairies:mairiesUI,comptes:comptesUI})[vue]?.();
  basUI();pins();choixUI()}
 const initiales=()=>(moi?.nom||'').split(/[\s-]+/).filter(Boolean).slice(0,2).map(m=>m[0].toUpperCase()).join('')||'?';
 document.addEventListener('click',e=>{const b=e.target.closest('[data-et]');if(!b)return;f.et=b.dataset.et;if(f.et=='np'&&vue=='carte')aller('liste');else draw()});
@@ -261,7 +261,7 @@ $('fi').onsubmit=async e=>{e.preventDefault();const id=cur,m=aff,v=$('fd').value
 let sid=null;
 function signale(id){const x=un(id);if(!x)return;sid=id;$('sg0p').textContent=lab(x);const l=x.h.length;
  $('sgc').innerHTML=`${l&&(x.cv||x.gone)?`<button class="go" data-g="ok">${ico('check')}Mon affiche est bien là</button>`:''}${x.cv&&!l?`<button class="sec" data-g="rien">Plus rien dessus</button>`:''}${l&&!x.gone?`<button class="sec" data-g="vide">${ico('file-x-2')}Arrachée, il n'y a plus rien</button>`:''}
- <h3 class="st">${l?'Recouverte par un autre parti':"L'affiche d'un parti"}</h3><div class="tus">${PA.map(p=>`<button class="tu" data-c="${esc(p.nom)}">${affiche(p.nom)}<b>${esc(p.nom)}</b></button>`).join('')}</div>`;$('sg0').showModal();$('sg0').scrollTop=0}
+ <h3 class="st">${l?'Recouverte par un autre parti ? Touchez-le':"L'affiche d'un parti ? Touchez-le"}</h3><div class="tus">${PA.map(p=>`<button class="tu" data-c="${esc(p.nom)}">${affiche(p.nom)}<b>${esc(p.nom)}</b></button>`).join('')}</div>`;$('sg0').showModal();$('sg0').scrollTop=0}
 $('sgc').onclick=async e=>{const b=e.target.closest('[data-g],[data-c]');if(!b)return;const id=sid,x=un(id),d=b.dataset,z=await(d.c?ecrire('app_couvrir',{panneau:id,affiche:d.c}):d.g=='rien'?ecrire('app_couvrir',{panneau:id,affiche:null}):ecrire('app_abimee',{panneau:id,oui:d.g=='vide'}));if(!z)return;
  fait(id,z.doc,d.c?`${x.h.length?'Recouverte par':'Affiche vue :'} ${d.c}.`:d.g=='vide'?'Affiche signalée arrachée.':d.g=='ok'?'Affiche de nouveau en place.':'Signalement retiré.',()=>x.cv?ecrire('app_couvrir',{panneau:id,affiche:x.cv.p}):x.h.length?ecrire('app_abimee',{panneau:id,oui:x.gone}):ecrire('app_couvrir',{panneau:id,affiche:null}))};
 
@@ -431,10 +431,10 @@ const TAILLES=[['','Normal'],['g','Grand'],['tg','Très grand']];let taille=lit(
 const grossir=()=>{if(taille)document.documentElement.dataset.t=taille;else delete document.documentElement.dataset.t};grossir();
 function plusUI(){const[lu0,tr]=nbR(),t=MA.filter(m=>!finie(m)).length,l=(v,i,x,d,c)=>`<button class="r" data-v="${v}"><span class="ic">${ico(i)}</span><span class="tx"><strong>${x}</strong><small>${d}</small></span>${c||''}${ico('chevron-right')}</button>`;
  peindre($('v-plus'),`<header class="tete"><h1>Plus</h1></header><button class="r profil" data-compte><span class="moi">${esc(initiales())}</span><span class="tx"><strong>${esc(moi?.nom||'Mon compte')}</strong><small>Mon compte et mon mot de passe</small></span>${ico('chevron-right')}</button>
- <div class="groupe">${l('classement','trophy','Classement des colleurs','Qui a collé le plus ce mois-ci')}${l('remarques','message-square-text','Proposer une amélioration','Poser une question, donner une idée',lu0?`<b class="nv">${s_(lu0,'réponse')}</b>`:tr?`<b class="nv">${tr} à traiter</b>`:'')}${l('affiches','image','Affiches',R()>2?'Ajouter vos affiches en photo':'Voir les affiches et les partis')}${R()>2?l('mairies','landmark','Mairies',t?`${s_(t,'mairie')} à suivre`:'Toutes ont répondu'):''}${R()>3?l('comptes','users-round','Comptes',"Inviter quelqu'un, gérer les accès"):''}</div>
+ <div class="groupe">${l('classement','trophy','Classement des colleurs','Qui a collé le plus ce mois-ci')}${l('alertes','bell','Mes alertes','Être prévenu quand une affiche est arrachée ou recouverte')}${l('remarques','message-square-text','Proposer une amélioration','Poser une question, donner une idée',lu0?`<b class="nv">${s_(lu0,'réponse')}</b>`:tr?`<b class="nv">${tr} à traiter</b>`:'')}${l('affiches','image','Affiches',R()>2?'Ajouter vos affiches en photo':'Voir les affiches et les partis')}${R()>2?l('mairies','landmark','Mairies',t?`${s_(t,'mairie')} à suivre`:'Toutes ont répondu'):''}${R()>3?l('comptes','users-round','Comptes',"Inviter quelqu'un, gérer les accès"):''}</div>
  <h2 class="gt">Réglages</h2><div class="groupe"><div class="r taille"><span class="ic">${ico('a-large-small')}</span><span class="tx"><strong>Taille du texte</strong></span><div class="ta" role="group" aria-label="Taille du texte">${TAILLES.map(([k,n])=>`<button data-ta="${k}" aria-pressed="${k==taille}">${n}</button>`).join('')}</div></div>
  <label class="r regl"><span class="ic">${ico('timer-reset')}</span><span class="tx"><strong>Affiche à refaire après</strong></span><select id="days">${[7,14,21,30].map(j=>`<option value="${j}" ${j==jours?'selected':''}>${j} jours</option>`).join('')}</select></label></div>
- <div class="groupe">${l('sources','info',"D'où vient la liste",'Sources et règles à respecter')}</div><p class="pied">3e circonscription de l'Essonne, 47 communes.</p>`)}
+ <div class="groupe">${l('sources','info',"D'où vient la liste",'Sources et règles à respecter')}</div><p class="pied">Les 47 communes de la 3e circonscription de l'Essonne, et Ollainville.</p>`)}
 $('v-plus').addEventListener('click',e=>{const k=e.target.closest('[data-ta]')?.dataset.ta;if(k===undefined)return;taille=k;pose('afftaille',k||null);grossir();draw()});
 $('v-plus').addEventListener('change',e=>{if(e.target.id=='days'){jours=+e.target.value;keep();draw()}});
 // ---- Classement : un panneau collé = un point, une fois par jour et par personne.
@@ -459,6 +459,42 @@ function classementUI(){const T=points(per),mx=T[0]?.k||1,mm=motMoi(T),d=new Dat
  <h2 class="gt">${t[0].toUpperCase()+t.slice(1)}</h2>${T.length?`<ol class="groupe cla">${T.map(m=>`<li class="${m.id==moi?.id?'cmoi':''}"><span class="rg r${m.r}" aria-label="${m.r==1?'Premier':m.r+'e'}">${m.r}</span><span class="tx"><strong>${esc(m.n)}${m.id==moi?.id?' (vous)':''}</strong><i style="width:${Math.max(4,Math.round(100*m.k/mx))}%"></i></span><span class="nbc"><b>${m.k}</b>panneau${m.k>1?'x':''}</span></li>`).join('')}</ol>`:`<p class="vide">${per=='avant'?'Personne n’a collé le mois dernier.':'Personne n’a encore collé. La première place est à prendre !'}</p>`}
  <div class="groupe bloc"><strong>Comment ça compte ?</strong><p class="doux">Un panneau collé et enregistré dans l'appli vaut un point. Le même panneau compte une seule fois par jour. Un collage annulé ne compte pas.</p><p class="doux">Le classement repart de zéro au début de chaque mois.</p></div>`)}
 $('cl').onclick=e=>{const k=e.target.closest('[data-per]')?.dataset.per;if(k){per=k;classementUI()}};
+// ---- Alertes : un message sur le téléphone quand une affiche est signalée arrachée ou recouverte dans mes villes
+const PUSH='serviceWorker'in navigator&&'PushManager'in window&&'Notification'in window;
+let al=null,ali=false; // réglages gardés par le serveur ; alertes actives sur ce téléphone
+const abo=async()=>{const g=await navigator.serviceWorker.getRegistration();return g?g.pushManager.getSubscription():null};
+const cleB=t=>Uint8Array.from(atob(t.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
+const cle64=b=>btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+async function alertes(){if(!S)return;try{al=await api('app_alertes');ali=!!(PUSH&&Notification.permission=='granted'&&lit('affpush',0)&&await abo())}catch(e){if(!e.out&&!al)peindre($('alc'),'<p class="vide">Connexion impossible pour le moment.</p>');return}if(vue=='alertes')alertesUI()}
+function alertesUI(){if(!al)return peindre($('alc'),'<p class="intro">Chargement…</p>');const V=COM.filter(c=>al.villes.includes(slug(c))),reste=COM.filter(c=>!al.villes.includes(slug(c))),bloque=PUSH&&Notification.permission=='denied';
+ const tl=ali?`<p class="etl ok">${ico('check')}<span><b>Les alertes sont activées sur ce téléphone.</b></span></p><button class="sec" data-al="essai">Recevoir un message d'essai</button><button class="lien" data-al="non">Désactiver sur ce téléphone</button>`
+  :!PUSH&&TEL=='ios'&&!APPLI?`<p>Sur iPhone, les alertes marchent seulement quand l'appli est sur l'écran d'accueil.</p><button class="go" data-al="ins">Voir comment faire</button>`
+  :!PUSH?`<p>Ce téléphone ne peut pas recevoir d'alertes. Mettez-le à jour, puis réessayez${TEL=='android'?' avec Chrome':''}.</p>`
+  :bloque?`<p>Les notifications sont bloquées pour cette appli. ${TEL=='ios'?'Ouvrez <b>Réglages</b>, puis <b>Notifications</b>, puis <b>Affichage</b>, et allumez <b>« Autoriser les notifications »</b>.':'Autorisez-les dans les réglages du téléphone, à la ligne de cette appli ou de Chrome.'} Puis revenez ici.</p>`
+  :`<p>Le téléphone va vous demander la permission. Touchez <b>« Autoriser »</b>.</p><button class="go" id="alo" data-al="oui">${ico('bell')}Activer les alertes</button>`;
+ peindre($('alc'),`<h2 class="gt">1. Mes villes</h2><div class="groupe">${V.map(c=>`<div class="r"><span class="tx"><strong>${esc(c)}</strong></span><button class="mini bad" data-av="${esc(slug(c))}" aria-label="Retirer ${esc(c)}">Retirer</button></div>`).join('')}<label class="r ajv"><span class="ic">${ico('plus')}</span><select id="alv" aria-label="Ajouter une ville"><option value="">${V.length?'Ajouter une autre ville':'Choisir une ville'}</option>${reste.map(c=>`<option value="${esc(slug(c))}">${esc(c)}</option>`).join('')}</select></label></div>
+ <h2 class="gt">2. Ce téléphone</h2><div class="groupe bloc altel">${tl}</div>
+ ${ali&&!V.length?'<p class="er">Choisissez au moins une ville, sinon vous ne recevrez rien.</p>':''}
+ <p class="pied">Vous n'êtes pas prévenu de ce que vous signalez vous-même.</p>`)}
+async function villesA(L){const av=al.villes;al={...al,villes:L};alertesUI();try{await api('app_alertes_villes',{villes:L})}catch(e){al={...al,villes:av};alertesUI();rate(e)}}
+$('alc').onchange=e=>{if(e.target.id=='alv'&&e.target.value)villesA([...al.villes,e.target.value])};
+$('alc').onclick=e=>{const d=e.target.closest('[data-av],[data-al]')?.dataset;if(!d)return;if(d.av)return villesA(al.villes.filter(v=>v!=d.av));
+ if(d.al=='ins'){ouv='ins';quel='ios';return aller('aide')}if(d.al=='oui')return activer();if(d.al=='non')return couper(true);
+ if(d.al=='essai')abo().then(a=>a&&api('app_alertes_essai',{adresse:a.endpoint})).then(()=>say('Le message arrive dans quelques secondes.'),e=>rate(e))};
+// La demande de permission doit partir tout de suite après le toucher, sinon l'iPhone la refuse.
+async function activer(){const q=Notification.requestPermission();
+ await occupe('alo','Un instant…',async()=>{if(await q!='granted')return;try{await inscrire();ali=true;say('Alertes activées.')}catch(e){if(e.s||e.out)rate(e);else say("Les alertes n'ont pas pu être activées. Réessayez.")}});alertesUI()}
+async function inscrire(){if(!al?.cle)al=await api('app_alertes');if(!al.cle)throw 0;await navigator.serviceWorker.register('sw.js');const g=await navigator.serviceWorker.ready,k=cleB(al.cle);
+ let a=await g.pushManager.getSubscription();if(a?.options?.applicationServerKey&&cle64(a.options.applicationServerKey)!=cle64(k)){await a.unsubscribe();a=null}
+ a??=await g.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:k});await api('app_alertes_appareil',{adresse:a.endpoint,p256dh:cle64(a.getKey('p256dh')),auth:cle64(a.getKey('auth'))});pose('affpush',1)}
+async function couper(dit){const a=PUSH?await abo().catch(()=>null):null;pose('affpush',null);ali=false;if(a){await api('app_alertes_couper',{adresse:a.endpoint}).catch(()=>{});await a.unsubscribe().catch(()=>{})}if(dit){alertesUI();say('Alertes désactivées sur ce téléphone.')}}
+// À chaque ouverture : le téléphone a pu changer d'adresse d'envoi, on la redonne au serveur.
+let reins=false;
+const reinscrire=()=>{if(reins||!PUSH||!lit('affpush',0)||Notification.permission!='granted')return;reins=true;inscrire().catch(()=>{})};
+// Toucher une alerte ouvre la fiche du panneau, avec des informations fraîches.
+let vise_=location.hash.match(/^#panneau=([a-z0-9-]{1,80})$/)?.[1]||'';if(vise_)history.replaceState(null,'',location.pathname+location.search);
+const montrer=()=>{const i=vise_;if(!i||!ready)return;vise_='';if(!un(i))return;document.querySelectorAll('dialog[open]').forEach(d=>d.close());if(pick)stopPick();if(placing)unplace();f.com=f.et='';aller('carte');open(i)};
+if('serviceWorker'in navigator)navigator.serviceWorker.addEventListener('message',e=>{const i=e.data?.panneau;if(typeof i=='string'&&/^[a-z0-9-]{1,80}$/.test(i)){vise_=i;if(S)load()}});
 // ---- Affiches et photos
 function affichesUI(){$('afin').textContent=R()>2?"Ajoutez la photo d'une affiche : elle apparaît sur la carte, sur chaque panneau où elle est collée.":'Les affiches que vous pouvez choisir quand vous collez. Un responsable peut en ajouter.';const P=Object.entries(posters).filter(([,p])=>!p.pt).sort((a,b)=>String(a[1].name).localeCompare(String(b[1].name),'fr')),A=all().filter(x=>x.k!='x'),nb=m=>{const k=A.filter(x=>vu(x)==m).length;return k?`<small>${px(k)}</small>`:''};
  peindre($('pl'),`<div class="tus">${P.map(([i,p])=>`<button class="tu" data-af="${esc(i)}">${affiche(p.name)}<b>${esc(p.name)}</b>${nb(p.name)}</button>`).join('')}${R()>2?`<button class="tu" data-af=""><span class="vi">${ico('camera')}</span><b>Ajouter une affiche</b></button>`:''}</div>${P.length||R()>2?'':'<p class="vide">Aucune affiche en photo pour l’instant.</p>'}
@@ -606,6 +642,7 @@ function aideUI(){const g=R(),S_=[
  g>1&&['Je me suis trompé','undo-2',"<p>Juste après, touchez <b>« Annuler »</b> dans le message en haut de l'écran.</p><p>Plus tard, touchez le panneau, puis <b>« Retirer cette affiche »</b>.</p>"],
  g>2&&["Mettre la photo d'une affiche",'camera',liste(['Ouvrez <b>Plus</b>, puis <b>Affiches</b>.','Touchez <b>« Ajouter une affiche »</b>.','Prenez-la en photo, donnez-lui un nom, puis touchez <b>« Enregistrer »</b>.'])],
  g>2&&['Ajouter ou corriger un panneau','plus',liste(['Devant le panneau, ouvrez la <b>Carte</b> et touchez <b>« Ajouter un panneau ici »</b>.','Si le repère n’est pas au bon endroit, déplacez la carte. Puis <b>« Valider ici »</b>.','Indiquez le nombre d’affiches, puis touchez <b>« Ajouter ce panneau »</b>.'])+'<p><b>Sans être sur place</b> : onglet Liste, bouton <b>« Ajouter »</b> en haut à droite.</p><p><b>Corriger, déplacer ou supprimer</b> : touchez le panneau, puis <b>« Modifier le panneau »</b>.</p>'],
+ ['Être prévenu sur son téléphone','bell',liste(['Ouvrez <b>Plus</b>, puis <b>« Mes alertes »</b>.','Choisissez vos villes.','Touchez <b>« Activer les alertes »</b>, puis <b>« Autoriser »</b>.'])+"<p>Vous recevez un message avec l'adresse quand une affiche y est arrachée ou recouverte. Touchez le message pour ouvrir le panneau.</p>"],
  ['Le classement des colleurs','trophy',"<p>Ouvrez <b>Plus</b>, puis <b>« Classement des colleurs »</b>. On y voit qui a collé le plus de panneaux ce mois-ci.</p><p>Chaque panneau que vous enregistrez avec « J'ai collé ici » vaut un point.</p>"],
  ['Le texte est trop petit','a-large-small','<p>Ouvrez <b>Plus</b>. À <b>« Taille du texte »</b>, touchez <b>« Grand »</b> ou <b>« Très grand »</b>.</p>'],
  ['Proposer une amélioration','message-square-text','<p>Ouvrez <b>Plus</b>, puis <b>« Proposer une amélioration »</b>.</p><p>La réponse arrive au même endroit. Un rond rouge vous prévient. Vous pouvez répondre à votre tour.</p><p>Un souci sur un panneau ? Touchez-le, puis <b>« Écrire une remarque »</b>.</p>'],
@@ -647,8 +684,8 @@ $('gd').addEventListener('close',()=>pose('affguide',1));addEventListener('resiz
 // ---- Connexion et invitation
 const dire=(i,t)=>{$(i).hidden=!t;$(i).textContent=t||''};
 function ecran(w,t){const o=!!w;document.body.classList.toggle('out',o);$('auth').hidden=!o;$('lf').hidden=w!='lf';$('nf').hidden=w!='nf';$('in').hidden=w!='in';if(w=='lf'){dire('lm',t);dire('li',APPLI&&!lit('affdeja',0)?"Première ouverture de l'appli : connectez-vous une seule fois, avec l'identifiant et le mot de passe que vous avez choisis.":'')}}
-function vider(){document.querySelectorAll('dialog[open]').forEach(d=>d.close());if(placing)unplace();ready=false;moi=CPT=null;docs={};posters={};mair={};rem={};stopPick();f.com=f.et=f.q=$('q').value='';fit=null;n++}
-function partir(t){garder(null);pose('affbase',null);poserBase(null);pose('affmoi',null);imgs={};oublie([]);pose('affder',null);pose('affrec',null);vider();vue='carte';keep();for(const i in mk){mk[i].remove();delete mk[i]}vm.forEach(m=>m.remove());vm=[];['list','v-tour','bas','fi','vll','rl','flc','pl','ml','com'].forEach(i=>{$(i).innerHTML='';$(i)._h=null});ecran('lf',t)}
+function vider(){al=null;ali=false;reins=false;document.querySelectorAll('dialog[open]').forEach(d=>d.close());if(placing)unplace();ready=false;moi=CPT=null;docs={};posters={};mair={};rem={};stopPick();f.com=f.et=f.q=$('q').value='';fit=null;n++}
+function partir(t){garder(null);pose('affbase',null);poserBase(null);pose('affmoi',null);imgs={};oublie([]);pose('affder',null);pose('affrec',null);vider();vue='carte';keep();for(const i in mk){mk[i].remove();delete mk[i]}vm.forEach(m=>m.remove());vm=[];['list','v-tour','bas','fi','vll','alc','cl','rl','flc','pl','ml','com'].forEach(i=>{$(i).innerHTML='';$(i)._h=null});ecran('lf',t)}
 function entrer(v){garder(v);if(APPLI)pose('affdeja',1);pose('affmoi',null);try{localStorage.removeItem('affcode')}catch{}vider();history.replaceState(null,'',location.pathname+location.search);vue='carte';ecran(null);info('Chargement des collages…');draw();load()}
 // Après une inscription sur téléphone : l'installation d'abord, la visite ensuite.
 function accueillir(v){const n=iv?.type=='compte'&&TEL&&!APPLI;entrer(v);if(n){$('inc').innerHTML=fr(installer(TEL));ecran('in');$('auth').scrollTop=0}}
@@ -681,7 +718,7 @@ $('acf').onsubmit=e=>{e.preventDefault();if(!moi)return say('Chargement en cours
  occupe('acb','Un instant…',async()=>{let v;try{v=await connecter(i,a)}catch(e){return say(souci(e,'Le mot de passe actuel est incorrect.'))}
   try{await http('PUT','/auth/v1/user',{password:p,current_password:a},v.a);garder(v);$('ac').close();say('Mot de passe changé. Vos autres appareils sont déconnectés.')}
   catch(e){http('POST','/auth/v1/logout?scope=local',undefined,v.a).catch(()=>{});say(e.c=='same_password'?"Choisissez un mot de passe différent de l'ancien.":e.c=='weak_password'?'Ce mot de passe est trop facile à deviner.':'Mot de passe non changé. Réessayez.')}})};
-$('acx').onclick=()=>{$('ac').close();confirme('Se déconnecter ?','','Pour revenir, il faudra votre identifiant et votre mot de passe.','Déconnecter',()=>{const t=S?.a;tour=null;keepT();partir('');if(t)http('POST','/auth/v1/logout?scope=local',undefined,t).catch(()=>{})})};
+$('acx').onclick=()=>{$('ac').close();confirme('Se déconnecter ?','','Pour revenir, il faudra votre identifiant et votre mot de passe.','Déconnecter',async()=>{if(lit('affpush',0))await couper();const t=S?.a;tour=null;keepT();partir('');if(t)http('POST','/auth/v1/logout?scope=local',undefined,t).catch(()=>{})})};
 addEventListener('storage',e=>{if(e.key!='affsess')return;const v=lireS();if(v&&S)S=v;else if(!v&&S){S=null;partir('')}else if(v&&!S&&!inv)entrer(v)});
 
 // ---- Chargement, toutes les 30 secondes
@@ -690,10 +727,10 @@ async function load(){
  if(!S)return;const k=++n;
  try{const z=await api('app_lire');if(k!=n||ready&&(sw||g))return;moi=z.moi;pose('affmoi',moi);
   const o={panels:{},posters:{},mairies:{},remarques:{}};for(const p in z.docs){const[c,i]=p.split('/');if(o[c])o[c][i]=z.docs[p]}
-  docs=o.panels;posters=o.posters;mair=o.mairies;rem=o.remarques;if(z.base&&poserBase(z.base)){pose('affbase',z.base);fit=null}const un1=!ready;ready=true;info();draw();if($('fl').open)filUI();photos();if(un1)guideSi();annonce()}
+  docs=o.panels;posters=o.posters;mair=o.mairies;rem=o.remarques;if(z.base&&poserBase(z.base)){pose('affbase',z.base);fit=null}const un1=!ready;ready=true;info();draw();if($('fl').open)filUI();photos();reinscrire();if(vise_)montrer();else{if(un1)guideSi();annonce()}}
  catch(e){if(!e.out&&k==n)info('Pas de connexion. Nouvel essai automatique.')}}
 if(inv){ecran('nf');invitation()}
-else if(S){ecran(null);if(history.state?.v&&history.state.v!=vue)history.replaceState(null,'');draw();load();if(vue=='comptes')comptes()}
+else if(S){ecran(null);if(history.state?.v&&history.state.v!=vue)history.replaceState(null,'');draw();load();if(vue=='comptes')comptes();if(vue=='alertes')alertes()}
 else ecran('lf',/^#acces=/.test(location.hash)?"L'ancien lien ne marche plus : il faut maintenant un compte. Demandez une invitation à votre administrateur.":'');
 setInterval(()=>{if(calme()){load();if(vue=='comptes')comptes()}},3e4);setInterval(()=>{if(calme())draw()},6e4);
 document.addEventListener('visibilitychange',()=>{if(calme())load()});

@@ -10,7 +10,7 @@ Sans étape de build : Render sert le dossier `public/`.
 - `public/polices/` : Figtree et Bricolage Grotesque (licence OFL). Icônes : Lucide (licence ISC).
 - `public/icones/` : l'icône de l'appli. C'est le logo du parti, utilisé à sa demande : il lui appartient et n'est pas libre de droits.
 - Tournées : l'ordre des panneaux est calculé dans la page (exact jusqu'à 12 panneaux, optimisé au-delà) avec les temps de route du service FOSSGIS (`routing.openstreetmap.de`, usage modéré, une requête par seconde), puis ouvert dans Google Maps par étapes de 10 arrêts.
-- `supabase/schema.sql`, puis `supabase/comptes.sql`, puis `supabase/affiches.sql`, puis `supabase/remarques.sql`, puis `supabase/retirer.sql`, puis `supabase/adresses.sql` : la base. Les données sont dans un schéma privé, accessible seulement par des fonctions SQL qui vérifient les droits de la personne connectée.
+- `supabase/schema.sql`, puis `supabase/comptes.sql`, puis `supabase/affiches.sql`, puis `supabase/remarques.sql`, puis `supabase/retirer.sql`, puis `supabase/adresses.sql`, puis `supabase/alertes.sql` (avec l'extension `pg_net`) : la base. Les données sont dans un schéma privé, accessible seulement par des fonctions SQL qui vérifient les droits de la personne connectée.
 - `supabase/functions/comptes/` : la fonction serveur qui crée un compte à partir d'une invitation, ou change un mot de passe oublié.
 
 ## Comptes et droits
@@ -20,7 +20,7 @@ Personne ne peut s'inscrire seul. Un administrateur crée un lien d'invitation d
 | Rôle | Peut |
 | --- | --- |
 | Lecture seule | voir la carte et les collages, préparer une tournée, écrire une remarque |
-| Colleur | + enregistrer ses collages, signaler une affiche arrachée |
+| Colleur | + enregistrer ses collages, signaler une affiche arrachée ou recouverte par un autre parti |
 | Responsable | + ajouter, déplacer ou supprimer des panneaux, gérer les affiches et les mairies |
 | Administrateur | + gérer les comptes (sauf le sien) |
 
@@ -57,6 +57,16 @@ L'appli s'adresse à des personnes âgées : pas de petit texte (14 px au moins,
 ## Nombre d'affiches
 
 Un responsable indique dans la fiche de chaque panneau combien d'affiches prévoir (champ `nb`, de 1 à 99). Sans nombre, l'appli affiche « ? » et n'invente rien. L'onglet Tournée fait le total à emporter.
+
+## Classement
+
+Un panneau collé vaut un point, une fois par jour et par personne. Une affiche retirée moins de 24 heures après est une erreur et ne compte pas. Le calcul se fait dans la page (`points`), à partir de l'historique des panneaux (30 collages gardés par panneau).
+
+## Alertes sur le téléphone
+
+Chacun choisit ses villes dans « Mes alertes ». Quand une affiche y est signalée arrachée ou recouverte, `app_abimee` ou `app_couvrir` ajoute une ligne dans `prive.alertes` et réveille la fonction Edge `alertes`, qui envoie une notification (Web Push) aux téléphones concernés. L'envoi attend 12 secondes, le temps d'annuler. La personne qui signale n'est pas prévenue.
+
+`public/sw.js` affiche le message et ouvre la fiche du panneau. Sur iPhone, l'appli doit être sur l'écran d'accueil. La clé qui signe les envois est créée par la fonction à son premier appel et reste dans `prive.envoi`.
 
 ## Remarques
 

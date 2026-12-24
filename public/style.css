@@ -290,3 +290,5 @@ body.pick #nav{display:grid;visibility:hidden}
 .rg{display:grid;place-items:center;width:42px;height:42px;flex:none;border-radius:50%;background:var(--nulf);font:700 20px/1 var(--titre)}.rg.r1{background:#F2C230;color:#3D2C00}.rg.r2{background:#C9D0DE;color:#1F2740}.rg.r3{background:#DDA06E;color:#3A1E07}.cla .cmoi{background:var(--teinte)}
 @media(max-width:374px){#ici{bottom:calc(var(--bas,90px) + 14px)}#outils{bottom:calc(var(--bas,90px) + 74px)}body:has(#ici.nor) #outils{bottom:calc(var(--bas,90px) + 14px)}}
 @media(max-width:350px){.ac{font-size:15.5px!important;padding:8px 10px;gap:8px}}
+/* Mes alertes */
+.ajv{position:relative;color:var(--bleu)}.ajv select{flex:1;border:0;background-color:transparent;padding-left:0;min-height:46px;font-size:18px;font-weight:650;color:var(--bleu)}#alc .mini.bad{font-size:17px}.altel p{line-height:1.5}.altel .sec{width:100%;margin-top:16px}.altel .lien{margin-top:8px}.etl{display:flex;gap:12px;align-items:center;color:var(--ok)}.etl .i{width:28px;height:28px;stroke-width:3}
