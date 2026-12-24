@@ -49,6 +49,10 @@ L'onglet « Aide » explique chaque geste, selon le rôle de la personne. Après
 
 Sur iPhone, l'appli de l'écran d'accueil ne partage pas la connexion de Safari : il faut se reconnecter une fois.
 
+## Nombre d'affiches
+
+Un responsable indique dans la fiche de chaque panneau combien d'affiches prévoir (champ `nb`, de 1 à 99). Sans nombre, l'appli affiche « ? » et n'invente rien. L'onglet Tournée fait le total à emporter.
+
 ## Remarques
 
 Chaque remarque est une conversation : la personne écrit, reçoit une réponse dans l'appli et peut répondre à son tour. Lecteurs et colleurs ne voient que leurs conversations, et les remarques ouvertes d'un panneau.

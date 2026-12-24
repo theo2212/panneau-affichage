@@ -32,7 +32,7 @@ let map=null,mk={},fit=null,placing=null,me=null,tl=null,sel=null;
 const keep=()=>pose('aff',{vue,days:jours}),keepT=()=>pose('afftour',tour);
 const large=matchMedia('(min-width:900px)');
 
-const all=()=>[...BASE,...Object.entries(docs).filter(([,d])=>d.c&&d.p).map(([id,d])=>({id,c:String(d.c),p:String(d.p),k:'m'}))].map(b=>{const d=docs[b.id]||{},h=Array.isArray(d.h)?d.h:[];const q=Number.isFinite(d.la)&&Number.isFinite(d.lo)?[d.la,d.lo,d.ap?1:0]:POSITIONS[b.id];return{...b,k:K[d.k]?d.k:b.k,h,gone:!!d.gone,cv:d.cv?.p?d.cv:null,note:d.note||'',pos:q}});
+const all=()=>[...BASE,...Object.entries(docs).filter(([,d])=>d.c&&d.p).map(([id,d])=>({id,c:String(d.c),p:String(d.p),k:'m'}))].map(b=>{const d=docs[b.id]||{},h=Array.isArray(d.h)?d.h:[];const q=Number.isFinite(d.la)&&Number.isFinite(d.lo)?[d.la,d.lo,d.ap?1:0]:POSITIONS[b.id];return{...b,k:K[d.k]?d.k:b.k,h,gone:!!d.gone,cv:d.cv?.p?d.cv:null,note:d.note||'',nb:Number.isInteger(d.nb)&&d.nb>0&&d.nb<100?d.nb:0,pos:q}});
 const byId=()=>Object.fromEntries(all().map(x=>[x.id,x])),un=id=>all().find(x=>x.id==id);
 const state=x=>!x.h.length?'never':x.gone||x.cv||Date.now()-x.h[0].at>jours*864e5?'old':'ok';
 const when=t=>new Date(t).toLocaleString('fr-FR',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}),jour=t=>new Date(t).toLocaleDateString('fr-FR',{day:'numeric',month:'long'});
@@ -42,7 +42,7 @@ const maps=x=>'https://www.google.com/maps/search/?api=1&query='+lieu(x),route=x
 const norm=s=>String(s).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
 const mst=m=>mair[slug(m.c)]?.s||(OFF[m.c]?'done':'');
 const names=()=>Object.values(posters).filter(p=>!p.pt).map(p=>String(p.name)).sort((a,b)=>a.localeCompare(b,'fr'));
-const lab=x=>x.p+', '+x.c,par=h=>h.n?' par '+esc(h.n):'',s_=(k,m)=>`${k} ${m}${k>1?'s':''}`,px=k=>`${k} panneau${k>1?'x':''}`;
+const lab=x=>x.p+', '+x.c,par=h=>h.n?' par '+esc(h.n):'',s_=(k,m)=>`${k} ${m}${k>1?'s':''}`,px=k=>`${k} panneau${k>1?'x':''}`,somme=T=>T.reduce((a,x)=>a+x.nb,0);
 const remOf=id=>Object.values(rem).filter(m=>m.id==id&&!m.ok);
 // Une remarque est une conversation : le premier message, puis la suite dans « f ».
 const suiteR=m=>[{t:m.t,at:m.at,by:m.by,n:m.n},...(Array.isArray(m.f)?m.f:[])],mienne=m=>!!m.by&&m.by==moi?.id;
@@ -105,12 +105,12 @@ $('com').onchange=()=>{f.com=$('com').value;draw()};$('q').oninput=()=>{f.q=$('q
 
 // ---- Liste
 function resume(x){const l=x.h[0],s=state(x);return x.cv?`<small class="${s}">${l?'Recouverte par ':'Affiche vue : '}${esc(court(x.cv.p))}, ${ago(x.cv.at)}</small>`:l?`<small class="${s}">${esc(court(l.p))}, ${ago(l.at)}${x.gone?', arrachée':s=='old'?', à recoller':''}</small>`:`<small>Rien de collé${x.k=='s'?', adresse à confirmer':''}</small>`}
-function ligne(x){const c=pick&&x.k!='x',r=`<button class="r" ${c?`data-pk="${esc(x.id)}" aria-pressed="${pick.has(x.id)}"`:`data-id="${esc(x.id)}"`}>${repere(x,{q:flou(x),x:x.k=='x'})}<span class="tx"><strong>${esc(x.p)}</strong>${resume(x)}${x.k=='s'&&x.h.length?'<small>Adresse à confirmer</small>':''}${x.note?`<small>${esc(x.note)}</small>`:''}</span>${c?`<span class="co">${ico('check')}</span>`:ico('chevron-right')}</button>`;
+function ligne(x){const c=pick&&x.k!='x',r=`<button class="r" ${c?`data-pk="${esc(x.id)}" aria-pressed="${pick.has(x.id)}"`:`data-id="${esc(x.id)}"`}>${repere(x,{q:flou(x),x:x.k=='x'})}<span class="tx"><strong>${esc(x.p)}</strong>${resume(x)}${x.nb&&x.k!='x'&&state(x)!='ok'?`<small>Prévoir ${s_(x.nb,'affiche')}</small>`:''}${x.k=='s'&&x.h.length?'<small>Adresse à confirmer</small>':''}${x.note?`<small>${esc(x.note)}</small>`:''}</span>${c?`<span class="co">${ico('check')}</span>`:ico('chevron-right')}</button>`;
  return c||x.k=='x'||R()<3?r:`<div class="sw" data-sw="${esc(x.id)}"><button class="sd" tabindex="-1" aria-hidden="true">Supprimer</button>${r}</div>`}
 function listeUI(){const G={};view().forEach(x=>(G[x.c]??=[]).push(x));
  if(peindre($('list'),Object.keys(G).sort((a,b)=>a.localeCompare(b,'fr')).map(c=>`<h2 class="gt">${esc(c)}<span>${G[c].length}</span></h2><div class="groupe">${G[c].map(ligne).join('')}</div>`).join('')||`<p class="vide">${f.et=='old'?'Rien à recoller pour le moment.':f.et=='ok'?"Aucune affiche à jour pour l'instant.":f.et=='never'?'Tous les panneaux ont déjà une affiche.':'Aucun panneau trouvé. Essayez un autre mot ou une autre commune.'}</p>`))sw=null}
 $('list').onclick=e=>{const b=e.target.closest('[data-id],[data-pk]');if(b)b.dataset.pk?choose(b.dataset.pk):open(b.dataset.id)};
-$('copy').onclick=()=>clip(view().map(x=>`${x.c} : ${x.p}\n${K[x.k]}. ${x.h[0]?x.h[0].p+', '+when(x.h[0].at):'Jamais collé'}\n${maps(x)}`).join('\n\n'),'Liste copiée.');
+$('copy').onclick=()=>clip(view().map(x=>`${x.c} : ${x.p}\n${K[x.k]}. ${x.h[0]?x.h[0].p+', '+when(x.h[0].at):'Jamais collé'}${x.nb?`. ${s_(x.nb,'affiche')} à prévoir`:''}\n${maps(x)}`).join('\n\n'),'Liste copiée.');
 const clip=async(t,m)=>{try{await navigator.clipboard.writeText(t);say(m)}catch{say('Copie refusée par le navigateur.')}};
 // Glisser vers la gauche pour supprimer, comme dans Mail : un peu = bouton, à fond = suppression directe.
 const SW=112,setX=(e,x)=>{e.x=x;e.lastElementChild.style.transform=x?`translateX(${x}px)`:'';e.firstElementChild.style.width=-x+'px'};
@@ -154,7 +154,7 @@ $('near').onclick=()=>{if(!map)return;$('near').classList.add('att');const fin=t
 // bas de la carte : préparer une tournée, ou le prochain arrêt
 function basUI(){const T=etapes(),d=T.filter(isDone).length,x=T.find(y=>!isDone(y));
  peindre($('bas'),pick?'':!tour?`<button class="go" data-t="choisir">${ico('route')}Préparer une tournée</button>`:
- x?`<div class="arret"><button class="r" data-v="tour">${panneau('never',{n:tour.ids.indexOf(x.id)+1})}<span class="tx"><strong>${esc(x.p)}</strong><small>${d?`${d} sur ${T.length} collé${d>1?'s':''}, prochain arrêt`:`Premier arrêt sur ${T.length}`}</small></span>${ico('chevron-right')}</button><div class="duo"><a class="go" href="${esc(legs(byId())[0]?.url||route(x))}" target="_blank" rel="noopener">${ico('navigation')}${d?'Continuer':'Démarrer'}</a><button class="sec" data-id="${esc(x.id)}">${R()>1?"J'ai collé":'Voir la fiche'}</button></div></div>`:
+ x?`<div class="arret"><button class="r" data-v="tour">${panneau('never',{n:tour.ids.indexOf(x.id)+1})}<span class="tx"><strong>${esc(x.p)}</strong><small>${d?`${d} sur ${T.length} collé${d>1?'s':''}, prochain arrêt`:`Premier arrêt sur ${T.length}`}${x.nb?', '+s_(x.nb,'affiche'):''}</small></span>${ico('chevron-right')}</button><div class="duo"><a class="go" href="${esc(legs(byId())[0]?.url||route(x))}" target="_blank" rel="noopener">${ico('navigation')}${d?'Continuer':'Démarrer'}</a><button class="sec" data-id="${esc(x.id)}">${R()>1?"J'ai collé":'Voir la fiche'}</button></div></div>`:
  `<div class="arret"><div class="r">${panneau('ok')}<span class="tx"><strong>Tournée finie</strong><small>${px(T.length)} sur ${T.length}</small></span></div><button class="go" data-t="end">Terminer</button></div>`);
  $('v-carte').style.setProperty('--bas',$('bas').offsetHeight+26+'px')}
 $('bas').addEventListener('click',e=>{const i=e.target.closest('[data-id]')?.dataset.id;if(i)open(i)});
@@ -186,18 +186,28 @@ function fiche(){const x=un(cur);if(!x)return;const G=R(),s=state(x),l=x.h[0],de
  $('fi').innerHTML=fr(`<div class="ft">${panneau(s,{q:flou(x),x:del})}<div><h2 id="fit">${esc(x.p)}</h2><p>${esc(x.c)}${l||x.cv?'':', rien de collé'}</p></div></div>
  ${l||x.cv?`<div class="vu ${s=='never'?'':s}">${v?affiche(v):''}<p>${x.cv?`<b>${esc(x.cv.p)}</b><br>${l?'A recouvert votre affiche':'Affiche vue dessus'}, signalé ${ago(x.cv.at)}.${l?`<br>Dessous : ${esc(l.p)}, collée ${ago(l.at)}${par(l)}`:''}`:`<b>${esc(l.p)}</b><br>${x.gone?'Signalée arrachée, collée':'Collée'} ${ago(l.at)}${par(l)}${s=='old'&&!x.gone?', à recoller':''}`}</p></div>`:''}
  ${inf||x.note?`<p class="fe">${esc(inf)}${inf&&x.note?'<br>':''}${esc(x.note)}</p>`:''}${remOf(x.id).map(m=>`<p class="fe"><b>Remarque${par(m)} :</b> ${esc(m.t)}</p>`).join('')}
+ ${del?'':G>2?`<div class="nb"><span id="nbt">Affiches à prévoir</span><button type="button" class="rond" data-a="moins" aria-label="Une affiche de moins">−</button><output id="nbv" aria-labelledby="nbt"></output><button type="button" class="rond" data-a="plus" aria-label="Une affiche de plus">+</button></div>`:x.nb?`<div class="nb"><span>Affiches à prévoir</span><b>${x.nb}</b></div>`:''}
  <div class="acs"><a class="ac" href="${esc(route(x))}" target="_blank" rel="noopener">${ico('navigation')}Y aller</a>${colle?`<button class="ac" data-a="sig">${ico('flag')}Signaler</button>`:''}${del?'':`<button class="ac" data-a="rem">${ico('message-square-text')}Remarque</button>`}${G>2&&!del?`<button class="ac" data-a="mod">${ico('pencil')}Modifier</button>`:''}</div>
  ${del?(G>2?'<button class="go" data-a="rest">Remettre ce panneau</button>':''):!colle?'':`<form id="cof"><h3 class="st">Quelle affiche ?</h3><div id="gaf"></div>
  <label class="ch" id="fdl" hidden>Date et heure du collage<input id="fd" type="datetime-local"></label>
  <button type="button" class="lien" data-a="date">Collé à un autre moment ?</button><div class="bas"><button class="go" id="paste"></button></div></form>`}
  ${x.h.length?`<div class="hist"><h3>Derniers collages</h3><ul>${x.h.slice(0,5).map(h=>`<li>${esc(h.p)}<small>${esc(when(h.at))}${par(h)}</small></li>`).join('')}</ul>${!del&&(G>2||G>1&&l.by==moi?.id)?`<button class="lien" data-a="un">${ico('undo-2')}Effacer le dernier collage</button>`:''}</div>`:''}`);
- if(colle)grille()}
+ if(colle)grille();nbUI()}
+// Nombre d'affiches à prévoir : l'écran suit le doigt, l'enregistrement part une fois le nombre choisi.
+let nbT=null;
+function nbUI(){const o=$('nbv'),x=o&&un(cur);if(!x)return;o.textContent=x.nb||'?';$('fi').querySelector('[data-a=moins]').disabled=!x.nb;$('fi').querySelector('[data-a=plus]').disabled=x.nb>98}
+function nombre(x,d){const v=Math.max(0,Math.min(99,x.nb+d));if(v==x.nb||!ready)return;if(nbT?.id!=x.id){nbSave();nbT={id:x.id,av:x.nb}}
+ clearTimeout(nbT.tm);poser(docs,x.id,{...docs[x.id],nb:v||null});nbUI();nbT.tm=setTimeout(nbSave,900)}
+async function nbSave(){const t=nbT;if(!t)return;nbT=null;clearTimeout(t.tm);const v=un(t.id)?.nb||0;if(v==t.av)return;
+ const z=await put('panels/'+t.id,{nb:v||null}),nb=nbT?.id==t.id?docs[t.id]?.nb:z?z.doc?.nb:t.av||null;poser(docs,t.id,{...(z?z.doc:docs[t.id]),nb});draw();if(cur==t.id)nbUI()}
+$('dlg').addEventListener('close',nbSave);document.addEventListener('visibilitychange',()=>{if(document.hidden)nbSave()});
 // Au départ : la dernière affiche utilisée sur ce téléphone, sinon celle du panneau.
 function depart(x){const N=names(),ok=m=>m&&(N.includes(m)||PN[m]);aff=[lit('affder',''),x.h[0]?.p,N[0]].find(ok)||null;if(PN[aff]&&!lit('affrec',[]).includes(aff))pose('affrec',[aff,...lit('affrec',[])].slice(0,3));tous=!N.length&&!aff}
 $('fi').onchange=e=>{if(e.target.name=='aff'){aff=e.target.value;$('paste').disabled=false;$('paste').textContent="J'ai collé ici"}};
 $('fi').onclick=async e=>{const a=e.target.closest('[data-a]')?.dataset.a,id=cur,x=un(id);if(!a||!x)return;
  if(a=='date'){$('fdl').hidden=false;e.target.hidden=true;$('fd').focus()}
  if(a=='rem'){$('dlg').close();remark(id)}
+ if(a=='moins'||a=='plus')nombre(x,a=='plus'?1:-1);
  if(a=='mod'){$('dlg').close();edite(id)}
  if(a=='rest')save(id,{k:docs[id]?.kp||'m'},'Panneau remis en place.');
  if(a=='sig'){$('dlg').close();signale(id)}
@@ -218,12 +228,12 @@ $('sgc').onclick=async e=>{const b=e.target.closest('[data-g],[data-c]');if(!b)r
 // ---- Ajouter ou modifier un panneau
 let edi=null;
 $('nc').innerHTML=COM.map(c=>`<option>${esc(c)}</option>`).join('');
-function edite(id){const x=id&&un(id);edi=x?id:'new';$('edt').textContent=x?'Modifier le panneau':'Nouveau panneau';$('edp').textContent=x?lab(x):'';$('nw').hidden=!!x;$('eda').hidden=!x;$('fk').value=x?x.k:'m';$('fo').value=x?x.note:'';$('na').value='';if(!x&&f.com)$('nc').value=f.com;$('sv').textContent=x?'Enregistrer':'Ajouter ce panneau';$('ed').showModal()}
+function edite(id){const x=id&&un(id);edi=x?id:'new';$('edt').textContent=x?'Modifier le panneau':'Nouveau panneau';$('edp').textContent=x?lab(x):'';$('nw').hidden=!!x;$('eda').hidden=!x;$('fk').value=x?x.k:'m';$('fo').value=x?x.note:'';$('fnb').value=x?.nb||'';$('na').value='';if(!x&&f.com)$('nc').value=f.com;$('sv').textContent=x?'Enregistrer':'Ajouter ce panneau';$('ed').showModal()}
 $('new').onclick=()=>edite();
-$('edf').onsubmit=async e=>{e.preventDefault();const k=$('fk').value,note=$('fo').value.trim();
- if(edi!='new')return save(edi,{k,note},'Fiche enregistrée.');
+$('edf').onsubmit=async e=>{e.preventDefault();const k=$('fk').value,note=$('fo').value.trim(),nb=Math.min(99,Math.max(0,parseInt($('fnb').value)||0))||null;
+ if(edi!='new')return save(edi,{k,note,nb},'Fiche enregistrée.');
  const p=$('na').value.trim(),c=$('nc').value;if(!p){$('na').focus();return say("Indiquez l'adresse du panneau.")}
- await occupe('sv','Recherche de l’adresse…',async()=>{const g=await geo(p,c);if(edi!='new'||!$('ed').open)return;await save('p-'+nid(),{c,p,k,note,h:[],...(g||{})},g?(g.ap?'Panneau ajouté, position approximative.':'Panneau ajouté sur la carte.'):'Panneau ajouté. Adresse introuvable : ouvrez sa fiche, puis Modifier, pour le placer.')})};
+ await occupe('sv','Recherche de l’adresse…',async()=>{const g=await geo(p,c);if(edi!='new'||!$('ed').open)return;await save('p-'+nid(),{c,p,k,note,nb,h:[],...(g||{})},g?(g.ap?'Panneau ajouté, position approximative.':'Panneau ajouté sur la carte.'):'Panneau ajouté. Adresse introuvable : ouvrez sa fiche, puis Modifier, pour le placer.')})};
 $('pl2').onclick=()=>{$('ed').close();place(edi)};
 $('dl').onclick=()=>{const x=un(edi);$('ed').close();if(x)confirme('Supprimer ce panneau ?',lab(x),'Il disparaît de la carte et de la liste. Vous pourrez le retrouver dans la liste, avec le filtre « Supprimés ».','Supprimer',()=>save(x.id,{k:'x',kp:x.k},'Panneau supprimé.'))};
 const nid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
@@ -286,11 +296,13 @@ function tourUI(){const Z=$('v-tour');
  <h2>Le trajet le plus court, tout seul</h2><p>Choisissez les panneaux à coller. L'ordre est calculé, puis le trajet s'ouvre dans Google Maps.</p>
  <button class="go" data-t="choisir">Choisir les panneaux</button>${ready&&k?`<button class="sec" data-t="afaire">Prendre ${k>1?`les ${k} panneaux`:'le panneau'} à coller${f.com?' à '+esc(f.com):''}</button>`:''}</div>`);return}
  const T=etapes(),d=T.filter(isDone).length,sv=T.find(x=>!isDone(x)),G=d==T.length?[]:legs(byId()),h=Math.floor((tour.min||0)/60),m=Math.round((tour.min||0)%60);
+ const rs=T.filter(x=>!isDone(x)),nt=somme(rs),nq=rs.filter(x=>!x.nb).length;
  const nm=l=>l.a?(l.a==l.b||!l.b?'panneau '+l.a:`panneaux ${l.a} à ${l.b}`)+(l.home?' et retour':''):'retour';
  peindre(Z,`<header class="tete"><h1>Ma tournée</h1></header><div class="resume"><dl><div><dt>${T.length>1?'panneaux':'panneau'}</dt><dd>${T.length}</dd></div>${tour.road?`<div><dt>${tour.back?'retour compris':'de route'}</dt><dd>${tour.km.toFixed(tour.km<10?1:0).replace('.',',')} km</dd></div><div><dt>au volant</dt><dd>${h?h+' h '+String(m).padStart(2,'0'):m+' min'}</dd></div>`:''}</dl>
  <div class="jauge" role="img" aria-label="${d} sur ${T.length} collés">${T.map(x=>`<i class="${isDone(x)?'ok':''}"></i>`).join('')}</div>
+ ${nt||nq&&R()>2?`<p class="emp">${ico('image')}<span>${nt?`<b>${s_(nt,'affiche')} ${d?'encore à coller':'à emporter'}</b>`:''}${nq?`<small>${nt?`Sans compter ${px(nq)} au nombre inconnu.`:"Indiquez le nombre d'affiches dans la fiche de chaque panneau : le total s'affichera ici."}</small>`:''}</span></p>`:''}
  ${d==T.length?`<p><b>Tous les panneaux sont collés.</b></p><button class="go" data-t="end">Terminer la tournée</button>`:G.map((l,i)=>`<a class="${i?'sec':'go'}" href="${esc(l.url)}" target="_blank" rel="noopener">${i?'':ico('navigation')}${G.length>1?`Google Maps, ${nm(l)}`:'Ouvrir dans Google Maps'}</a>`).join('')}</div>
- <ol class="etapes">${tour.ids.map((id,i)=>{const x=T.find(y=>y.id==id);if(!x)return'';const k=isDone(x),t=`<strong>${esc(x.p)}</strong><small>${esc(x.c)}${k?', collé '+ago(x.h[0].at):''}</small>`;return`<li class="${k?'fait':x==sv?'suiv':''}"><span class="no">${k?ico('check'):i+1}</span>${x==sv?`<div class="groupe"><p>Prochain arrêt</p>${t}<div class="duo"><a class="go" href="${esc(route(x))}" target="_blank" rel="noopener">${ico('navigation')}Y aller</a><button class="sec" data-id="${esc(id)}">${R()>1?"J'ai collé":'Voir la fiche'}</button></div></div>`:`<button class="r" data-id="${esc(id)}"><span class="tx">${t}</span>${ico('chevron-right')}</button>`}</li>`}).join('')}</ol>
+ <ol class="etapes">${tour.ids.map((id,i)=>{const x=T.find(y=>y.id==id);if(!x)return'';const k=isDone(x),t=`<strong>${esc(x.p)}</strong><small>${esc(x.c)}${k?', collé '+ago(x.h[0].at):x.nb?', '+s_(x.nb,'affiche'):''}</small>`;return`<li class="${k?'fait':x==sv?'suiv':''}"><span class="no">${k?ico('check'):i+1}</span>${x==sv?`<div class="groupe"><p>Prochain arrêt</p>${t}<div class="duo"><a class="go" href="${esc(route(x))}" target="_blank" rel="noopener">${ico('navigation')}Y aller</a><button class="sec" data-id="${esc(id)}">${R()>1?"J'ai collé":'Voir la fiche'}</button></div></div>`:`<button class="r" data-id="${esc(id)}"><span class="tx">${t}</span>${ico('chevron-right')}</button>`}</li>`}).join('')}</ol>
  <div class="actions"><button data-t="mod">${ico('pencil')}Modifier</button><button data-t="re">${ico('rotate-cw')}Recalculer d'ici</button>${d<T.length?`<button data-t="end">${ico('x')}Terminer</button>`:''}</div>
  ${T.length>3?`<button class="lien" data-t="big">${tour.big===false?"J'ai l'appli Google Maps : étapes de 10 arrêts":'Il manque des arrêts dans Google Maps ?'}</button>`:''}`)}
 $('v-tour').addEventListener('click',e=>{const i=e.target.closest('[data-id]')?.dataset.id;if(i)open(i)});
@@ -302,7 +314,7 @@ function choose(id){const x=un(id);if(!x?.pos)return say("Ce panneau n'a pas de 
 function startPick(ids){pick=new Set(ids||(tour?tour.ids.filter(i=>un(i)?.pos&&un(i).k!='x'):[]));document.body.classList.add('pick');if(['x','np'].includes(f.et))f.et='';if(vue!='liste')aller('carte');else draw()}
 const stopPick=()=>{pick=null;document.body.classList.remove('pick')};
 const V2=()=>view().filter(x=>x.pos&&x.k!='x');
-function choixUI(){$('choix').hidden=!pick;if(!pick)return;const k=pick.size,V=V2();$('pn2').textContent=k?`${px(k)} choisi${k>1?'s':''}`:'Touchez les panneaux à coller';$('pcalc').disabled=busy||!k;$('pall').textContent=V.length&&V.every(x=>pick.has(x.id))?'Tout retirer':'Tout choisir';$('pvue').textContent=vue=='carte'?'Liste':'Carte'}
+function choixUI(){$('choix').hidden=!pick;if(!pick)return;const k=pick.size,V=V2();const pk=k?all().filter(x=>pick.has(x.id)):[];$('pn2').textContent=k?pk.every(x=>x.nb)?`${px(k)}, ${s_(somme(pk),'affiche')}`:`${px(k)} choisi${k>1?'s':''}`:'Touchez les panneaux à coller';$('pcalc').disabled=busy||!k;$('pall').textContent=V.length&&V.every(x=>pick.has(x.id))?'Tout retirer':'Tout choisir';$('pvue').textContent=vue=='carte'?'Liste':'Carte'}
 $('pno').onclick=()=>{stopPick();draw()};$('pvue').onclick=()=>aller(vue=='carte'?'liste':'carte');
 $('pall').onclick=()=>{const V=V2(),full=V.length&&V.every(x=>pick.has(x.id));V.forEach(x=>full?pick.delete(x.id):pick.add(x.id));draw()};
 $('pcalc').onclick=()=>calc([...pick],$('pback').checked);
@@ -483,6 +495,7 @@ function aideUI(){const g=R(),S_=[
  g>1&&['Enregistrer un collage','check',liste(['Sur la carte, touchez le panneau où vous êtes.',"Touchez l'affiche que vous venez de coller.","Touchez <b>« J'ai collé ici »</b>."])+'<p>C’est tout. La date et votre nom sont notés tout seuls.</p>'],
  ['Lire la carte','map',legende()+`<ul class="leg">${leg(panneau('never',{q:1}),'<b>Point d’interrogation</b> : adresse à confirmer sur place.')}${leg(panneau('never',{n:1}),'<b>Numéro bleu</b> : étape de votre tournée.')}</ul><p>Quand une affiche est collée, on la voit sur le panneau. Écartez deux doigts sur la carte pour la voir en plus grand.</p><p>Les boutons en haut trient les panneaux : à coller, à recoller, à jour.</p>`],
  ['Préparer une tournée','route',liste(["Ouvrez l'onglet <b>Tournée</b>, puis <b>« Choisir les panneaux »</b>.",'Touchez les panneaux à faire, ou <b>« Tout choisir »</b>.','Touchez <b>« Calculer le trajet »</b>.','Touchez <b>« Démarrer »</b> : Google Maps vous guide.',g>1&&"À chaque arrêt, revenez ici et touchez <b>« J'ai collé »</b>."])+'<p>Si le téléphone demande votre position, touchez « Autoriser ». Sinon le trajet part du premier panneau.</p>'],
+ g>2&&["Nombre d'affiches par panneau",'image',"<p>Touchez un panneau, puis <b>+</b> ou <b>−</b> à côté de « Affiches à prévoir ».</p><p>L'onglet <b>Tournée</b> fait le total à emporter.</p>"],
  g>1&&['Affiche arrachée ou recouverte','flag',liste(['Touchez le panneau.','Touchez <b>« Signaler »</b>.',"Touchez <b>« Arrachée »</b>, ou le parti qui a collé par-dessus."])],
  g>1&&['Je me suis trompé','undo-2',"<p>Juste après, touchez <b>« Annuler »</b> dans le message en haut de l'écran.</p><p>Plus tard, touchez le panneau, descendez en bas de sa fiche, puis touchez <b>« Effacer le dernier collage »</b>.</p>"],
  g>2&&["Mettre la photo d'une affiche",'camera',liste(['Ouvrez <b>Plus</b>, puis <b>Affiches</b>.','Touchez <b>« Ajouter une affiche »</b>.','Prenez-la en photo, donnez-lui un nom, puis touchez <b>« Enregistrer »</b>.'])],
