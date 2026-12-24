@@ -61,3 +61,36 @@ const POSITIONS={'s-bretignysurorge-1':[48.622537,2.313917],'s-bretignysurorge-2
 's-egly-1':[48.580749,2.23114],'s-saintgermainlesarpajon-1':[48.606003,2.255496],'s-saintgermainlesarpajon-2':[48.597867,2.275127],
 'm-breuillet-1':[48.574537,2.194788],'m-breuillet-2':[48.569684,2.171942],'m-breuillet-3':[48.573866,2.179283],'m-breuillet-4':[48.564941,2.171712],'m-breuillet-5':[48.569395,2.17952],
 'm-lardy-1':[48.532239,2.294152],'m-lardy-2':[48.523569,2.293064],'m-lardy-3':[48.52237,2.28825,1],'m-lardy-4':[48.533205,2.290633],'m-lardy-5':[48.530395,2.288424],'m-lardy-6':[48.5272,2.2887,1],'m-lardy-7':[48.520632,2.265138],'m-lardy-8':[48.520681,2.255786],'m-lardy-9':[48.51706,2.25282]};
+
+// Partis proposés comme affiches : Nom|sigle ou nom court|couleur de repère, par ordre alphabétique.
+// Règle : au moins un député, ou un candidat déclaré à la présidentielle de 2027 (relevé du 24 décembre 2026).
+// Les couleurs ne servent qu'à les distinguer sur la carte. Ne changez pas un nom : l'historique y est rattaché.
+const PARTIS=`Debout la France|DLF|#3F74C6
+Équinoxe|Équinoxe|#0E8C86
+Génération écologie|GÉ|#5E9E2E
+Horizons|Horizons|#1597B5
+La Convention|Convention|#B8436B
+La France humaniste|LFH|#64748B
+La France insoumise|LFI|#C2391B
+Les Écologistes|Écologistes|#2B9348
+Les Patriotes|Patriotes|#56479B
+Les Républicains|LR|#0B63BD
+Les Ruches|Ruches|#C99700
+Lutte ouvrière|LO|#A11212
+Mouvement démocrate|MoDem|#E8710A
+Nous France|Nous France|#3C8DA3
+Nouvelle Énergie|Nvl Énergie|#2C7FB8
+NPA-Révolutionnaires|NPA-R|#B0243C
+Parti animaliste|Animaliste|#3F8F80
+Parti communiste français|PCF|#D11F1F
+Parti radical|Radical|#B5831A
+Parti socialiste|PS|#DB3A74
+Place publique|Place publique|#D4587E
+Rassemblement national|RN|#1D3A70
+Reconquête|Reconquête|#34406B
+Renaissance|Renaissance|#EDB200
+Révolution permanente|RP|#861A2A
+Solution démocratique|SD|#6B7280
+Union des démocrates et indépendants|UDI|#7A4FA3
+Union des droites pour la République|UDR|#3355A0
+Union populaire républicaine|UPR|#5B3A86`;

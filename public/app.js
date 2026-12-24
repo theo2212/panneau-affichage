@@ -10,6 +10,7 @@ const slug=s=>s.normalize('NFD').replace(/[^a-zA-Z]+/g,'').toLowerCase();
 const MA=MAIRIES;
 const BASE=[];
 for(const k in PANNEAUX)for(const l of PANNEAUX[k].split('\n')){const[c,...a]=l.split('|');a.forEach((p,i)=>BASE.push({id:k+'-'+slug(c)+'-'+(i+1),c,p,k}))}
+const PA=PARTIS.split('\n').map(l=>{const[nom,sg,co]=l.split('|');return{nom,sg,co}}),PN=Object.fromEntries(PA.map(p=>[p.nom,p]));
 const COM=MA.map(m=>m.c).sort((a,b)=>a.localeCompare(b,'fr'));
 const K={m:'Publié par la mairie',v:'Vérifié sur place',s:'Non officiel, à confirmer',x:'Supprimé'};
 const OFF={Lardy:1,Breuillet:1}; // communes dont la liste est déjà en ligne
@@ -29,27 +30,37 @@ let map=null,mk={},fit=null,placing=null,me=null,tl=null,sel=null;
 const keep=()=>pose('aff',{vue,days:jours}),keepT=()=>pose('afftour',tour);
 const large=matchMedia('(min-width:900px)');
 
-const all=()=>[...BASE,...Object.entries(docs).filter(([,d])=>d.c&&d.p).map(([id,d])=>({id,c:String(d.c),p:String(d.p),k:'m'}))].map(b=>{const d=docs[b.id]||{},h=Array.isArray(d.h)?d.h:[];const q=Number.isFinite(d.la)&&Number.isFinite(d.lo)?[d.la,d.lo,d.ap?1:0]:POSITIONS[b.id];return{...b,k:K[d.k]?d.k:b.k,h,gone:!!d.gone,note:d.note||'',pos:q}});
+const all=()=>[...BASE,...Object.entries(docs).filter(([,d])=>d.c&&d.p).map(([id,d])=>({id,c:String(d.c),p:String(d.p),k:'m'}))].map(b=>{const d=docs[b.id]||{},h=Array.isArray(d.h)?d.h:[];const q=Number.isFinite(d.la)&&Number.isFinite(d.lo)?[d.la,d.lo,d.ap?1:0]:POSITIONS[b.id];return{...b,k:K[d.k]?d.k:b.k,h,gone:!!d.gone,cv:d.cv?.p?d.cv:null,note:d.note||'',pos:q}});
 const byId=()=>Object.fromEntries(all().map(x=>[x.id,x])),un=id=>all().find(x=>x.id==id);
-const state=x=>!x.h.length?'never':x.gone||Date.now()-x.h[0].at>jours*864e5?'old':'ok';
+const state=x=>!x.h.length?'never':x.gone||x.cv||Date.now()-x.h[0].at>jours*864e5?'old':'ok';
 const when=t=>new Date(t).toLocaleString('fr-FR',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}),jour=t=>new Date(t).toLocaleDateString('fr-FR',{day:'numeric',month:'long'});
 const ago=t=>{const m=Math.floor((Date.now()-t)/6e4);return m<1?"à l'instant":m<60?`il y a ${m} min`:m<1440?`il y a ${Math.floor(m/60)} h`:`il y a ${Math.floor(m/1440)} j`};
 const lieu=x=>encodeURIComponent(x.pos&&!x.pos[2]?x.pos[0]+','+x.pos[1]:x.p+', '+x.c+', Essonne');
 const maps=x=>'https://www.google.com/maps/search/?api=1&query='+lieu(x),route=x=>'https://www.google.com/maps/dir/?api=1&destination='+lieu(x);
 const norm=s=>String(s).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
 const mst=m=>mair[slug(m.c)]?.s||(OFF[m.c]?'done':'');
-const names=()=>Object.values(posters).map(p=>String(p.name)).sort((a,b)=>a.localeCompare(b,'fr'));
+const names=()=>Object.values(posters).filter(p=>!p.pt).map(p=>String(p.name)).sort((a,b)=>a.localeCompare(b,'fr'));
 const lab=x=>x.p+', '+x.c,par=h=>h.n?' par '+esc(h.n):'',s_=(k,m)=>`${k} ${m}${k>1?'s':''}`,px=k=>`${k} panneau${k>1?'x':''}`;
 const remOf=id=>Object.values(rem).filter(m=>m.id==id&&!m.ok);
 const dans=x=>!f.com||x.c==f.com;
 const passe=(x,e)=>e=='x'?x.k=='x':x.k!='x'&&(!e||(e=='np'?!x.pos:state(x)==e));
-const view=()=>{const q=vue=='liste'?norm(f.q.trim()):'';return all().filter(x=>dans(x)&&passe(x,f.et)&&(!q||norm([x.c,x.p,x.h[0]?.p||'',x.note].join(' ')).includes(q)))};
+const view=()=>{const q=vue=='liste'?norm(f.q.trim()):'';return all().filter(x=>dans(x)&&passe(x,f.et)&&(!q||norm([x.c,x.p,x.h[0]?.p||'',x.cv?.p||'',x.note].join(' ')).includes(q)))};
 const isDone=x=>!!(tour&&x.h[0]&&x.h[0].at>=tour.at);
 
 // Le petit panneau : vide = à coller, coché = à jour, flèche = à recoller, numéro = étape de la tournée.
 function panneau(s,o={}){const t=o.n?'num':s;
  const d={ok:'<path class="ds" d="M12.500 16.500l5.200 5.200L28 10.800"/>',old:'<path class="ds" d="M26.500 12.500a7.600 7.600 0 1 0 1 6.500"/><path class="ds" d="M27.500 8v5.200h-5.200"/>',never:'<rect class="pa" x="9.500" y="9" width="21" height="14" rx="2"/>'}[s];
  return`<svg class="pn ${t}${o.x?' x':''}" viewBox="0 0 40 44" aria-hidden="true">${o.bord?'<path class="bl" d="M12 28v13M28 28v13" stroke-width="7" stroke-linecap="round"/><rect class="bl" x="3" y="3" width="34" height="26" rx="6" stroke-width="6"/>':''}<path class="pt" d="M12 28v13M28 28v13"/><rect class="pl" x="3" y="3" width="34" height="26" rx="6"/>${o.n?(o.n===true?'<path class="ds" d="M12.500 16.500l5.200 5.200L28 10.800"/>':`<text x="20" y="22">${o.n}</text>`):d}${o.q&&!o.n?'<circle class="qc" cx="36" cy="5" r="7"/><text class="qt" x="36" y="9">?</text>':''}</svg>`}
+// Une affiche en image : sa photo si on l'a, sinon une feuille de couleur avec le sigle du parti.
+let imgs={};
+const poster=nom=>Object.values(posters).find(p=>p.name==nom),photo=nom=>imgs[poster(nom)?.im]||'';
+const court=nom=>PN[nom]?.sg||nom;
+function affiche(nom,im=photo(nom),parti=poster(nom)?.parti){if(im)return`<span class="af"><img src="${esc(im)}" alt=""></span>`;
+ const p=PN[nom]||PN[parti],c=p?.co||'#5B6690',t=p?.sg||nom.split(/\s+/).slice(0,3).map(m=>m[0]).join('').toUpperCase(),[a,b,d]=[1,3,5].map(i=>parseInt(c.slice(i,i+2),16)),e=a*.299+b*.587+d*.114>150?'#171D3A':'#fff',k=t.length>6,z=Math.min(k?17:27,(k?66:46)/(t.length*.6)).toFixed(1);
+ return`<span class="af"><svg viewBox="0 0 60 80" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><path fill="${c}" d="M0 0h60v80H0z"/><text ${k?'transform="translate(30 40) rotate(-90)"':'x="30" y="40"'} style="font-size:${z}px" fill="${e}">${esc(t)}</text></svg></span>`}
+// Ce qu'on voit sur le panneau en ce moment : l'affiche d'un autre, la dernière collée, ou rien.
+const vu=x=>x.cv?x.cv.p:x.h.length&&!x.gone?x.h[0].p:null;
+function repere(x,o={}){const s=state(x),v=o.n?null:vu(x);return v?`<span class="mp ${s}${o.x?' x':''}">${affiche(v)}${s=='never'?'':`<u>${ico(s=='ok'?'check':'rotate-cw')}</u>`}</span>`:panneau(s,o)}
 const flou=x=>x.k=='s'||!!x.pos?.[2];
 
 // ---- Navigation
@@ -84,8 +95,8 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-et]');if(!
 $('com').onchange=()=>{f.com=$('com').value;draw()};$('q').oninput=()=>{f.q=$('q').value;draw()};
 
 // ---- Liste
-function resume(x){const l=x.h[0],s=state(x);return l?`<small class="${s}">${esc(l.p)}, ${ago(l.at)}${x.gone?', arrachée':s=='old'?', à recoller':''}</small>`:`<small>Rien de collé${x.k=='s'?', adresse à confirmer':''}</small>`}
-function ligne(x){const s=state(x),c=pick&&x.k!='x',r=`<button class="r" ${c?`data-pk="${esc(x.id)}" aria-pressed="${pick.has(x.id)}"`:`data-id="${esc(x.id)}"`}>${panneau(s,{q:flou(x),x:x.k=='x'})}<span class="tx"><strong>${esc(x.p)}</strong>${resume(x)}${x.k=='s'&&x.h.length?'<small>Adresse à confirmer</small>':''}${x.note?`<small>${esc(x.note)}</small>`:''}</span>${c?`<span class="co">${ico('check')}</span>`:ico('chevron-right')}</button>`;
+function resume(x){const l=x.h[0],s=state(x);return x.cv?`<small class="${s}">${l?'Recouverte par ':'Affiche vue : '}${esc(court(x.cv.p))}, ${ago(x.cv.at)}</small>`:l?`<small class="${s}">${esc(court(l.p))}, ${ago(l.at)}${x.gone?', arrachée':s=='old'?', à recoller':''}</small>`:`<small>Rien de collé${x.k=='s'?', adresse à confirmer':''}</small>`}
+function ligne(x){const c=pick&&x.k!='x',r=`<button class="r" ${c?`data-pk="${esc(x.id)}" aria-pressed="${pick.has(x.id)}"`:`data-id="${esc(x.id)}"`}>${repere(x,{q:flou(x),x:x.k=='x'})}<span class="tx"><strong>${esc(x.p)}</strong>${resume(x)}${x.k=='s'&&x.h.length?'<small>Adresse à confirmer</small>':''}${x.note?`<small>${esc(x.note)}</small>`:''}</span>${c?`<span class="co">${ico('check')}</span>`:ico('chevron-right')}</button>`;
  return c||x.k=='x'||R()<3?r:`<div class="sw" data-sw="${esc(x.id)}"><button class="sd" tabindex="-1" aria-hidden="true">Supprimer</button>${r}</div>`}
 function listeUI(){const G={};view().forEach(x=>(G[x.c]??=[]).push(x));
  if(peindre($('list'),Object.keys(G).sort((a,b)=>a.localeCompare(b,'fr')).map(c=>`<h2 class="gt">${esc(c)}<span>${G[c].length}</span></h2><div class="groupe">${G[c].map(ligne).join('')}</div>`).join('')||`<p class="vide">${f.et=='old'?'Rien à recoller pour le moment.':f.et=='ok'?"Aucune affiche à jour pour l'instant.":f.et=='never'?'Tous les panneaux ont déjà une affiche.':'Aucun panneau trouvé. Essayez un autre mot ou une autre commune.'}</p>`))sw=null}
@@ -116,12 +127,12 @@ function pins(){
   map=L.map('map',{zoomControl:false,center:[48.56,2.22],zoom:11});if(matchMedia('(hover:hover) and (pointer:fine)').matches)L.control.zoom({position:'bottomleft',zoomInTitle:'Zoomer',zoomOutTitle:'Dézoomer'}).addTo(map);
   const ign=(l,t)=>L.tileLayer(`https://data.geopf.fr/wmts?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER=${l}&STYLE=normal&FORMAT=image/${t}&TILEMATRIXSET=PM&TILEMATRIX={z}&TILEROW={y}&TILECOL={x}`,{maxZoom:19,attribution:'© <a href="https://geoservices.ign.fr/" target="_blank" rel="noopener">IGN</a>'});
   map.F=[ign('GEOGRAPHICALGRIDSYSTEMS.PLANIGNV2','png').addTo(map),ign('ORTHOIMAGERY.ORTHOPHOTOS','jpeg')];
-  map.attributionControl.setPrefix(false);new ResizeObserver(()=>map.invalidateSize()).observe($('map'))}
+  map.attributionControl.setPrefix(false);const zo=()=>{const z=map.getZoom();$('map').classList.toggle('z13',z>=13&&z<15);$('map').classList.toggle('z15',z>=15)};map.on('zoomend',zo);new ResizeObserver(()=>map.invalidateSize()).observe($('map'))}
  map.invalidateSize();
  const V=view(),on={};
- for(const x of V){if(!x.pos)continue;on[x.id]=1;const s=state(x),num=!pick&&tour?tour.ids.indexOf(x.id)+1:0,ch=!!pick?.has(x.id),loin=!pick&&tour&&!num,nn=ch?true:num&&!isDone(x)?num:0,sig=[s,flou(x),x.pos,nn,loin,sel==x.id,x.k].join();
+ for(const x of V){if(!x.pos)continue;on[x.id]=1;const s=state(x),num=!pick&&tour?tour.ids.indexOf(x.id)+1:0,ch=!!pick?.has(x.id),loin=!pick&&tour&&!num,nn=ch?true:num&&!isDone(x)?num:0,v=vu(x),sig=[s,flou(x),x.pos,nn,loin,sel==x.id,x.k,v,v&&photo(v)].join();
   if(mk[x.id]&&mk[x.id].sig!=sig){mk[x.id].remove();delete mk[x.id]}
-  if(!mk[x.id]){const m=mk[x.id]=L.marker([x.pos[0],x.pos[1]],{icon:L.divIcon({className:'pin'+(sel==x.id?' sel':'')+(loin?' loin':''),iconSize:[46,52],iconAnchor:[23,48],html:panneau(s,{q:flou(x),n:nn,bord:true,x:x.k=='x'})}),title:lab(x),alt:lab(x),riseOnHover:true});
+  if(!mk[x.id]){const m=mk[x.id]=L.marker([x.pos[0],x.pos[1]],{icon:L.divIcon({className:'pin'+(sel==x.id?' sel':'')+(loin?' loin':''),iconSize:[90,120],iconAnchor:[45,117],html:`<span class="tp">${repere(x,{q:flou(x),n:nn,bord:true,x:x.k=='x'})}</span>`}),title:lab(x),alt:lab(x),riseOnHover:true});
    m.on('click',()=>pick?choose(x.id):open(x.id)).addTo(map);m.sig=sig;m.setZIndexOffset(sel==x.id?2000:nn?500:0)}}
  for(const i in mk)if(!on[i]){mk[i].remove();delete mk[i]}
  line();
@@ -152,34 +163,48 @@ async function geo(p,c){try{const j=await(await fetch('https://data.geopf.fr/geo
  return f?{la:f.geometry.coordinates[1],lo:f.geometry.coordinates[0],ap:f.properties.type!='housenumber'}:null}catch{return null}}
 
 // ---- Fiche d'un panneau
-function open(id){const x=un(id);if(!x)return;cur=id;fiche();if(!$('dlg').open)$('dlg').showModal();$('dlg').scrollTop=0;sel=id;pins();
+function open(id,a){const x=un(id);if(!x)return;cur=id;depart(x);if(a)aff=a;fiche();if(!$('dlg').open)$('dlg').showModal();$('dlg').scrollTop=0;sel=id;pins();
  pose('affvu',1);
- if(vue=='carte'&&x.pos&&map&&!large.matches){document.body.classList.add('vise');const p=map.latLngToContainerPoint([x.pos[0],x.pos[1]]),h=innerHeight-$('dlg').offsetHeight;map.panBy([p.x-innerWidth/2,p.y-Math.max(74,h*.62)],{animate:true})}}
-function fiche(){const x=un(cur);if(!x)return;const G=R(),s=state(x),l=x.h[0],del=x.k=='x',N=names(),d=lit('affder',''),ch=N.includes(d)?d:N.includes(l?.p)?l.p:N[0]||'+';
+ if(vue=='carte'&&x.pos&&map&&!large.matches){document.body.classList.add('vise');avant??=[map.getCenter(),map.getZoom()];const p=map.latLngToContainerPoint([x.pos[0],x.pos[1]]),h=innerHeight-$('dlg').offsetHeight;map.panBy([p.x-innerWidth/2,p.y-Math.max(74,h*.62)],{animate:true})}}
+let avant=null; // vue de la carte avant l'ouverture d'une fiche
+let aff=null,tous=false; // affiche choisie dans la fiche ; grille de tous les partis ouverte
+const tuile=(nom,ch)=>`<label class="tu"><input type="radio" name="aff" value="${esc(nom)}" ${ch?'checked':''}>${affiche(nom)}<span class="co">${ico('check')}</span><b>${esc(nom)}</b></label>`;
+function grille(){const N=names(),rec=lit('affrec',[]).filter(p=>PN[p]),a=[...N,...rec],b=PA.map(p=>p.nom).filter(p=>!rec.includes(p));
+ $('gaf').innerHTML=`<div class="tus">${a.map(m=>tuile(m,m==aff)).join('')}${R()>2?`<button type="button" class="tu" data-a="neuf"><span class="vi">${ico('camera')}</span><b>Mon affiche en photo</b></button>`:''}${tous?'':`<button type="button" class="tu" data-a="tous"><span class="vi">${ico('layout-grid')}</span><b>Tous les partis</b></button>`}</div>${tous?`<h3 class="st">Tous les partis</h3><div class="tus">${b.map(m=>tuile(m,m==aff)).join('')}</div>`:''}`;
+ $('paste').disabled=!aff;$('paste').textContent=aff?"J'ai collé ici":'Choisissez une affiche'}
+function fiche(){const x=un(cur);if(!x)return;const G=R(),s=state(x),l=x.h[0],del=x.k=='x',v=vu(x),colle=G>1&&!del;
  const inf=[x.k=='s'?'Adresse non officielle, à confirmer.':'',!x.pos?'Pas encore placé sur la carte.':x.pos[2]?'Position approximative.':''].filter(Boolean).join(' ');
- $('fi').innerHTML=`<div class="ft">${panneau(s,{q:flou(x),x:del})}<div><h2 id="fit">${esc(x.p)}</h2><p>${esc(x.c)}${l?'':', rien de collé'}</p></div></div>
- ${l?`<p class="fe ${s}"><b>${esc(l.p)}</b><br>${x.gone?'Signalée arrachée, collée':'Collée'} ${ago(l.at)}${par(l)}${s=='old'&&!x.gone?', à recoller':''}</p>`:''}
+ $('fi').innerHTML=`<div class="ft">${panneau(s,{q:flou(x),x:del})}<div><h2 id="fit">${esc(x.p)}</h2><p>${esc(x.c)}${l||x.cv?'':', rien de collé'}</p></div></div>
+ ${l||x.cv?`<div class="vu ${s=='never'?'':s}">${v?affiche(v):''}<p>${x.cv?`<b>${esc(x.cv.p)}</b><br>${l?'A recouvert votre affiche':'Affiche vue dessus'}, signalé ${ago(x.cv.at)}.${l?`<br>Dessous : ${esc(l.p)}, collée ${ago(l.at)}${par(l)}`:''}`:`<b>${esc(l.p)}</b><br>${x.gone?'Signalée arrachée, collée':'Collée'} ${ago(l.at)}${par(l)}${s=='old'&&!x.gone?', à recoller':''}`}</p></div>`:''}
  ${inf||x.note?`<p class="fe">${esc(inf)}${inf&&x.note?'<br>':''}${esc(x.note)}</p>`:''}${remOf(x.id).map(m=>`<p class="fe"><b>Remarque${par(m)} :</b> ${esc(m.t)}</p>`).join('')}
- <div class="acs"><a class="ac" href="${esc(route(x))}" target="_blank" rel="noopener">${ico('navigation')}Y aller</a>${G>1&&!del?`${l?`<button class="ac" data-a="gone" aria-pressed="${x.gone}">${ico('file-x-2')}Arrachée</button>`:''}<button class="ac" data-a="rem">${ico('message-square-text')}Remarque</button>`:''}${G>2&&!del?`<button class="ac" data-a="mod">${ico('pencil')}Modifier</button>`:''}</div>
- ${del?(G>2?'<button class="go" data-a="rest">Remettre ce panneau</button>':''):G<2?'':G<3&&!N.length?'<p class="fe">Aucune affiche dans la liste. Un responsable doit en ajouter une avant de coller.</p>':
- `<form id="cof"><fieldset><legend>${N.length?'Quelle affiche ?':"Nom de l'affiche"}</legend>${N.length?`<div class="opts">${N.map(m=>`<label class="opt"><input type="radio" name="aff" value="${esc(m)}" ${m==ch?'checked':''}><span>${ico('check','cch')}${esc(m)}</span></label>`).join('')}${G>2?`<label class="opt"><input type="radio" name="aff" value="+"><span>${ico('plus')}Nouvelle</span></label>`:''}</div>`:''}
- <input id="fn" maxlength="80" aria-label="Nom de la nouvelle affiche" placeholder="Nom de l'affiche" ${N.length?'hidden':''}></fieldset>
+ <div class="acs"><a class="ac" href="${esc(route(x))}" target="_blank" rel="noopener">${ico('navigation')}Y aller</a>${colle?`<button class="ac" data-a="sig">${ico('flag')}Signaler</button><button class="ac" data-a="rem">${ico('message-square-text')}Remarque</button>`:''}${G>2&&!del?`<button class="ac" data-a="mod">${ico('pencil')}Modifier</button>`:''}</div>
+ ${del?(G>2?'<button class="go" data-a="rest">Remettre ce panneau</button>':''):!colle?'':`<form id="cof"><h3 class="st">Quelle affiche ?</h3><div id="gaf"></div>
  <label class="ch" id="fdl" hidden>Date et heure du collage<input id="fd" type="datetime-local"></label>
- <button class="go" id="paste">J'ai collé ici</button><button type="button" class="lien" data-a="date">Collé à un autre moment ?</button></form>`}
- ${x.h.length?`<div class="hist"><h3>Derniers collages</h3><ul>${x.h.slice(0,5).map(h=>`<li>${esc(h.p)}<small>${esc(when(h.at))}${par(h)}</small></li>`).join('')}</ul>${!del&&(G>2||G>1&&l.by==moi?.id)?`<button class="lien" data-a="un">${ico('undo-2')}Effacer le dernier collage</button>`:''}</div>`:''}`}
-const affC=()=>$('cof')?.querySelector('[name=aff]:checked')?.value??'+';
-$('fi').onchange=e=>{if(e.target.name=='aff'){$('fn').hidden=affC()!='+';if(!$('fn').hidden)$('fn').focus()}};
+ <button type="button" class="lien" data-a="date">Collé à un autre moment ?</button><div class="bas"><button class="go" id="paste"></button></div></form>`}
+ ${x.h.length?`<div class="hist"><h3>Derniers collages</h3><ul>${x.h.slice(0,5).map(h=>`<li>${esc(h.p)}<small>${esc(when(h.at))}${par(h)}</small></li>`).join('')}</ul>${!del&&(G>2||G>1&&l.by==moi?.id)?`<button class="lien" data-a="un">${ico('undo-2')}Effacer le dernier collage</button>`:''}</div>`:''}`;
+ if(colle)grille()}
+// Au départ : la dernière affiche utilisée sur ce téléphone, sinon celle du panneau.
+function depart(x){const N=names(),ok=m=>m&&(N.includes(m)||PN[m]);aff=[lit('affder',''),x.h[0]?.p,N[0]].find(ok)||null;if(PN[aff]&&!lit('affrec',[]).includes(aff))pose('affrec',[aff,...lit('affrec',[])].slice(0,3));tous=!N.length&&!aff}
+$('fi').onchange=e=>{if(e.target.name=='aff'){aff=e.target.value;$('paste').disabled=false;$('paste').textContent="J'ai collé ici"}};
 $('fi').onclick=async e=>{const a=e.target.closest('[data-a]')?.dataset.a,id=cur,x=un(id);if(!a||!x)return;
  if(a=='date'){$('fdl').hidden=false;e.target.hidden=true;$('fd').focus()}
  if(a=='rem'){$('dlg').close();remark(id)}
  if(a=='mod'){$('dlg').close();edite(id)}
  if(a=='rest')save(id,{k:docs[id]?.kp||'m'},'Panneau remis en place.');
- if(a=='gone'){const oui=!x.gone,ap=z=>{poser(docs,id,z.doc);draw();if($('dlg').open&&cur==id)fiche()},z=await ecrire('app_abimee',{panneau:id,oui});if(z){ap(z);say(oui?'Affiche signalée arrachée.':"L'affiche est de nouveau en place.",async()=>{const y=await ecrire('app_abimee',{panneau:id,oui:!oui});if(y){ap(y);tait()}})}}
+ if(a=='sig'){$('dlg').close();signale(id)}
+ if(a=='tous'){tous=true;grille();$('gaf').querySelector('.st').scrollIntoView({block:'start',behavior:'smooth'})}
+ if(a=='neuf'){$('dlg').close();editeAff(null,id)}
  if(a=='un'){const quand=x.h[0].at,z=await ecrire('app_retirer',{panneau:id,quand});if(z)fait(id,z.doc,'Dernier collage effacé.',()=>ecrire('app_retirer',{panneau:id,quand,remettre:true}))}};
-$('fi').onsubmit=async e=>{e.preventDefault();const id=cur,neuf=affC()=='+',m=(neuf?$('fn').value:affC()).trim(),v=$('fd').value,at=v?new Date(v).getTime():null;
- if(!m){$('fn').focus();return say("Indiquez le nom de l'affiche.")}if(at>Date.now()+6e4)return say('Cette date est dans le futur.');
- await occupe('paste','Enregistrement…',async()=>{if(neuf&&!await addP(m))return;const av=(docs[id]?.h||[]).map(h=>h.at),z=await ecrire('app_coller',{panneau:id,affiche:m,quand:at});if(!z)return;
-  pose('affder',m);const q=z.doc.h.find(h=>h.by==moi.id&&!av.includes(h.at))?.at;fait(id,z.doc,'Collage enregistré.',()=>ecrire('app_retirer',{panneau:id,quand:q}))})};
+$('fi').onsubmit=async e=>{e.preventDefault();const id=cur,m=aff,v=$('fd').value,at=v?new Date(v).getTime():null;if(!m)return;if(at>Date.now()+6e4)return say('Cette date est dans le futur.');
+ await occupe('paste','Enregistrement…',async()=>{const av=(docs[id]?.h||[]).map(h=>h.at),z=await ecrire('app_coller',{panneau:id,affiche:m,quand:at});if(!z)return;
+  pose('affder',m);if(PN[m])pose('affrec',[m,...lit('affrec',[]).filter(p=>p!=m)].slice(0,3));const q=z.doc.h.find(h=>h.by==moi.id&&!av.includes(h.at))?.at;fait(id,z.doc,'Collage enregistré.',()=>ecrire('app_retirer',{panneau:id,quand:q}))})};
+// Signaler : arrachée, recouverte par un autre parti, ou de nouveau en place
+let sid=null;
+function signale(id){const x=un(id);if(!x)return;sid=id;$('sg0p').textContent=lab(x);const l=x.h.length;
+ $('sgc').innerHTML=`${l&&(x.cv||x.gone)?`<button class="go" data-g="ok">${ico('check')}Mon affiche est bien là</button>`:''}${x.cv&&!l?`<button class="sec" data-g="rien">Plus rien dessus</button>`:''}${l&&!x.gone?`<button class="sec" data-g="vide">${ico('file-x-2')}Arrachée, il n'y a plus rien</button>`:''}
+ <h3 class="st">${l?'Recouverte par un autre parti':"L'affiche d'un parti"}</h3><div class="tus">${PA.map(p=>`<button class="tu" data-c="${esc(p.nom)}">${affiche(p.nom)}<b>${esc(p.nom)}</b></button>`).join('')}</div>`;$('sg0').showModal();$('sg0').scrollTop=0}
+$('sgc').onclick=async e=>{const b=e.target.closest('[data-g],[data-c]');if(!b)return;const id=sid,x=un(id),d=b.dataset,z=await(d.c?ecrire('app_couvrir',{panneau:id,affiche:d.c}):d.g=='rien'?ecrire('app_couvrir',{panneau:id,affiche:null}):ecrire('app_abimee',{panneau:id,oui:d.g=='vide'}));if(!z)return;
+ fait(id,z.doc,d.c?`${x.h.length?'Recouverte par':'Affiche vue :'} ${d.c}.`:d.g=='vide'?'Affiche signalée arrachée.':d.g=='ok'?'Affiche de nouveau en place.':'Signalement retiré.',()=>x.cv?ecrire('app_couvrir',{panneau:id,affiche:x.cv.p}):x.h.length?ecrire('app_abimee',{panneau:id,oui:x.gone}):ecrire('app_couvrir',{panneau:id,affiche:null}))};
 
 // ---- Ajouter ou modifier un panneau
 let edi=null;
@@ -203,7 +228,7 @@ function confirme(t,p,s,b,fn){$('cft').textContent=t;$('cfp').textContent=p;$('c
 $('cfn').onclick=()=>$('cf').close();$('cfy').onclick=()=>{const fn=did;did=null;$('cf').close();fn?.()};
 const occupe=async(b,t,fn)=>{const h=$(b).innerHTML;$(b).disabled=true;$(b).textContent=t;try{await fn()}finally{if($(b)){$(b).disabled=false;$(b).innerHTML=h}}};
 document.querySelectorAll('dialog').forEach(d=>{let y=null,dy=0;
- d.addEventListener('close',()=>{d.style.translate='';if(d.contains($('toast')))document.body.append($('toast'));if(d.id=='dlg'){cur=null;sel=null;document.body.classList.remove('vise');pins()}if(d.id=='ac')$('ao').value=$('an').value='';if(d.id=='lk')$('ivu').value=''});
+ d.addEventListener('close',()=>{d.style.translate='';if(d.contains($('toast')))document.body.append($('toast'));if(d.id=='dlg'){cur=null;sel=null;document.body.classList.remove('vise');pins();setTimeout(()=>{if(avant&&!$('dlg').open){if(map&&map.getZoom()==avant[1]&&!placing)map.panTo(avant[0]);avant=null}},0)}if(d.id=='ac')$('ao').value=$('an').value='';if(d.id=='lk')$('ivu').value=''});
  d.addEventListener('click',e=>{if(e.target.closest('[data-fermer]'))return d.close();if(e.target==d&&d.classList.contains('feuille')){const r=d.getBoundingClientRect();if(e.clientY<r.top||e.clientY>r.bottom||e.clientX<r.left||e.clientX>r.right)d.close()}});
  // tirer la feuille vers le bas pour la fermer
  d.addEventListener('pointerdown',e=>{if(large.matches||!e.isPrimary||!e.target.closest('.poignee,.tf,.ft')||e.target.closest('button,a'))return;y=e.clientY;dy=0;d.style.transition='none'});
@@ -309,15 +334,43 @@ async function calc(ids,back){if(busy)return;const M=byId(),X=ids.map(i=>M[i]).f
 // ---- Plus
 function plusUI(){const o=Object.values(rem).filter(m=>!m.ok).length,t=MA.filter(m=>mst(m)!='done').length,l=(v,i,x,c)=>`<button class="r" data-v="${v}"><span class="ic">${ico(i)}</span><span class="tx"><strong>${x}</strong></span>${c?`<span class="va">${c}</span>`:''}${ico('chevron-right')}</button>`;
  peindre($('v-plus'),`<header class="tete"><h1>Plus</h1></header><button class="r profil" data-compte><span class="moi">${esc(initiales())}</span><span class="tx"><strong>${esc(moi?.nom||'Mon compte')}</strong><small>${moi?esc(droit(moi.role)):''}</small></span>${ico('chevron-right')}</button>
- <div class="groupe">${l('affiches','image','Affiches',names().length||'')}${l('remarques','message-square-text','Remarques',o?s_(o,'à traiter').replace(/s$/,''):'')}${R()>2?l('mairies','landmark','Mairies',t?t+' à suivre':''):''}${R()>3?l('comptes','users-round','Comptes',''):''}</div>
+ <div class="groupe">${l('affiches','image','Affiches',Object.values(posters).filter(p=>p.im).length||'')}${l('remarques','message-square-text','Remarques',o?s_(o,'à traiter').replace(/s$/,''):'')}${R()>2?l('mairies','landmark','Mairies',t?t+' à suivre':''):''}${R()>3?l('comptes','users-round','Comptes',''):''}</div>
  <h2 class="gt">Réglages</h2><div class="groupe"><label class="r regl"><span class="ic">${ico('timer-reset')}</span><span class="tx"><strong>Recoller après</strong></span><select id="days">${[7,14,21,30].map(j=>`<option value="${j}" ${j==jours?'selected':''}>${j} jours</option>`).join('')}</select></label></div>
  <div class="groupe">${l('sources','info',"D'où vient la liste",'')}</div><p class="pied">3e circonscription de l'Essonne, 47 communes.</p>`)}
 $('v-plus').addEventListener('change',e=>{if(e.target.id=='days'){jours=+e.target.value;keep();draw()}});
-async function addP(m){m=m.trim();if(!m||names().includes(m))return true;const i=nid(),z=await put('posters/'+i,{name:m});if(!z)return false;posters[i]={name:m};draw();return true}
-function affichesUI(){const P=Object.entries(posters).sort((a,b)=>String(a[1].name).localeCompare(String(b[1].name),'fr')),A=all();
- peindre($('pl'),P.map(([i,p])=>{const k=A.filter(x=>x.k!='x'&&x.h[0]?.p==p.name).length;return`<li class="r"><span class="ic">${ico('image')}</span><span class="tx"><strong>${esc(p.name)}</strong><small>${k?'Sur '+px(k):'Pas encore collée'}</small></span>${R()>2?`<button class="mini bad" data-dp="${esc(i)}">Retirer</button>`:''}</li>`}).join('')||`<li class="vide">Aucune affiche pour l'instant.</li>`)}
-$('pf').onsubmit=async e=>{e.preventDefault();const m=$('pn').value.trim();if(!m){$('pn').focus();return say("Indiquez le nom de l'affiche.")}if(names().includes(m))return say('Cette affiche est déjà dans la liste.');if(await addP(m)){$('pn').value='';say('Affiche ajoutée.')}};
-$('pl').onclick=async e=>{const i=e.target.closest('[data-dp]')?.dataset.dp;if(!i)return;const o=posters[i];if(await put('posters/'+i)){delete posters[i];draw();say('Affiche retirée de la liste.',async()=>{if(await put('posters/'+i,{name:o.name})){posters[i]={name:o.name};draw();tait()}})}};
+// ---- Affiches et photos
+function affichesUI(){const P=Object.entries(posters).filter(([,p])=>!p.pt).sort((a,b)=>String(a[1].name).localeCompare(String(b[1].name),'fr')),A=all().filter(x=>x.k!='x'),nb=m=>{const k=A.filter(x=>vu(x)==m).length;return k?`<small>${px(k)}</small>`:''};
+ peindre($('pl'),`<div class="tus">${P.map(([i,p])=>`<button class="tu" data-af="${esc(i)}">${affiche(p.name)}<b>${esc(p.name)}</b>${nb(p.name)}</button>`).join('')}${R()>2?`<button class="tu" data-af=""><span class="vi">${ico('camera')}</span><b>Ajouter une affiche</b></button>`:''}</div>${P.length||R()>2?'':'<p class="vide">Aucune affiche en photo pour l’instant.</p>'}
+ <h2 class="gt">Les partis<span>${PA.length}</span></h2><div class="tus">${PA.map(p=>`<button class="tu" data-pt="${esc(p.nom)}">${affiche(p.nom)}<b>${esc(p.nom)}</b>${nb(p.nom)}</button>`).join('')}</div>`)}
+$('pl').onclick=e=>{const d=e.target.closest('[data-af],[data-pt]')?.dataset;if(d)editeAff(d.pt?{pt:d.pt}:d.af?{id:d.af}:null)};
+let ea=null;
+$('afs').innerHTML='<option value="">Aucun</option>'+PA.map(p=>`<option>${esc(p.nom)}</option>`).join('');
+// o : {id} une affiche, {pt} un parti, rien = nouvelle ; pour : panneau où revenir ensuite
+function editeAff(o,pour){const id=o?.pt?'parti-'+slug(o.pt):o?.id,p=posters[id];ea={id,pt:o?.pt,nom:o?.pt||p?.name||'',pour,neuf:!o,ph:null};
+ $('afdt').textContent=ea.neuf?'Nouvelle affiche':ea.nom;$('afdp').textContent=ea.pt?'':p?.parti||'';$('afx').value='';$('afs').value=p?.parti||(PN[lit('affder','')]?lit('affder',''):'');if(!ea.neuf)$('afs').value=p?.parti||'';$('afi').value='';
+ const G=R()>2;$('afl').hidden=$('afo').hidden=!G;$('afn').hidden=!G||!!ea.pt;$('afxl').hidden=!ea.neuf;$('afr').hidden=!G||!p?.im;$('afz').hidden=!G||ea.neuf||!!ea.pt;apercu();$('afd').showModal()}
+function apercu(){const p=posters[ea.id];$('afv').innerHTML=affiche(ea.nom||$('afx').value.trim()||'?',ea.ph||imgs[p?.im]||'',$('afs').value);$('aflt').textContent=ea.ph||p?.im?'Changer la photo':'Prendre ou choisir une photo';$('afo').disabled=!!ea.pt&&!ea.ph}
+$('afs').onchange=$('afx').oninput=()=>apercu();
+// La photo est réduite sur le téléphone avant l'envoi, ce qui retire aussi le lieu et la date de prise de vue.
+async function reduire(fic){let b;try{b=await createImageBitmap(fic,{imageOrientation:'from-image'})}catch{b=await new Promise((r,j)=>{const i=new Image();i.onload=()=>r(i);i.onerror=j;i.src=URL.createObjectURL(fic)})}
+ const w=b.width,h=b.height;if(!w||!h)throw 0;for(const[m,q]of[[640,.8],[560,.72],[480,.65],[400,.55],[320,.5]]){const k=Math.min(1,m/Math.max(w,h)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(w*k));c.height=Math.max(1,Math.round(h*k));const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.imageSmoothingQuality='high';g.drawImage(b,0,0,c.width,c.height);const u=c.toDataURL('image/jpeg',q);if(u.length<14e4&&u.startsWith('data:image/jpeg'))return u}throw 0}
+$('afi').onchange=async()=>{const fic=$('afi').files[0];if(!fic)return;const a=ea;$('aflt').textContent='Un instant…';try{const u=await reduire(fic);if(ea==a)ea.ph=u}catch{say("Cette photo ne s'ouvre pas. Essayez avec une capture d'écran.")}if(ea==a)apercu()};
+$('afm').onsubmit=async e=>{e.preventDefault();const a=ea,nom=a.nom||$('afx').value.trim(),parti=$('afs').value,old=posters[a.id];
+ if(!nom){$('afx').focus();return say("Donnez un nom à l'affiche.")}if(a.neuf&&(names().includes(nom)||PN[nom]))return say(PN[nom]?'Ce nom est celui d’un parti. Ajoutez une précision, comme une date.':'Ce nom est déjà pris.');
+ await occupe('afo','Enregistrement…',async()=>{const id=a.id||nid();let z={doc:old};
+  if(!old||!a.pt&&(old.parti||'')!=parti){z=await put('posters/'+id,a.pt?{name:nom,pt:1}:{...(old||{name:nom}),parti});if(!z)return;posters[id]=z.doc;a.id=id;a.neuf=false;a.nom=nom}
+  if(a.ph){z=await ecrire('app_image_poser',{affiche:id,image:a.ph});if(!z)return;posters[id]=z.doc;garde(z.doc.im,a.ph)}
+  $('afd').close();draw();if(a.pour)open(a.pour,nom);say(old?'Affiche mise à jour.':a.pt?'Photo ajoutée.':'Affiche ajoutée.')})};
+const refaire=async(i,o)=>{const z=await put('posters/'+i,o);if(z){poser(posters,i,z.doc);draw();tait()}};
+$('afr').onclick=async()=>{const i=ea.id,o={...posters[i]},d={...o};delete d.im;if(await put('posters/'+i,o.pt?null:d)){poser(posters,i,o.pt?null:d);$('afd').close();draw();say('Photo retirée.',()=>refaire(i,o))}};
+$('afz').onclick=async()=>{const i=ea.id,o={...posters[i]};if(await put('posters/'+i)){delete posters[i];$('afd').close();draw();say('Affiche retirée de la liste.',()=>refaire(i,o))}};
+// Photos : téléchargées une seule fois, puis gardées sur le téléphone.
+const enUrl=d=>{const b=atob(d.slice(d.indexOf(',')+1)),t=new Uint8Array(b.length);for(let i=0;i<b.length;i++)t[i]=b.charCodeAt(i);return URL.createObjectURL(new Blob([t],{type:d.slice(5,d.indexOf(';'))}))};
+const garde=(i,d)=>{try{imgs[i]=enUrl(d)}catch{return}pose('affim-'+i,d)};
+const oublie=g=>{try{Object.keys(localStorage).filter(k=>k.startsWith('affim-')&&!g.includes(k.slice(6))).forEach(k=>localStorage.removeItem(k))}catch{}};
+let enc=false;
+async function photos(){if(enc)return;enc=true;try{const W=[...new Set(Object.values(posters).map(p=>p.im).filter(Boolean))],av=Object.keys(imgs).length;for(const i of W)if(!imgs[i]){const d=lit('affim-'+i,null);if(d)garde(i,d)}
+  if(Object.keys(imgs).length!=av)draw();const M=W.filter(i=>!imgs[i]);for(let k=0;k<M.length;k+=8){const z=await api('app_images',{ids:M.slice(k,k+8)});for(const i in z)garde(i,z[i]);draw()}oublie(W)}catch{}finally{enc=false}}
 let rid=null;
 function remark(id){const x=id&&un(id);rid=x?x.id:null;$('rqp').textContent=x?lab(x):'';$('rq').showModal();$('rx').focus()}
 $('rnew').onclick=()=>remark(null);
@@ -376,7 +429,7 @@ $('gms').onclick=()=>{const m=G2();$('gm').close();confirme('Supprimer ce compte
 const dire=(i,t)=>{$(i).hidden=!t;$(i).textContent=t||''};
 function ecran(w,t){const o=!!w;document.body.classList.toggle('out',o);$('auth').hidden=!o;$('lf').hidden=w!='lf';$('nf').hidden=w!='nf';if(w=='lf')dire('lm',t)}
 function vider(){document.querySelectorAll('dialog[open]').forEach(d=>d.close());if(placing)unplace();ready=false;moi=CPT=null;docs={};posters={};mair={};rem={};stopPick();f.com=f.et=f.q=$('q').value='';fit=null;n++}
-function partir(t){garder(null);pose('affmoi',null);vider();vue='carte';keep();ecran('lf',t)}
+function partir(t){garder(null);pose('affmoi',null);imgs={};oublie([]);pose('affder',null);pose('affrec',null);vider();vue='carte';keep();ecran('lf',t)}
 function entrer(v){garder(v);pose('affmoi',null);try{localStorage.removeItem('affcode')}catch{}vider();history.replaceState(null,'',location.pathname+location.search);vue='carte';ecran(null);info('Chargement des collages…');draw();load()}
 const info=t=>{$('msg').hidden=!t;$('msg').textContent=t||''};
 const souci=(e,t)=>e.s==429?"Trop d'essais. Attendez quelques minutes.":e.s==400?t:'Connexion impossible pour le moment. Vérifiez le réseau et réessayez.';
@@ -416,7 +469,7 @@ async function load(){
  if(!S)return;const k=++n;
  try{const z=await api('app_lire');if(k!=n||ready&&(sw||g))return;moi=z.moi;pose('affmoi',moi);
   const o={panels:{},posters:{},mairies:{},remarques:{}};for(const p in z.docs){const[c,i]=p.split('/');if(o[c])o[c][i]=z.docs[p]}
-  docs=o.panels;posters=o.posters;mair=o.mairies;rem=o.remarques;const un1=!ready;ready=true;info();draw();if(un1&&!lit('affvu',0)&&vue=='carte'&&!tour)say('Touchez un panneau sur la carte pour enregistrer un collage.')}
+  docs=o.panels;posters=o.posters;mair=o.mairies;rem=o.remarques;const un1=!ready;ready=true;info();draw();photos();if(un1&&!lit('affvu',0)&&vue=='carte'&&!tour)say('Touchez un panneau sur la carte pour enregistrer un collage.')}
  catch(e){if(!e.out&&k==n)info('Pas de connexion. Nouvel essai automatique.')}}
 if(inv){ecran('nf');invitation()}
 else if(S){ecran(null);if(history.state?.v&&history.state.v!=vue)history.replaceState(null,'');draw();load();if(vue=='comptes')comptes()}

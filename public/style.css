@@ -180,3 +180,28 @@ body.pick #nav{display:grid;visibility:hidden}
 .feuille{inset:0;margin:auto;height:fit-content;border-radius:26px;padding-bottom:24px}.poignee{visibility:hidden;height:20px}@starting-style{.feuille[open]{translate:0 24px}}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after,*::backdrop{animation:none!important;transition:none!important}}
 @media(max-width:350px){.ac{font-size:12.5px}.acs{gap:6px}.puce{padding-inline:10px 12px}.trio>*{padding-inline:10px}}
+
+/* Affiches : une photo, ou une feuille de couleur avec le sigle */
+.af{display:block;overflow:hidden;background:#fff}.af :is(img,svg){display:block;width:100%;height:100%;object-fit:cover}.af text{font:800 20px Figtree,sans-serif;text-anchor:middle;dominant-baseline:central;letter-spacing:-.02em}
+.mp{--e:#3C4776;position:relative;display:block;width:var(--l,30px);height:calc(var(--l,30px)*1.333);margin-bottom:10px;border:2.500px solid var(--e);border-radius:6px;background:var(--e);box-shadow:0 0 0 2px #fff}
+.mp.ok{--e:#14865F}.mp.old{--e:#CF2E63}
+.mp .af{height:100%;border-radius:3px}
+.mp::before,.mp::after{content:"";position:absolute;top:calc(100% + 2px);width:4px;height:11px;background:var(--e);border:solid #fff;border-width:0 1px 1px;box-sizing:content-box;border-radius:0 0 3px 3px;left:18%}.mp::after{left:auto;right:18%}
+.mp u{position:absolute;top:-10px;right:-10px;display:grid;place-items:center;width:18px;height:18px;border-radius:50%;background:var(--e);color:#fff;border:1.5px solid #fff}.mp u .i{width:11px;height:11px;stroke-width:4}
+.r .mp{--l:32px;margin:0 1px 9px;flex:none;box-shadow:none}.r .mp u{width:16px;height:16px;border:0}.r .mp::before,.r .mp::after{height:8px;border:0}
+#map .pin{pointer-events:none!important}#map .tp{display:grid;place-items:end center;min-width:44px;min-height:52px;pointer-events:auto;cursor:pointer}
+#map .mp{filter:drop-shadow(0 2px 3px rgb(23 29 58/.35));transition:width .18s,height .18s,scale .18s;transform-origin:50% 100%;margin-bottom:12px}#map .pin.sel .mp{scale:1.25}
+#map.z13{--l:42px}#map.z15{--l:62px}
+
+.vu{display:flex;gap:14px;align-items:center;margin-top:14px;padding:12px;border-radius:16px;background:var(--nulf);font-size:16px}.vu.ok{background:var(--okf)}.vu.old{background:var(--oldf)}.vu .af{flex:none;width:72px;height:96px;border-radius:8px}.vu b{font-weight:700;font-size:18px}.vu+.fe{margin-top:8px}
+.tus{display:grid;align-items:start;grid-template-columns:repeat(auto-fill,minmax(76px,1fr));gap:12px 10px}
+.tu{position:relative;display:block;text-align:center;color:inherit;cursor:pointer}.tu input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+.tu .af,.tu .vi{width:100%;aspect-ratio:3/4;border-radius:10px;box-shadow:0 0 0 1px var(--trait)}.tu .vi{display:grid;place-items:center;background:var(--teinte);color:var(--bleu);box-shadow:none}.tu .vi .i{width:28px;height:28px}
+.tu b{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;margin-top:6px;font-size:13px;line-height:1.2;font-weight:600;overflow-wrap:anywhere;hyphens:auto}.tu small{display:block;font-size:13px;color:var(--doux)}
+.tu input:checked~.af{box-shadow:0 0 0 3px var(--carte),0 0 0 6px var(--bleu)}.tu input:checked~b{color:var(--bleu)}.tu input:focus-visible~.af{outline:3px solid var(--encre);outline-offset:7px}
+.tu .co{position:absolute;top:-6px;right:-6px;display:none;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--bleu);color:var(--sur);border:2px solid var(--carte)}.tu .co .i{width:15px;stroke-width:3.5}.tu input:checked~.co{display:grid}
+.st{scroll-margin-top:40px;margin:20px 0 12px;font:700 19px/1.2 var(--titre)}
+.vue .tus{grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:18px 14px;padding:0 4px}
+#fi .bas{position:sticky;bottom:calc(-22px - var(--bs));z-index:2;margin:16px -20px 0;padding:4px 20px 10px;background:linear-gradient(transparent,var(--carte) 12px)}
+.phot{display:grid;justify-items:center;gap:14px;margin-top:14px}.phot .af{width:150px;aspect-ratio:3/4;border-radius:14px;box-shadow:0 0 0 1px var(--trait)}.phot .sec{position:relative;width:100%}#afi{position:absolute;inset:0;width:100%;height:100%;min-height:0;opacity:0;cursor:pointer;font-size:17px}
+#sgc .sec,#sgc .go{width:100%;margin-top:14px}#sgc .sec+.sec{margin-top:8px}
