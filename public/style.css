@@ -235,3 +235,5 @@ body.pick #nav{display:grid;visibility:hidden}
 .nb{display:flex;align-items:center;gap:8px;margin-top:14px;padding:8px 8px 8px 16px;min-height:60px;border-radius:16px;background:var(--fond);font-size:17px;font-weight:600}.nb span{flex:1}.nb output,.nb>b{min-width:40px;text-align:center;font:700 26px/1 var(--titre)}.nb .rond{width:46px;height:46px;font-size:26px;line-height:1;background:var(--carte);color:var(--bleu)}.nb .rond:disabled{opacity:.35}
 .resume .emp{display:flex;align-items:center;gap:12px;margin:14px 0 0;text-align:left;font-size:18px}.emp .i{flex:none;width:26px;height:26px;color:var(--bleu)}.emp small{display:block;font-size:15px;line-height:1.35;color:var(--doux)}
 @media(max-width:350px){.ac{font-size:13px;padding-inline:2px}}
+/* Retirer l'affiche : juste sous elle */
+.ret{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:54px;margin-top:8px;border-radius:16px;border:2px solid var(--rouge);background:var(--carte);color:var(--rouge);font-size:18px;font-weight:650}.ret .i{width:22px;height:22px}

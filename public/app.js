@@ -32,7 +32,7 @@ let map=null,mk={},fit=null,placing=null,me=null,tl=null,sel=null;
 const keep=()=>pose('aff',{vue,days:jours}),keepT=()=>pose('afftour',tour);
 const large=matchMedia('(min-width:900px)');
 
-const all=()=>[...BASE,...Object.entries(docs).filter(([,d])=>d.c&&d.p).map(([id,d])=>({id,c:String(d.c),p:String(d.p),k:'m'}))].map(b=>{const d=docs[b.id]||{},h=Array.isArray(d.h)?d.h:[];const q=Number.isFinite(d.la)&&Number.isFinite(d.lo)?[d.la,d.lo,d.ap?1:0]:POSITIONS[b.id];return{...b,k:K[d.k]?d.k:b.k,h,gone:!!d.gone,cv:d.cv?.p?d.cv:null,note:d.note||'',nb:Number.isInteger(d.nb)&&d.nb>0&&d.nb<100?d.nb:0,pos:q}});
+const all=()=>[...BASE,...Object.entries(docs).filter(([,d])=>d.c&&d.p).map(([id,d])=>({id,c:String(d.c),p:String(d.p),k:'m'}))].map(b=>{const d=docs[b.id]||{},h=Array.isArray(d.h)?d.h:[];const q=Number.isFinite(d.la)&&Number.isFinite(d.lo)?[d.la,d.lo,d.ap?1:0]:POSITIONS[b.id];return{...b,k:K[d.k]?d.k:b.k,h:h.filter(e=>!e.r),hist:h,gone:!!d.gone,cv:d.cv?.p?d.cv:null,note:d.note||'',nb:Number.isInteger(d.nb)&&d.nb>0&&d.nb<100?d.nb:0,pos:q}});
 const byId=()=>Object.fromEntries(all().map(x=>[x.id,x])),un=id=>all().find(x=>x.id==id);
 const state=x=>!x.h.length?'never':x.gone||x.cv||Date.now()-x.h[0].at>jours*864e5?'old':'ok';
 const when=t=>new Date(t).toLocaleString('fr-FR',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}),jour=t=>new Date(t).toLocaleDateString('fr-FR',{day:'numeric',month:'long'});
@@ -110,7 +110,6 @@ function ligne(x){const c=pick&&x.k!='x',r=`<button class="r" ${c?`data-pk="${es
 function listeUI(){const G={};view().forEach(x=>(G[x.c]??=[]).push(x));
  if(peindre($('list'),Object.keys(G).sort((a,b)=>a.localeCompare(b,'fr')).map(c=>`<h2 class="gt">${esc(c)}<span>${G[c].length}</span></h2><div class="groupe">${G[c].map(ligne).join('')}</div>`).join('')||`<p class="vide">${f.et=='old'?'Rien à recoller pour le moment.':f.et=='ok'?"Aucune affiche à jour pour l'instant.":f.et=='never'?'Tous les panneaux ont déjà une affiche.':'Aucun panneau trouvé. Essayez un autre mot ou une autre commune.'}</p>`))sw=null}
 $('list').onclick=e=>{const b=e.target.closest('[data-id],[data-pk]');if(b)b.dataset.pk?choose(b.dataset.pk):open(b.dataset.id)};
-$('copy').onclick=()=>clip(view().map(x=>`${x.c} : ${x.p}\n${K[x.k]}. ${x.h[0]?x.h[0].p+', '+when(x.h[0].at):'Jamais collé'}${x.nb?`. ${s_(x.nb,'affiche')} à prévoir`:''}\n${maps(x)}`).join('\n\n'),'Liste copiée.');
 const clip=async(t,m)=>{try{await navigator.clipboard.writeText(t);say(m)}catch{say('Copie refusée par le navigateur.')}};
 // Glisser vers la gauche pour supprimer, comme dans Mail : un peu = bouton, à fond = suppression directe.
 const SW=112,setX=(e,x)=>{e.x=x;e.lastElementChild.style.transform=x?`translateX(${x}px)`:'';e.firstElementChild.style.width=-x+'px'};
@@ -184,14 +183,14 @@ function grille(){const N=names(),rec=lit('affrec',[]).filter(p=>PN[p]),a=[...N,
 function fiche(){const x=un(cur);if(!x)return;const G=R(),s=state(x),l=x.h[0],del=x.k=='x',v=vu(x),colle=G>1&&!del;
  const inf=[x.k=='s'?'Adresse non officielle, à confirmer.':'',!x.pos?'Pas encore placé sur la carte.':x.pos[2]?'Position approximative.':''].filter(Boolean).join(' ');
  $('fi').innerHTML=fr(`<div class="ft">${panneau(s,{q:flou(x),x:del})}<div><h2 id="fit">${esc(x.p)}</h2><p>${esc(x.c)}${l||x.cv?'':', rien de collé'}</p></div></div>
- ${l||x.cv?`<div class="vu ${s=='never'?'':s}">${v?affiche(v):''}<p>${x.cv?`<b>${esc(x.cv.p)}</b><br>${l?'A recouvert votre affiche':'Affiche vue dessus'}, signalé ${ago(x.cv.at)}.${l?`<br>Dessous : ${esc(l.p)}, collée ${ago(l.at)}${par(l)}`:''}`:`<b>${esc(l.p)}</b><br>${x.gone?'Signalée arrachée, collée':'Collée'} ${ago(l.at)}${par(l)}${s=='old'&&!x.gone?', à recoller':''}`}</p></div>`:''}
+ ${l||x.cv?`<div class="vu ${s=='never'?'':s}">${v?affiche(v):''}<p>${x.cv?`<b>${esc(x.cv.p)}</b><br>${l?'A recouvert votre affiche':'Affiche vue dessus'}, signalé ${ago(x.cv.at)}.${l?`<br>Dessous : ${esc(l.p)}, collée ${ago(l.at)}${par(l)}`:''}`:`<b>${esc(l.p)}</b><br>${x.gone?'Signalée arrachée, collée':'Collée'} ${ago(l.at)}${par(l)}${s=='old'&&!x.gone?', à recoller':''}`}</p></div>${colle?`<button class="ret" data-a="ret">${ico('trash-2')}Retirer cette affiche</button>`:''}`:''}
  ${inf||x.note?`<p class="fe">${esc(inf)}${inf&&x.note?'<br>':''}${esc(x.note)}</p>`:''}${remOf(x.id).map(m=>`<p class="fe"><b>Remarque${par(m)} :</b> ${esc(m.t)}</p>`).join('')}
  ${del?'':G>2?`<div class="nb"><span id="nbt">Affiches à prévoir</span><button type="button" class="rond" data-a="moins" aria-label="Une affiche de moins">−</button><output id="nbv" aria-labelledby="nbt"></output><button type="button" class="rond" data-a="plus" aria-label="Une affiche de plus">+</button></div>`:x.nb?`<div class="nb"><span>Affiches à prévoir</span><b>${x.nb}</b></div>`:''}
  <div class="acs"><a class="ac" href="${esc(route(x))}" target="_blank" rel="noopener">${ico('navigation')}Y aller</a>${colle?`<button class="ac" data-a="sig">${ico('flag')}Signaler</button>`:''}${del?'':`<button class="ac" data-a="rem">${ico('message-square-text')}Remarque</button>`}${G>2&&!del?`<button class="ac" data-a="mod">${ico('pencil')}Modifier</button>`:''}</div>
  ${del?(G>2?'<button class="go" data-a="rest">Remettre ce panneau</button>':''):!colle?'':`<form id="cof"><h3 class="st">Quelle affiche ?</h3><div id="gaf"></div>
  <label class="ch" id="fdl" hidden>Date et heure du collage<input id="fd" type="datetime-local"></label>
  <button type="button" class="lien" data-a="date">Collé à un autre moment ?</button><div class="bas"><button class="go" id="paste"></button></div></form>`}
- ${x.h.length?`<div class="hist"><h3>Derniers collages</h3><ul>${x.h.slice(0,5).map(h=>`<li>${esc(h.p)}<small>${esc(when(h.at))}${par(h)}</small></li>`).join('')}</ul>${!del&&(G>2||G>1&&l.by==moi?.id)?`<button class="lien" data-a="un">${ico('undo-2')}Effacer le dernier collage</button>`:''}</div>`:''}`);
+ ${x.hist.length?`<div class="hist"><h3>Derniers collages</h3><ul>${x.hist.slice(0,5).map(h=>`<li>${esc(h.p)}<small>${esc(when(h.at))}${par(h)}${h.r?', retirée':''}</small></li>`).join('')}</ul>${!del&&x.hist[0].r&&(G>2||G>1&&x.hist[0].by==moi?.id)?`<button class="lien" data-a="un">${ico('undo-2')}Effacer « ${esc(court(x.hist[0].p))} » de cette liste</button>`:''}</div>`:''}`);
  if(colle)grille();nbUI()}
 // Nombre d'affiches à prévoir : l'écran suit le doigt, l'enregistrement part une fois le nombre choisi.
 let nbT=null;
@@ -211,9 +210,10 @@ $('fi').onclick=async e=>{const a=e.target.closest('[data-a]')?.dataset.a,id=cur
  if(a=='mod'){$('dlg').close();edite(id)}
  if(a=='rest')save(id,{k:docs[id]?.kp||'m'},'Panneau remis en place.');
  if(a=='sig'){$('dlg').close();signale(id)}
+ if(a=='ret'){$('dlg').close();confirme('Retirer cette affiche ?',(x.cv||x.h[0]).p+'. '+lab(x),'Le panneau redevient vide, à coller.','Retirer',async()=>{const z=await ecrire('app_vider',{panneau:id});if(z)fait(id,z.doc,'Affiche retirée.',()=>ecrire('app_vider',{panneau:id,remettre:true}))})}
  if(a=='tous'){tous=true;grille();$('gaf').querySelector('.st').scrollIntoView({block:'start',behavior:'smooth'})}
  if(a=='neuf'){$('dlg').close();editeAff(null,id)}
- if(a=='un'){const quand=x.h[0].at,z=await ecrire('app_retirer',{panneau:id,quand});if(z)fait(id,z.doc,'Dernier collage effacé.',()=>ecrire('app_retirer',{panneau:id,quand,remettre:true}))}};
+ if(a=='un'){const quand=x.hist[0].at,z=await ecrire('app_retirer',{panneau:id,quand});if(z)fait(id,z.doc,'Ligne effacée.',()=>ecrire('app_retirer',{panneau:id,quand,remettre:true}))}};
 $('fi').onsubmit=async e=>{e.preventDefault();const id=cur,m=aff,v=$('fd').value,at=v?new Date(v).getTime():null;if(!m)return;if(at>Date.now()+6e4)return say('Cette date est dans le futur.');
  await occupe('paste','Enregistrement…',async()=>{const av=(docs[id]?.h||[]).map(h=>h.at),z=await ecrire('app_coller',{panneau:id,affiche:m,quand:at});if(!z)return;
   pose('affder',m);if(PN[m])pose('affrec',[m,...lit('affrec',[]).filter(p=>p!=m)].slice(0,3));const q=z.doc.h.find(h=>h.by==moi.id&&!av.includes(h.at))?.at;fait(id,z.doc,'Collage enregistré.',()=>ecrire('app_retirer',{panneau:id,quand:q}))})};
@@ -496,8 +496,9 @@ function aideUI(){const g=R(),S_=[
  ['Lire la carte','map',legende()+`<ul class="leg">${leg(panneau('never',{q:1}),'<b>Point d’interrogation</b> : adresse à confirmer sur place.')}${leg(panneau('never',{n:1}),'<b>Numéro bleu</b> : étape de votre tournée.')}</ul><p>Quand une affiche est collée, on la voit sur le panneau. Écartez deux doigts sur la carte pour la voir en plus grand.</p><p>Les boutons en haut trient les panneaux : à coller, à recoller, à jour.</p>`],
  ['Préparer une tournée','route',liste(["Ouvrez l'onglet <b>Tournée</b>, puis <b>« Choisir les panneaux »</b>.",'Touchez les panneaux à faire, ou <b>« Tout choisir »</b>.','Touchez <b>« Calculer le trajet »</b>.','Touchez <b>« Démarrer »</b> : Google Maps vous guide.',g>1&&"À chaque arrêt, revenez ici et touchez <b>« J'ai collé »</b>."])+'<p>Si le téléphone demande votre position, touchez « Autoriser ». Sinon le trajet part du premier panneau.</p>'],
  g>2&&["Nombre d'affiches par panneau",'image',"<p>Touchez un panneau, puis <b>+</b> ou <b>−</b> à côté de « Affiches à prévoir ».</p><p>L'onglet <b>Tournée</b> fait le total à emporter.</p>"],
+ g>1&&['Retirer une affiche','trash-2',liste(['Touchez le panneau.','Sous l’affiche, touchez <b>« Retirer cette affiche »</b>.','Touchez <b>« Retirer »</b> pour confirmer.'])+'<p>Le panneau redevient vide.</p>'],
  g>1&&['Affiche arrachée ou recouverte','flag',liste(['Touchez le panneau.','Touchez <b>« Signaler »</b>.',"Touchez <b>« Arrachée »</b>, ou le parti qui a collé par-dessus."])],
- g>1&&['Je me suis trompé','undo-2',"<p>Juste après, touchez <b>« Annuler »</b> dans le message en haut de l'écran.</p><p>Plus tard, touchez le panneau, descendez en bas de sa fiche, puis touchez <b>« Effacer le dernier collage »</b>.</p>"],
+ g>1&&['Je me suis trompé','undo-2',"<p>Juste après, touchez <b>« Annuler »</b> dans le message en haut de l'écran.</p><p>Plus tard, touchez le panneau, puis <b>« Retirer cette affiche »</b>.</p>"],
  g>2&&["Mettre la photo d'une affiche",'camera',liste(['Ouvrez <b>Plus</b>, puis <b>Affiches</b>.','Touchez <b>« Ajouter une affiche »</b>.','Prenez-la en photo, donnez-lui un nom, puis touchez <b>« Enregistrer »</b>.'])],
  g>2&&['Ajouter ou corriger un panneau','plus','<p><b>Ajouter</b> : onglet Liste, bouton + en haut à droite.</p><p><b>Corriger, déplacer ou supprimer</b> : touchez le panneau, puis <b>« Modifier »</b>.</p>'],
  ['Écrire une remarque','message-square-text','<p><b>Sur un panneau</b> : touchez-le, puis <b>« Remarque »</b>.</p><p><b>Sur l’appli</b> : ouvrez Plus, puis <b>Remarques</b>.</p><p>La réponse arrive dans Plus, puis Remarques. Un rond rouge vous prévient. Vous pouvez répondre à votre tour.</p>'],

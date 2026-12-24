@@ -9,7 +9,7 @@ Sans étape de build : Render sert le dossier `public/`.
 - `public/leaflet/` : Leaflet 1.9.4 (licence BSD), pour la carte. Fonds de carte : IGN (plan et photos aériennes).
 - `public/polices/` : Figtree et Bricolage Grotesque (licence OFL). Icônes : Lucide (licence ISC).
 - Tournées : l'ordre des panneaux est calculé dans la page (exact jusqu'à 12 panneaux, optimisé au-delà) avec les temps de route du service FOSSGIS (`routing.openstreetmap.de`, usage modéré, une requête par seconde), puis ouvert dans Google Maps par étapes de 10 arrêts.
-- `supabase/schema.sql`, puis `supabase/comptes.sql`, puis `supabase/affiches.sql`, puis `supabase/remarques.sql` : la base. Les données sont dans un schéma privé, accessible seulement par des fonctions SQL qui vérifient les droits de la personne connectée.
+- `supabase/schema.sql`, puis `supabase/comptes.sql`, puis `supabase/affiches.sql`, puis `supabase/remarques.sql`, puis `supabase/retirer.sql` : la base. Les données sont dans un schéma privé, accessible seulement par des fonctions SQL qui vérifient les droits de la personne connectée.
 - `supabase/functions/comptes/` : la fonction serveur qui crée un compte à partir d'une invitation, ou change un mot de passe oublié.
 
 ## Comptes et droits
