@@ -35,8 +35,9 @@ const large=matchMedia('(min-width:900px)');
 const all=()=>[...BASE,...Object.entries(docs).filter(([,d])=>d.c&&d.p).map(([id,d])=>({id,c:String(d.c),p:String(d.p),k:'m'}))].map(b=>{const d=docs[b.id]||{},h=Array.isArray(d.h)?d.h:[];const q=Number.isFinite(d.la)&&Number.isFinite(d.lo)?[d.la,d.lo,d.ap?1:0]:POSITIONS[b.id];return{...b,k:K[d.k]?d.k:b.k,h:h.filter(e=>!e.r),hist:h,gone:!!d.gone,cv:d.cv?.p?d.cv:null,note:d.note||'',nb:Number.isInteger(d.nb)&&d.nb>0&&d.nb<100?d.nb:0,pos:q}});
 const byId=()=>Object.fromEntries(all().map(x=>[x.id,x])),un=id=>all().find(x=>x.id==id);
 const state=x=>!x.h.length?'never':x.gone||x.cv||Date.now()-x.h[0].at>jours*864e5?'old':'ok';
+const ETAT={never:'À coller',old:'À refaire',ok:'En place'},etiq=s=>`<span class="ett ${s}">${ETAT[s]}</span>`;
 const when=t=>new Date(t).toLocaleString('fr-FR',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}),jour=t=>new Date(t).toLocaleDateString('fr-FR',{day:'numeric',month:'long'});
-const ago=t=>{const m=Math.floor((Date.now()-t)/6e4);return m<1?"à l'instant":m<60?`il y a ${m} min`:m<1440?`il y a ${Math.floor(m/60)} h`:`il y a ${Math.floor(m/1440)} j`};
+const ago=t=>{const m=Math.floor((Date.now()-t)/6e4);return m<1?"à l'instant":m<60?`il y a ${s_(m,'minute')}`:m<1440?`il y a ${s_(Math.floor(m/60),'heure')}`:`il y a ${s_(Math.floor(m/1440),'jour')}`};
 const lieu=x=>encodeURIComponent(x.pos&&!x.pos[2]?x.pos[0]+','+x.pos[1]:x.p+', '+x.c+', Essonne');
 const maps=x=>'https://www.google.com/maps/search/?api=1&query='+lieu(x),route=x=>'https://www.google.com/maps/dir/?api=1&destination='+lieu(x);
 const norm=s=>String(s).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
@@ -92,23 +93,23 @@ function draw(){
  $('who').textContent=initiales();
  const br=nbR(),bt=br[0]+br[1];$('nbr').hidden=!bt;$('nbr').textContent=bt;$('nbr').setAttribute('aria-label',br[0]?s_(br[0],'réponse'):br[1]+' à traiter');
  // filtres
- const nb=e=>V.filter(x=>passe(x,e)).length,P=[['','Tous'],['never','À coller'],['old','À recoller'],['ok','À jour'],...(R()>2&&nb('np')?[['np','Sans position']]:[]),...(R()>2&&nb('x')?[['x','Supprimés']]:[])];
+ const nb=e=>V.filter(x=>passe(x,e)).length,P=[['','Tous'],['never','À coller'],['old','À refaire'],['ok','En place'],...(R()>2&&nb('np')?[['np','Sans position']]:[]),...(R()>2&&nb('x')?[['x','Supprimés']]:[])];
  if(!P.some(p=>p[0]==f.et))f.et='';
- document.querySelectorAll('[data-puces]').forEach(z=>{const a=z.contains(document.activeElement);if(peindre(z,P.map(([k,t])=>`<button class="puce" data-et="${k}" aria-pressed="${k==f.et}">${t} <b>${ready?nb(k):''}</b></button>`).join(''))&&a)z.querySelector('[aria-pressed=true]')?.focus()});
+ document.querySelectorAll('[data-puces]').forEach(z=>{const a=z.contains(document.activeElement);if(peindre(z,P.map(([k,t])=>`<button class="puce" data-et="${k}" aria-pressed="${k==f.et}"><b>${ready?nb(k):''}</b><span>${t}</span></button>`).join(''))&&a)z.querySelector('[aria-pressed=true]')?.focus()});
  const C={};A.forEach(x=>{if(x.k!='x')C[x.c]=(C[x.c]||0)+1});if(f.com)C[f.com]??=0;
  peindre($('com'),'<option value="">Toutes les communes</option>'+Object.keys(C).sort((a,b)=>a.localeCompare(b,'fr')).map(c=>`<option value="${esc(c)}">${esc(c)} (${C[c]})</option>`).join(''));$('com').value=f.com;
  ({liste:listeUI,tour:tourUI,aide:aideUI,plus:plusUI,affiches:affichesUI,remarques:remarquesUI,mairies:mairiesUI,comptes:comptesUI})[vue]?.();
- choixUI();basUI();pins()}
+ basUI();pins();choixUI()}
 const initiales=()=>(moi?.nom||'').split(/[\s-]+/).filter(Boolean).slice(0,2).map(m=>m[0].toUpperCase()).join('')||'?';
 document.addEventListener('click',e=>{const b=e.target.closest('[data-et]');if(!b)return;f.et=b.dataset.et;if(f.et=='np'&&vue=='carte')aller('liste');else draw()});
 $('com').onchange=()=>{f.com=$('com').value;draw()};$('q').oninput=()=>{f.q=$('q').value;draw()};
 
 // ---- Liste
-function resume(x){const l=x.h[0],s=state(x);return x.cv?`<small class="${s}">${l?'Recouverte par ':'Affiche vue : '}${esc(court(x.cv.p))}, ${ago(x.cv.at)}</small>`:l?`<small class="${s}">${esc(court(l.p))}, ${ago(l.at)}${x.gone?', arrachée':s=='old'?', à recoller':''}</small>`:`<small>Rien de collé${x.k=='s'?', adresse à confirmer':''}</small>`}
-function ligne(x){const c=pick&&x.k!='x',r=`<button class="r" ${c?`data-pk="${esc(x.id)}" aria-pressed="${pick.has(x.id)}"`:`data-id="${esc(x.id)}"`}>${repere(x,{q:flou(x),x:x.k=='x'})}<span class="tx"><strong>${esc(x.p)}</strong>${resume(x)}${x.nb&&x.k!='x'&&state(x)!='ok'?`<small>Prévoir ${s_(x.nb,'affiche')}</small>`:''}${x.k=='s'&&x.h.length?'<small>Adresse à confirmer</small>':''}${x.note?`<small>${esc(x.note)}</small>`:''}</span>${c?`<span class="co">${ico('check')}</span>`:ico('chevron-right')}</button>`;
+function resume(x){const l=x.h[0];return x.cv?`<small>${l?'Recouverte par ':'Affiche d’un autre : '}${esc(x.cv.p)}, ${ago(x.cv.at)}</small>`:l?`<small>${esc(l.p)}, ${ago(l.at)}${x.gone?'. Arrachée':''}</small>`:'<small>Rien de collé</small>'}
+function ligne(x){const c=pick&&x.k!='x',r=`<button class="r" ${c?`data-pk="${esc(x.id)}" aria-pressed="${pick.has(x.id)}"`:`data-id="${esc(x.id)}"`}>${repere(x,{x:x.k=='x'})}<span class="tx"><strong>${esc(x.p)}</strong>${x.k=='x'?'':etiq(state(x))}${resume(x)}${x.nb&&x.k!='x'&&state(x)!='ok'?`<small>Prévoir ${s_(x.nb,'affiche')}</small>`:''}${x.k=='s'?'<small>Adresse à vérifier sur place</small>':''}${x.note?`<small>${esc(x.note)}</small>`:''}</span>${c?`<span class="co">${ico('check')}</span>`:ico('chevron-right')}</button>`;
  return c||x.k=='x'||R()<3?r:`<div class="sw" data-sw="${esc(x.id)}"><button class="sd" tabindex="-1" aria-hidden="true">Supprimer</button>${r}</div>`}
 function listeUI(){const G={};view().forEach(x=>(G[x.c]??=[]).push(x));
- if(peindre($('list'),Object.keys(G).sort((a,b)=>a.localeCompare(b,'fr')).map(c=>`<h2 class="gt">${esc(c)}<span>${G[c].length}</span></h2><div class="groupe">${G[c].map(ligne).join('')}</div>`).join('')||`<p class="vide">${f.et=='old'?'Rien à recoller pour le moment.':f.et=='ok'?"Aucune affiche à jour pour l'instant.":f.et=='never'?'Tous les panneaux ont déjà une affiche.':'Aucun panneau trouvé. Essayez un autre mot ou une autre commune.'}</p>`))sw=null}
+ if(peindre($('list'),Object.keys(G).sort((a,b)=>a.localeCompare(b,'fr')).map(c=>`<h2 class="gt">${esc(c)}<span>${G[c].length}</span></h2><div class="groupe">${G[c].map(ligne).join('')}</div>`).join('')||`<p class="vide">${f.et=='old'?'Rien à refaire pour le moment.':f.et=='ok'?"Aucune affiche en place pour l'instant.":f.et=='never'?'Tous les panneaux ont déjà une affiche.':'Aucun panneau trouvé. Essayez un autre mot ou une autre commune.'}</p>`))sw=null}
 $('list').onclick=e=>{const b=e.target.closest('[data-id],[data-pk]');if(b)b.dataset.pk?choose(b.dataset.pk):open(b.dataset.id)};
 const clip=async(t,m)=>{try{await navigator.clipboard.writeText(t);say(m)}catch{say('Copie refusée par le navigateur.')}};
 // Glisser vers la gauche pour supprimer, comme dans Mail : un peu = bouton, à fond = suppression directe.
@@ -135,16 +136,30 @@ function pins(){
   map=L.map('map',{zoomControl:false,center:[48.56,2.22],zoom:11});if(matchMedia('(hover:hover) and (pointer:fine)').matches)L.control.zoom({position:'bottomleft',zoomInTitle:'Zoomer',zoomOutTitle:'Dézoomer'}).addTo(map);
   const ign=(l,t)=>L.tileLayer(`https://data.geopf.fr/wmts?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER=${l}&STYLE=normal&FORMAT=image/${t}&TILEMATRIXSET=PM&TILEMATRIX={z}&TILEROW={y}&TILECOL={x}`,{maxZoom:19,attribution:'© <a href="https://geoservices.ign.fr/" target="_blank" rel="noopener">IGN</a>'});
   map.F=[ign('GEOGRAPHICALGRIDSYSTEMS.PLANIGNV2','png').addTo(map),ign('ORTHOIMAGERY.ORTHOPHOTOS','jpeg')];
-  map.attributionControl.setPrefix(false);const zo=()=>{const z=map.getZoom();$('map').classList.toggle('z13',z>=13&&z<15);$('map').classList.toggle('z15',z>=15)};map.on('zoomend',zo);new ResizeObserver(()=>map.invalidateSize()).observe($('map'))}
+  map.attributionControl.setPrefix(false);const zo=()=>{const z=map.getZoom();$('map').classList.toggle('z13',z>=13&&z<15);$('map').classList.toggle('z15',z>=15)};map.on('zoomend',()=>{zo();pins()});new ResizeObserver(()=>map.invalidateSize()).observe($('map'))}
  map.invalidateSize();
- const V=view(),on={};
- for(const x of V){if(!x.pos)continue;on[x.id]=1;const s=state(x),num=!pick&&tour?tour.ids.indexOf(x.id)+1:0,ch=!!pick?.has(x.id),loin=!pick&&tour&&!num,nn=ch?true:num&&!isDone(x)?num:0,v=vu(x),sig=[s,flou(x),x.pos,nn,loin,sel==x.id,x.k,v,v&&photo(v)].join();
+ const V=view(),on={},gr=parVille(V);villes(gr);$('tv').hidden=!f.com||!!tour&&!pick;
+ for(const x of V){if(!x.pos||gr)continue;on[x.id]=1;const s=state(x),num=!pick&&tour?tour.ids.indexOf(x.id)+1:0,ch=!!pick?.has(x.id),loin=!pick&&tour&&!num,nn=ch?true:num&&!isDone(x)?num:0,v=vu(x),sig=[s,flou(x),x.pos,nn,loin,sel==x.id,x.k,v,v&&photo(v)].join();
   if(mk[x.id]&&mk[x.id].sig!=sig){mk[x.id].remove();delete mk[x.id]}
-  if(!mk[x.id]){const m=mk[x.id]=L.marker([x.pos[0],x.pos[1]],{icon:L.divIcon({className:'pin'+(sel==x.id?' sel':'')+(loin?' loin':''),iconSize:[90,120],iconAnchor:[45,117],html:`<span class="tp">${repere(x,{q:flou(x),n:nn,bord:true,x:x.k=='x'})}</span>`}),title:lab(x),alt:lab(x),riseOnHover:true});
+  if(!mk[x.id]){const m=mk[x.id]=L.marker([x.pos[0],x.pos[1]],{icon:L.divIcon({className:'pin'+(sel==x.id?' sel':'')+(loin?' loin':''),iconSize:[90,120],iconAnchor:[45,117],html:`<span class="tp">${repere(x,{n:nn,bord:true,x:x.k=='x'})}</span>`}),title:lab(x),alt:lab(x),riseOnHover:true});
    m.on('click',()=>pick?choose(x.id):open(x.id)).addTo(map);m.sig=sig;m.setZIndexOffset(sel==x.id?2000:nn?500:0)}}
  for(const i in mk)if(!on[i]){mk[i].remove();delete mk[i]}
  line();
  const key=f.com+'|'+f.et;if(fit!==key&&!placing){const B=fit===null&&tour?.geo&&!pick?tour.geo:V.filter(x=>x.pos).map(x=>[x.pos[0],x.pos[1]]);fit=key;cadre(B)}}
+// De loin, un rond par commune avec son nombre de panneaux : plus lisible que des panneaux empilés.
+let vm=[];
+function parVille(V){if(f.com||tour&&!pick||placing||sel||map.getZoom()>=13)return null;const G={};for(const x of V)if(x.pos)(G[x.c]??=[]).push(x);return Object.keys(G).length>1?G:null}
+function villes(G){vm.forEach(m=>m.remove());vm=[];if(!G)return;
+ const L_=Object.entries(G).map(([c,X])=>{const la=X.reduce((a,x)=>a+x.pos[0],0)/X.length,lo=X.reduce((a,x)=>a+x.pos[1],0)/X.length,q=map.latLngToContainerPoint([la,lo]);return{c,X,la,lo,x:q.x,y:q.y}}).sort((a,b)=>b.X.length-a.X.length);
+ // le nom se met du côté où il ne cache rien
+ const pres=Math.min(...L_.flatMap((a,i)=>L_.slice(i+1).map(b=>Math.hypot(a.x-b.x,a.y-b.y)))),D=pres<54?20:28,mots=c=>{const i=c.length>14?c.lastIndexOf('-',Math.ceil(c.length/2)+2):-1;return i>0?[c.slice(0,i+1),c.slice(i+1)]:[c]},B=[];
+ const cache=(a,b)=>Math.max(0,Math.min(a[2],b[2])-Math.max(a[0],b[0]))*Math.max(0,Math.min(a[3],b[3])-Math.max(a[1],b[1])),ronds=L_.map(v=>[v.x-D,v.y-D,v.x+D,v.y+D]);
+ for(const v of L_){const w=mots(v.c),l=Math.max(...w.map(m=>m.length))*9.4+8,h=w.length*20+2;
+  const P={b:[v.x-l/2,v.y+D,v.x+l/2,v.y+D+h],h:[v.x-l/2,v.y-D-h,v.x+l/2,v.y-D],d:[v.x+D,v.y-h/2,v.x+D+l,v.y+h/2],g:[v.x-D-l,v.y-h/2,v.x-D,v.y+h/2]};
+  const pr=k=>ronds.reduce((a,o,i)=>a+(L_[i]==v?0:cache(P[k],o)),0)+B.reduce((a,o)=>a+cache(P[k],o),0),k=Object.keys(P).reduce((m,k)=>pr(k)<pr(m)-60?k:m,'b');B.push(P[k]);
+  const n=v.X.length,ch=pick?v.X.filter(x=>pick.has(x.id)).length:0,fini=v.X.every(x=>state(x)=='ok');
+  vm.push(L.marker([v.la,v.lo],{icon:L.divIcon({className:'ville '+(D<28?'petit ':'')+k+(ch?' ch':fini?' fini':''),iconSize:[2*D,2*D],iconAnchor:[D,D],html:`<span class="vrond">${ch?`${ch}/${n}`:n}</span><span class="vnom">${w.map(esc).join('<br>')}</span>`}),title:`${v.c}, ${px(n)}`,alt:`${v.c}, ${px(n)}`,riseOnHover:true}).on('click',()=>{f.com=v.c;draw()}).addTo(map))}}
+$('tv').onclick=()=>{f.com='';draw()};
 const cadre=B=>{if(map&&B?.length)map.fitBounds(B,{paddingTopLeft:[34,$('haut').offsetHeight+44],paddingBottomRight:[34,$('bas').offsetHeight+44],maxZoom:16})};
 function line(){if(!map)return;const k=!pick&&tour?.geo?tour.at+'':'';if(tl&&tl.k!=k){tl.remove();tl=null}if(k&&!tl){tl=L.layerGroup([L.polyline(tour.geo,{color:'#fff',weight:9,opacity:.9,interactive:false}),L.polyline(tour.geo,{color:'#2743B5',weight:5,opacity:.85,interactive:false,dashArray:tour.road?null:'8 10'}),...(tour.start?[L.circleMarker(tour.start,{radius:8,color:'#fff',weight:3,fillColor:'#2743B5',fillOpacity:1,interactive:false})]:[])]).addTo(map);tl.k=k}}
 $('fond').onclick=()=>{if(!map)return;const s=!map.hasLayer(map.F[1]);map.removeLayer(map.F[s?0:1]);map.addLayer(map.F[s?1:0]);$('map').classList.toggle('sat',s);$('fond').setAttribute('aria-pressed',s)};
@@ -181,20 +196,20 @@ function grille(){const N=names(),rec=lit('affrec',[]).filter(p=>PN[p]),a=[...N,
  $('gaf').innerHTML=`<div class="tus">${a.map(m=>tuile(m,m==aff)).join('')}${R()>2?`<button type="button" class="tu" data-a="neuf"><span class="vi">${ico('camera')}</span><b>Mon affiche en photo</b></button>`:''}${tous?'':`<button type="button" class="tu" data-a="tous"><span class="vi">${ico('layout-grid')}</span><b>Tous les partis</b></button>`}</div>${tous?`<h3 class="st">Tous les partis</h3><div class="tus">${b.map(m=>tuile(m,m==aff)).join('')}</div>`:''}`;
  $('paste').disabled=!aff;$('paste').textContent=aff?"J'ai collé ici":'Choisissez une affiche'}
 function fiche(){const x=un(cur);if(!x)return;const G=R(),s=state(x),l=x.h[0],del=x.k=='x',v=vu(x),colle=G>1&&!del;
- const inf=[x.k=='s'?'Adresse non officielle, à confirmer.':'',!x.pos?'Pas encore placé sur la carte.':x.pos[2]?'Position approximative.':''].filter(Boolean).join(' ');
- $('fi').innerHTML=fr(`<div class="ft">${panneau(s,{q:flou(x),x:del})}<div><h2 id="fit">${esc(x.p)}</h2><p>${esc(x.c)}${l||x.cv?'':', rien de collé'}</p></div></div>
- ${l||x.cv?`<div class="vu ${s=='never'?'':s}">${v?affiche(v):''}<p>${x.cv?`<b>${esc(x.cv.p)}</b><br>${l?'A recouvert votre affiche':'Affiche vue dessus'}, signalé ${ago(x.cv.at)}.${l?`<br>Dessous : ${esc(l.p)}, collée ${ago(l.at)}${par(l)}`:''}`:`<b>${esc(l.p)}</b><br>${x.gone?'Signalée arrachée, collée':'Collée'} ${ago(l.at)}${par(l)}${s=='old'&&!x.gone?', à recoller':''}`}</p></div>${colle?`<button class="ret" data-a="ret">${ico('trash-2')}Retirer cette affiche</button>`:''}`:''}
+ const inf=[x.k=='s'?'Adresse à vérifier sur place : elle ne vient pas de la mairie.':'',!x.pos?'Pas encore placé sur la carte.':x.pos[2]?'Position approximative.':''].filter(Boolean).join(' ');
+ $('fi').innerHTML=fr(`<div class="ft"><div><h2 id="fit">${esc(x.p)}</h2><p>${esc(x.c)}</p></div></div>
+ ${del?'<div class="vu"><p><b>Panneau supprimé</b></p></div>':`<div class="vu ${s}">${v?affiche(v):''}<p>${etiq(s)}${x.cv?`<b>${esc(x.cv.p)}</b>${l?'A recouvert votre affiche':'Affiche d’un autre'}, ${ago(x.cv.at)}.${l?`<br>Dessous : ${esc(l.p)}, collée ${ago(l.at)}${par(l)}.`:''}`:l?`<b>${esc(l.p)}</b>${x.gone?'Arrachée. Elle avait été collée':'Collée'} ${ago(l.at)}${par(l)}.`:'<b>Rien de collé</b>'}<span id="nbp"></span></p></div>${colle&&(l||x.cv)?`<button class="ret" data-a="ret">${ico('trash-2')}Retirer cette affiche</button>`:''}`}
  ${inf||x.note?`<p class="fe">${esc(inf)}${inf&&x.note?'<br>':''}${esc(x.note)}</p>`:''}${remOf(x.id).map(m=>`<p class="fe"><b>Remarque${par(m)} :</b> ${esc(m.t)}</p>`).join('')}
- ${del?'':G>2?`<div class="nb"><span id="nbt">Affiches à prévoir</span><button type="button" class="rond" data-a="moins" aria-label="Une affiche de moins">−</button><output id="nbv" aria-labelledby="nbt"></output><button type="button" class="rond" data-a="plus" aria-label="Une affiche de plus">+</button></div>`:x.nb?`<div class="nb"><span>Affiches à prévoir</span><b>${x.nb}</b></div>`:''}
  <div class="acs"><a class="ac" href="${esc(route(x))}" target="_blank" rel="noopener">${ico('navigation')}Y aller</a>${colle?`<button class="ac" data-a="sig">${ico('flag')}Signaler</button>`:''}${del?'':`<button class="ac" data-a="rem">${ico('message-square-text')}Remarque</button>`}${G>2&&!del?`<button class="ac" data-a="mod">${ico('pencil')}Modifier</button>`:''}</div>
  ${del?(G>2?'<button class="go" data-a="rest">Remettre ce panneau</button>':''):!colle?'':`<form id="cof"><h3 class="st">Quelle affiche ?</h3><div id="gaf"></div>
  <label class="ch" id="fdl" hidden>Date et heure du collage<input id="fd" type="datetime-local"></label>
  <button type="button" class="lien" data-a="date">Collé à un autre moment ?</button><div class="bas"><button class="go" id="paste"></button></div></form>`}
+ ${del?'':G>2?`<div class="nb"><span id="nbt">Affiches à prévoir</span><button type="button" class="rond" data-a="moins" aria-label="Une affiche de moins">−</button><output id="nbv" aria-labelledby="nbt"></output><button type="button" class="rond" data-a="plus" aria-label="Une affiche de plus">+</button></div>`:x.nb?`<div class="nb"><span>Affiches à prévoir</span><b>${x.nb}</b></div>`:''}
  ${x.hist.length?`<div class="hist"><h3>Derniers collages</h3><ul>${x.hist.slice(0,5).map(h=>`<li>${esc(h.p)}<small>${esc(when(h.at))}${par(h)}${h.r?', retirée':''}</small></li>`).join('')}</ul>${!del&&x.hist[0].r&&(G>2||G>1&&x.hist[0].by==moi?.id)?`<button class="lien" data-a="un">${ico('undo-2')}Effacer « ${esc(court(x.hist[0].p))} » de cette liste</button>`:''}</div>`:''}`);
  if(colle)grille();nbUI()}
 // Nombre d'affiches à prévoir : l'écran suit le doigt, l'enregistrement part une fois le nombre choisi.
 let nbT=null;
-function nbUI(){const o=$('nbv'),x=o&&un(cur);if(!x)return;o.textContent=x.nb||'?';$('fi').querySelector('[data-a=moins]').disabled=!x.nb;$('fi').querySelector('[data-a=plus]').disabled=x.nb>98}
+function nbUI(){const o=$('nbv'),x=un(cur),n=$('nbp');if(n&&x)n.textContent=x.nb&&state(x)!='ok'?`Prévoir ${s_(x.nb,'affiche')}.`:'';if(!o||!x)return;o.textContent=x.nb||'?';$('fi').querySelector('[data-a=moins]').disabled=!x.nb;$('fi').querySelector('[data-a=plus]').disabled=x.nb>98}
 function nombre(x,d){const v=Math.max(0,Math.min(99,x.nb+d));if(v==x.nb||!ready)return;if(nbT?.id!=x.id){nbSave();nbT={id:x.id,av:x.nb}}
  clearTimeout(nbT.tm);poser(docs,x.id,{...docs[x.id],nb:v||null});nbUI();nbT.tm=setTimeout(nbSave,900)}
 async function nbSave(){const t=nbT;if(!t)return;nbT=null;clearTimeout(t.tm);const v=un(t.id)?.nb||0;if(v==t.av)return;
@@ -314,7 +329,7 @@ function choose(id){const x=un(id);if(!x?.pos)return say("Ce panneau n'a pas de 
 function startPick(ids){pick=new Set(ids||(tour?tour.ids.filter(i=>un(i)?.pos&&un(i).k!='x'):[]));document.body.classList.add('pick');if(['x','np'].includes(f.et))f.et='';if(vue!='liste')aller('carte');else draw()}
 const stopPick=()=>{pick=null;document.body.classList.remove('pick')};
 const V2=()=>view().filter(x=>x.pos&&x.k!='x');
-function choixUI(){$('choix').hidden=!pick;if(!pick)return;const k=pick.size,V=V2();const pk=k?all().filter(x=>pick.has(x.id)):[];$('pn2').textContent=k?pk.every(x=>x.nb)?`${px(k)}, ${s_(somme(pk),'affiche')}`:`${px(k)} choisi${k>1?'s':''}`:'Touchez les panneaux à coller';$('pcalc').disabled=busy||!k;$('pall').textContent=V.length&&V.every(x=>pick.has(x.id))?'Tout retirer':'Tout choisir';$('pvue').textContent=vue=='carte'?'Liste':'Carte'}
+function choixUI(){$('choix').hidden=!pick;if(!pick)return;const k=pick.size,V=V2();const pk=k?all().filter(x=>pick.has(x.id)):[];$('pn2').textContent=k?pk.every(x=>x.nb)?`${px(k)}, ${s_(somme(pk),'affiche')}`:`${px(k)} choisi${k>1?'s':''}`:vm.length?'Touchez une ville, puis ses panneaux':'Touchez les panneaux à coller';$('pcalc').disabled=busy||!k;$('pall').textContent=V.length&&V.every(x=>pick.has(x.id))?'Tout retirer':'Tout choisir';$('pvue').textContent=vue=='carte'?'Liste':'Carte'}
 $('pno').onclick=()=>{stopPick();draw()};$('pvue').onclick=()=>aller(vue=='carte'?'liste':'carte');
 $('pall').onclick=()=>{const V=V2(),full=V.length&&V.every(x=>pick.has(x.id));V.forEach(x=>full?pick.delete(x.id):pick.add(x.id));draw()};
 $('pcalc').onclick=()=>calc([...pick],$('pback').checked);
@@ -489,11 +504,11 @@ document.addEventListener('click',async e=>{const d=e.target.closest('[data-in]'
 const suite=()=>{ecran(null);fit=null;draw();guideSi()};
 $('inb').onclick=suite;
 const leg=(g,t)=>`<li>${g}<span>${t}</span></li>`,mpx=(s,n)=>`<span class="mp ${s}">${affiche(n)}<u>${ico(s=='ok'?'check':'rotate-cw')}</u></span>`;
-const legende=()=>`<ul class="leg">${leg(panneau('never'),'<b>Vide</b> : rien de collé, à faire.')}${leg(panneau('ok'),'<b>Vert</b> : votre affiche est en place.')}${leg(panneau('old'),'<b>Rose</b> : à recoller. Elle est trop ancienne, arrachée ou recouverte.')}</ul>`;
+const legende=()=>`<ul class="leg">${leg(panneau('never'),'<b>À coller</b> : rien de collé.')}${leg(panneau('ok'),'<b>En place</b> : votre affiche est collée.')}${leg(panneau('old'),'<b>À refaire</b> : l’affiche est trop ancienne, arrachée ou recouverte.')}</ul>`;
 let ouv='';
 function aideUI(){const g=R(),S_=[
  g>1&&['Enregistrer un collage','check',liste(['Sur la carte, touchez le panneau où vous êtes.',"Touchez l'affiche que vous venez de coller.","Touchez <b>« J'ai collé ici »</b>."])+'<p>C’est tout. La date et votre nom sont notés tout seuls.</p>'],
- ['Lire la carte','map',legende()+`<ul class="leg">${leg(panneau('never',{q:1}),'<b>Point d’interrogation</b> : adresse à confirmer sur place.')}${leg(panneau('never',{n:1}),'<b>Numéro bleu</b> : étape de votre tournée.')}</ul><p>Quand une affiche est collée, on la voit sur le panneau. Écartez deux doigts sur la carte pour la voir en plus grand.</p><p>Les boutons en haut trient les panneaux : à coller, à recoller, à jour.</p>`],
+ ['Lire la carte','map','<p>De loin, chaque <b>rond bleu</b> est une ville. Le chiffre dit combien de panneaux il y a. <b>Touchez le rond</b> pour les voir.</p>'+legende()+`<ul class="leg">${leg(panneau('never',{n:1}),'<b>Numéro bleu</b> : étape de votre tournée.')}</ul><p>Quand une affiche est collée, on la voit sur le panneau. Écartez deux doigts sur la carte pour la voir en plus grand.</p><p>Les quatre boutons du haut trient les panneaux.</p>`],
  ['Préparer une tournée','route',liste(["Ouvrez l'onglet <b>Tournée</b>, puis <b>« Choisir les panneaux »</b>.",'Touchez les panneaux à faire, ou <b>« Tout choisir »</b>.','Touchez <b>« Calculer le trajet »</b>.','Touchez <b>« Démarrer »</b> : Google Maps vous guide.',g>1&&"À chaque arrêt, revenez ici et touchez <b>« J'ai collé »</b>."])+'<p>Si le téléphone demande votre position, touchez « Autoriser ». Sinon le trajet part du premier panneau.</p>'],
  g>2&&["Nombre d'affiches par panneau",'image',"<p>Touchez un panneau, puis <b>+</b> ou <b>−</b> à côté de « Affiches à prévoir ».</p><p>L'onglet <b>Tournée</b> fait le total à emporter.</p>"],
  g>1&&['Retirer une affiche','trash-2',liste(['Touchez le panneau.','Sous l’affiche, touchez <b>« Retirer cette affiche »</b>.','Touchez <b>« Retirer »</b> pour confirmer.'])+'<p>Le panneau redevient vide.</p>'],
@@ -516,9 +531,9 @@ $('ai').addEventListener('toggle',e=>{const d=e.target;if(!d.dataset.o)return;if
 let GE=[],gi=0;
 const guideSi=()=>{if(!lit('affguide',0)&&ready&&!inv&&!document.body.classList.contains('out')&&!document.querySelector('dialog[open]')&&!pick&&!placing)setTimeout(guide,500)};
 function guide(){if(document.querySelector('dialog[open]')||document.body.classList.contains('out'))return;tait();if(vue!='carte')aller('carte');const g=R(),nav=v=>()=>document.querySelector(`#nav [data-v=${v}]`);
- const pres=()=>{const m=$('map').getBoundingClientRect(),cx=m.left+m.width/2,cy=m.top+m.height*.52,D=[...document.querySelectorAll('#map .tp > *')].map(e=>{const b=e.getBoundingClientRect();return[Math.hypot(b.left+b.width/2-cx,b.top+b.height/2-cy),e,b]}).filter(([,,b])=>b.top>m.top+150&&b.bottom<m.bottom-110&&b.left>m.left+8&&b.right<m.right-8).sort((a,b)=>a[0]-b[0]);return D[0]?.[1]};
+ const pres=()=>{const m=$('map').getBoundingClientRect(),cx=m.left+m.width/2,cy=m.top+m.height*.52,D=[...document.querySelectorAll('#map .tp > *, #map .vrond')].map(e=>{const b=e.getBoundingClientRect();return[Math.hypot(b.left+b.width/2-cx,b.top+b.height/2-cy),e,b]}).filter(([,,b])=>b.top>m.top+150&&b.bottom<m.bottom-110&&b.left>m.left+8&&b.right<m.right-8).sort((a,b)=>a[0]-b[0]);return D[0]?.[1]};
  GE=[{t:`Bienvenue${moi?.nom?', '+moi.nom:''}`,h:"<p>On vous montre l'essentiel. Ça prend une minute.</p>",s:'Commencer',p:'Passer'},
-  {t:'Chaque petit panneau est un endroit où coller',h:`<ul class="leg">${leg(panneau('never'),'<b>Vide</b> : à faire')}${leg(panneau('ok'),'<b>Vert</b> : affiche en place')}${leg(panneau('old'),'<b>Rose</b> : à recoller')}</ul>`,c:pres,carte:1},
+  {t:document.querySelector('#map .vrond')?'Chaque rond est une ville. Touchez-le':'Chaque petit panneau est un endroit où coller',h:`${document.querySelector('#map .vrond')?'<p>Vous verrez alors ses panneaux :</p>':''}<ul class="leg">${leg(panneau('never'),'<b>À coller</b>')}${leg(panneau('ok'),'<b>En place</b>')}${leg(panneau('old'),'<b>À refaire</b>')}</ul>`,c:pres,carte:1},
   g>1?{t:"Vous venez de coller ? Dites-le ici",h:`<p>Touchez le panneau, puis l'affiche, puis le bouton bleu. C'est tout.</p><div class="mime" aria-hidden="true"><div>${[...names(),'A','B','C'].slice(0,3).map((n,i)=>`<span class="${i?'':'ch1'}">${affiche(n)}</span>`).join('')}</div><span class="go">J'ai collé ici</span></div>`}:null,
   {t:'Plusieurs panneaux à faire ?',h:"<p>Choisissez-les dans l'onglet <b>Tournée</b>. L'appli trouve le chemin le plus court et l'ouvre dans Google Maps.</p>",c:nav('tour')},
   {t:"Besoin d'aide ?",h:"<p>Tout est expliqué dans l'onglet <b>Aide</b>, étape par étape. Vous pourrez aussi y revoir cette visite.</p>",c:nav('aide')},

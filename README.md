@@ -49,6 +49,10 @@ L'onglet « Aide » explique chaque geste, selon le rôle de la personne. Après
 
 Sur iPhone, l'appli de l'écran d'accueil ne partage pas la connexion de Safari : il faut se reconnecter une fois.
 
+## Lisibilité
+
+L'appli s'adresse à des personnes âgées : pas de petit texte (14 px au moins, sauf sur les écrans très étroits), pas d'abréviation, trois états écrits en toutes lettres (« À coller », « À refaire », « En place »). De loin, la carte montre un rond par ville avec son nombre de panneaux ; on touche le rond pour voir les panneaux.
+
 ## Nombre d'affiches
 
 Un responsable indique dans la fiche de chaque panneau combien d'affiches prévoir (champ `nb`, de 1 à 99). Sans nombre, l'appli affiche « ? » et n'invente rien. L'onglet Tournée fait le total à emporter.
