@@ -137,6 +137,7 @@ body.placer :is(#haut,#outils,#bas,#ici),body.vise #haut{visibility:hidden}
 .jauge{display:flex;gap:4px}.jauge i{flex:1;height:8px;border-radius:4px;background:var(--trait)}.jauge i.ok{background:#14865F}
 .ppi{margin:0;font-size:18px;line-height:1.4}.parts{list-style:none;margin:0;padding:0;display:grid}.parts li{display:flex;flex-wrap:wrap;align-items:center;gap:10px 12px;padding:14px 0;border-top:1px solid var(--trait)}.parts .tx{flex:1 1 160px;min-width:0}.parts strong{display:flex;align-items:center;gap:6px;font:700 19px/1.25 var(--titre)}.parts small{display:block;font-size:16.5px;line-height:1.35;color:var(--doux)}.parts .go{flex:1 1 100%}.parts .fini strong{color:#14865F;color:light-dark(#0F6E4D,#6FD3AC)}.parts .fini .i{width:20px;height:20px;stroke-width:3}
 .etapes .tpart{display:block;margin:18px 0 4px;font:700 19px/1.25 var(--titre)}.etapes .tpart:first-child{margin-top:0}.etapes .tpart::before{content:none!important}
+.bilan{margin:0 0 8px;font-size:17px;line-height:1.35}.etapes .tr{color:var(--bleu)!important;font-weight:600}
 .etapes{list-style:none;padding:0;margin:22px 0 0}
 .etapes li{position:relative;display:grid;grid-template-columns:34px minmax(0,1fr);gap:4px;align-items:start}
 .etapes li:not(:last-child)::before{content:"";position:absolute;left:16px;top:44px;bottom:-14px;border-left:3px dotted light-dark(#AEBAE3,#4A5794)}
@@ -203,6 +204,7 @@ body.pick #nav{display:grid;visibility:hidden}
 .tu input:checked~.af{box-shadow:0 0 0 3px var(--carte),0 0 0 6px var(--bleu)}.tu input:checked~b{color:var(--bleu)}.tu input:focus-visible~.af{outline:3px solid var(--encre);outline-offset:7px}
 .tu .co{position:absolute;top:-6px;right:-6px;display:none;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--bleu);color:var(--sur);border:2px solid var(--carte)}.tu .co .i{width:15px;stroke-width:3.5}.tu input:checked~.co{display:grid}
 .st{scroll-margin-top:40px;margin:20px 0 12px;font:700 19px/1.2 var(--titre)}
+.ot{border:0;background:none;padding:0;font:inherit}.tu.ot .co{display:grid;background:#C4314B;color:#fff}#gaf .doux{margin:0 0 14px}#gaf .sec{width:100%;margin-top:16px}
 .vue .tus{grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:18px 14px;padding:0 4px}
 #fi .bas{position:sticky;bottom:calc(-22px - var(--bs));z-index:2;margin:16px -20px 0;padding:4px 20px 10px;background:linear-gradient(transparent,var(--carte) 12px)}
 .phot{display:grid;justify-items:center;gap:14px;margin-top:14px}.phot .af{width:150px;aspect-ratio:3/4;border-radius:14px;box-shadow:0 0 0 1px var(--trait)}.phot .sec{position:relative;width:100%}#afi{position:absolute;inset:0;width:100%;height:100%;min-height:0;opacity:0;cursor:pointer;font-size:18px}
