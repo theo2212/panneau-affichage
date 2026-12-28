@@ -16,7 +16,8 @@ begin
     raise exception using errcode = 'PT400', message = 'Demande invalide.';
   end if;
   if jsonb_typeof(data) = 'null' then data := null; end if;
-  if chemin not like 'remarques/%' then m := prive.moi(3); end if;
+  -- Un colleur peut indiquer le nombre d'affiches d'un panneau, et rien d'autre.
+  if chemin not like 'remarques/%' and not coalesce(chemin like 'panels/%' and data ? 'nb' and data - 'nb' = '{}'::jsonb, false) then m := prive.moi(3); end if;
   perform pg_advisory_xact_lock(hashtext(chemin));
   select d.data into v from prive.docs d where d.chemin = app_ecrire.chemin;
 
@@ -26,6 +27,14 @@ begin
         raise exception using errcode = 'PT409', message = 'Ce panneau ne peut pas être effacé.';
       end if;
       return prive.ranger(chemin, null);
+    end if;
+    if m.role = 'colleur' then
+      if v ->> 'k' = 'x' or (select o.lieu from prive.ou_est(substr(chemin, 8), coalesce(v, '{}')) o) is null then
+        raise exception using errcode = 'PT409', message = 'Ce panneau n''existe plus.';
+      end if;
+      if coalesce(data ->> 'nb', '1') !~ '^[1-9][0-9]?$' then
+        raise exception using errcode = 'PT400', message = 'Demande invalide.';
+      end if;
     end if;
     n := jsonb_strip_nulls(coalesce(v, '{}') || (data - 'h' - 'hx'));
     return prive.ranger(chemin, n);

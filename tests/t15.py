@@ -68,7 +68,7 @@ with sync_playwright() as p:
     # panneau par panneau, tout est connu
     a.click('#nav [data-v=tour]');W(a);a.locator('[data-t=mod] >> visible=true').click();W(a);T('mode choix : bouton caché',not vis(a,'#ici'));a.click('#pcalc');a.wait_for_selector('#em[open]',timeout=15000);W(a);T('tout connu',a.locator('#emc [data-em]').count()==0 and tx(a,'#emn')=='11 affiches' and not vis(a,'#emm'));a.screenshot(path=SH+'em3.png');a.keyboard.press('Escape');W(a)
     # rien de connu, colleur
-    k.click('#bas [data-t=villes]');W(k);k.click('#vll [data-vi=Breuillet]');k.click('#vll [data-vi="Égly"]');k.click('#vlg');k.wait_for_selector('#em[open]',timeout=15000);W(k);T('colleur',not vis(k,'#emn') and 'les 6 panneaux' in tx(k,'#emm') and 'responsable' in tx(k,'#emm') and k.locator('#emc [data-d]').count()==0,tx(k,'#em'));k.screenshot(path=SH+'em4.png');k.click('#em .go');W(k)
+    k.click('#bas [data-t=villes]');W(k);k.click('#vll [data-vi=Breuillet]');k.click('#vll [data-vi="Égly"]');k.click('#vlg');k.wait_for_selector('#em[open]',timeout=15000);W(k);T('colleur',not vis(k,'#emn') and 'les 6 panneaux' in tx(k,'#emm') and 'Indiquez-le ici' in tx(k,'#emm') and k.locator('#emc [data-d]').count()==12,tx(k,'#em'));k.screenshot(path=SH+'em4.png');k.click('#em .go');W(k)
     # reprise depuis la page tournée
     sql("update prive.docs set data=data-'nb' where chemin='panels/m-lardy-3'");a.reload();W(a,1500);a.click('#nav [data-v=tour]');W(a);a.screenshot(path=SH+'tour.png');a.click('[data-t=aff]');W(a);T('compléter','1 autre panneau' in tx(a,'#emm') and tx(a,'#ems')=='');a.click('#em .go');W(a)
     a.click('#nav [data-v=aide]');W(a);T('aide','Ajouter un panneau ici' in N(a.content()))

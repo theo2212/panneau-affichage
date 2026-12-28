@@ -23,5 +23,13 @@ T('ou_est inconnu',un("select coalesce(ville,'-') from prive.ou_est('z-lardy-1',
 s,d=R('karim','app_coller',{'panneau':'o-lardy-1','affiche':'Rassemblement national'});T('coller',s==200 and d['h'][0]['n']=='Karim',(s,d))
 s,d=R('karim','app_mes_donnees');T('mes données',s==200 and 'rue Officielle' in json.dumps(d,ensure_ascii=False),(s,str(d)[:500]))
 s,d=R('rene','app_ecrire',{'chemin':'panels/o-lardy-1','data':{'k':'x','kp':'o'}});T('supprimer',s==200 and d['k']=='x' and len(d['h'])==1)
+# le nombre d'affiches : un colleur le règle, et rien d'autre
+N=lambda q,i,d:E(q,d,'panels/'+i)
+s,d=N('karim','m-lardy-2',{'nb':3});T('colleur : nombre',s==200 and d=={'nb':3},(s,d));s,d=N('karim','o-lardy-2',{'nb':2});T('colleur : officiel',s==200 and d['nb']==2,(s,d))
+R('rene','app_ecrire',{'chemin':'panels/m-lardy-2','data':{'note':'gardée'}});R('karim','app_coller',{'panneau':'m-lardy-2','affiche':'Rassemblement national'});s,d=N('karim','m-lardy-2',{'nb':4});T('garde le reste',d['nb']==4 and d['note']=='gardée' and len(d['h'])==1,(s,d));s,d=N('karim','m-lardy-2',{'nb':None});T('colleur : efface le nombre',s==200 and 'nb' not in d and d['note']=='gardée',(s,d))
+for m in({'nb':3,'note':'x'},{'nb':3,'k':'x'},{'nb':3,'la':1,'lo':2},{'note':'x'},{'k':'x'},{'c':'Lardy','p':'x'},{},{'nb':1,'h':[]},None):s,d=N('karim','m-lardy-2',m);T(f'colleur refusé {m}',s==403,(s,d))
+for v in(0,-1,100,1.5,'3 ','abc','',True,[1],{'a':1}):s,d=N('karim','m-lardy-2',{'nb':v});T(f'nombre refusé {v!r}',s==400,(s,d))
+for i in('m-inconnu-1','p-rien','z-lardy-1','m-lardy-99','o-lardy-1'):s,d=N('karim',i,{'nb':2});T('pas de panneau '+i,s==409,(s,d))
+T('lecteur refusé',N('lucie','m-lardy-2',{'nb':2})[0]==403);T('rien créé',un("select count(*) from prive.docs where chemin in('panels/m-inconnu-1','panels/p-rien','panels/z-lardy-1','panels/m-lardy-99')")=='0')
 T('autres chemins',R('rene','app_ecrire',{'chemin':'mairies/egly','data':{'s':'done','at':1}})[0]==200 and R('rene','app_ecrire',{'chemin':'panels/p-x1','data':{'c':'Égly','p':'x'}})[0]==200)
 print('ok',api.ok,'echecs',api.ko)
