@@ -2,6 +2,9 @@
 {
 const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const ico=(n,c='')=>`<svg class="i ${c}" aria-hidden="true"><use href="#i-${n}"/></svg>`;
+// Version d'essai : le même code, à une autre adresse, avec une copie des données (supabase/essai.sql). Rien n'y touche la vraie appli.
+const ESSAI=/^panneau-affichage-essai\b/.test(location.hostname),VRAIE='https://panneau-affichage.onrender.com/';
+if(ESSAI){document.body.classList.add('essai');document.title='ESSAI, tournée d\'affichage';for(const[q,a,v]of[['link[rel=manifest]','href','essai.webmanifest'],['link[rel=icon]','href','icones/essai-192.png'],['link[rel=apple-touch-icon]','href','icones/essai-180.png'],['meta[name=apple-mobile-web-app-title]','content','ESSAI']])document.querySelector(q).setAttribute(a,v)}
 // Ne redessine que ce qui a changé : pas de clignotement, et la position de lecture est gardée.
 // Espaces insécables devant ? ! : ; » et après « : la ponctuation ne passe jamais seule à la ligne.
 const fr=t=>String(t).replace(/ ([?!:;»])/g,'\u00a0$1').replace(/« /g,'«\u00a0');
@@ -99,7 +102,7 @@ const flou=x=>x.k=='s'||!!x.pos?.[2];
 
 // ---- Navigation
 const SOUS=['classement','officiels','alertes','affiches','remarques','mairies','comptes','sources'],VUES=['carte','liste','tour','aide','plus',...SOUS];
-const permis=v=>VUES.includes(v)&&(v!='mairies'||R()>2)&&(v!='comptes'||R()>3)&&(v!='officiels'||parleOff());
+const permis=v=>VUES.includes(v)&&(v!='mairies'||R()>2)&&(v!='comptes'||R()>3&&!ESSAI)&&(v!='alertes'||!ESSAI)&&(v!='officiels'||parleOff());
 // Sur grand écran la carte est toujours là : son onglet devient la liste.
 const ici=v=>{v=permis(v)?v:'carte';return v=='carte'&&large.matches?'liste':v};
 let dv='carte'; // dernier écran utile, joint aux remarques
@@ -384,7 +387,7 @@ function jeton(mort){if(S&&!mort&&frais(S))return Promise.resolve(S.a);
    try{const w=sess(await http('POST','/auth/v1/token?grant_type=refresh_token',{refresh_token:v.r}));garder(w);return w.a}
    catch(e){throw e.s>=400&&e.s<500&&e.s!=429?fin():e}};
   return navigator.locks?navigator.locks.request('affsess',go):go()})().finally(()=>rf=null)}
-async function api(f,a={}){const go=t=>http('POST','/rest/v1/rpc/'+f,a,t);
+async function api(f,a={}){const go=t=>http('POST','/rest/v1/rpc/'+(ESSAI?'essai_':'')+f,a,t);
  try{const t=await jeton();try{return await go(t)}catch(e){if(e.s!=401||e.c.startsWith('PT'))throw e;return await go(await jeton(t))}}
  catch(e){if(S&&(e.out||e.c=='PT401')){e.out=true;partir('Vous êtes déconnecté. Reconnectez-vous. Si ça ne marche plus, demandez à votre administrateur.')}throw e}}
 const rate=e=>{if(e.out)return;say(e.c?.startsWith('PT')?e.message:'Non enregistré. Vérifiez la connexion et réessayez.');if(e.c=='PT403')load()};
@@ -505,8 +508,8 @@ async function calc(ids,back,bilan){if(busy)return;const M=byId(),X=ids.map(i=>M
 const TAILLES=[['','Normal'],['g','Grand'],['tg','Très grand']];let taille=lit('afftaille','');
 const grossir=()=>{if(taille)document.documentElement.dataset.t=taille;else delete document.documentElement.dataset.t};grossir();
 function plusUI(){const[lu0,tr]=nbR(),t=MA.filter(m=>!finie(m)).length,l=(v,i,x,d,c)=>`<button class="r" data-v="${v}"><span class="ic">${ico(i)}</span><span class="tx"><strong>${x}</strong><small>${d}</small></span>${c||''}${ico('chevron-right')}</button>`;
- peindre($('v-plus'),`<header class="tete"><h1>Plus</h1></header><button class="r profil" data-compte><span class="moi">${esc(initiales())}</span><span class="tx"><strong>${esc(moi?.nom||'Mon compte')}</strong><small>Mon compte et mon mot de passe</small></span>${ico('chevron-right')}</button>
- <div class="groupe">${l('classement','trophy','Classement des colleurs','Qui a collé le plus ce mois-ci')}${parleOff()?l('officiels','flag','Panneaux officiels',campagne()=='avant'?`Pour la présidentielle, à partir du ${jour(CAMP.d+'T12:00')}`:'Les règles et votre affiche'):''}${l('alertes','bell','Mes alertes','Être prévenu quand une affiche est arrachée ou recouverte')}${l('remarques','message-square-text','Proposer une amélioration','Poser une question, donner une idée',lu0?`<b class="nv">${s_(lu0,'réponse')}</b>`:tr?`<b class="nv">${tr} à traiter</b>`:'')}${l('affiches','image','Affiches',R()>2?'Ajouter vos affiches en photo':'Voir les affiches et les partis')}${R()>2?l('mairies','landmark','Mairies',t?`${s_(t,'mairie')} à suivre`:'Toutes ont répondu'):''}${R()>3?l('comptes','users-round','Comptes',"Inviter des personnes, choisir leurs droits",dem?`<b class="nv">${s_(dem,'demande')}</b>`:''):''}</div>
+ peindre($('v-plus'),`<header class="tete"><h1>Plus</h1></header>${ESSAI?`<p class="info"><b>Vous êtes dans la version d'essai.</b> Touchez à tout, rien ne change dans la vraie appli. Les comptes et les alertes se règlent seulement dans <a href="${VRAIE}">la vraie appli</a>.</p>`:''}<button class="r profil" data-compte><span class="moi">${esc(initiales())}</span><span class="tx"><strong>${esc(moi?.nom||'Mon compte')}</strong><small>Mon compte et mon mot de passe</small></span>${ico('chevron-right')}</button>
+ <div class="groupe">${l('classement','trophy','Classement des colleurs','Qui a collé le plus ce mois-ci')}${parleOff()?l('officiels','flag','Panneaux officiels',campagne()=='avant'?`Pour la présidentielle, à partir du ${jour(CAMP.d+'T12:00')}`:'Les règles et votre affiche'):''}${ESSAI?'':l('alertes','bell','Mes alertes','Être prévenu quand une affiche est arrachée ou recouverte')}${l('remarques','message-square-text','Proposer une amélioration','Poser une question, donner une idée',lu0?`<b class="nv">${s_(lu0,'réponse')}</b>`:tr?`<b class="nv">${tr} à traiter</b>`:'')}${l('affiches','image','Affiches',R()>2?'Ajouter vos affiches en photo':'Voir les affiches et les partis')}${R()>2?l('mairies','landmark','Mairies',t?`${s_(t,'mairie')} à suivre`:'Toutes ont répondu'):''}${R()>3&&!ESSAI?l('comptes','users-round','Comptes',"Inviter des personnes, choisir leurs droits",dem?`<b class="nv">${s_(dem,'demande')}</b>`:''):''}</div>
  <h2 class="gt">Réglages</h2><div class="groupe"><div class="r taille"><span class="ic">${ico('a-large-small')}</span><span class="tx"><strong>Taille du texte</strong></span><div class="ta" role="group" aria-label="Taille du texte">${TAILLES.map(([k,n])=>`<button data-ta="${k}" aria-pressed="${k==taille}">${n}</button>`).join('')}</div></div>
  <label class="r regl"><span class="ic">${ico('timer-reset')}</span><span class="tx"><strong>Affiche à refaire après</strong></span><select id="days">${[7,14,21,30].map(j=>`<option value="${j}" ${j==jours?'selected':''}>${j} jours</option>`).join('')}</select></label></div>
  <div class="groupe"><button class="r" data-vd><span class="ic">${ico('shield-check')}</span><span class="tx"><strong>Vos données</strong><small>Ce que l'appli garde sur vous, et comment l'effacer</small></span>${ico('chevron-right')}</button>${l('sources','info',"D'où vient la liste",'Sources et règles à respecter')}</div><p class="pied">Les 47 communes de la 3e circonscription de l'Essonne, et Ollainville.</p>`)}

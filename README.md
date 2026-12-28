@@ -13,6 +13,21 @@ Sans étape de build : Render sert le dossier `public/`.
 - `supabase/schema.sql`, puis `supabase/comptes.sql`, puis `supabase/affiches.sql`, puis `supabase/remarques.sql`, puis `supabase/retirer.sql`, puis `supabase/adresses.sql`, puis `supabase/alertes.sql` (avec l'extension `pg_net`), puis `supabase/groupe.sql`, puis `supabase/rgpd.sql` (avec l'extension `pg_cron`), puis `supabase/officiels.sql`, puis `supabase/repartition.sql` : la base. Les données sont dans un schéma privé, accessible seulement par des fonctions SQL qui vérifient les droits de la personne connectée.
 - `supabase/functions/comptes/` : la fonction serveur qui crée un compte à partir d'une invitation, ou change un mot de passe oublié.
 
+## Vraie appli et version d'essai
+
+| | Vraie appli | Version d'essai |
+| --- | --- | --- |
+| Branche | `main` | `develop` |
+| Adresse | panneau-affichage.onrender.com | panneau-affichage-essai.onrender.com |
+| Données | schéma `prive`, fonctions `app_…` | schéma `prive_essai`, fonctions `essai_app_…` |
+| Qui entre | tous les membres | les administrateurs, avec le même identifiant |
+
+1. **Toute modification se fait sur `develop`.** Le site d'essai se met à jour tout seul, avec un bandeau orange.
+2. Une modification de la base s'écrit dans `supabase/`, puis s'applique d'abord à l'essai (mêmes instructions, avec `prive_essai.` et `public.essai_app_…`).
+3. Une fois validée par l'équipe : la même modification sur la vraie base, puis `develop` est fusionnée dans `main`.
+
+`supabase/essai.sql` refait une copie neuve de la vraie appli vers l'essai. Le code est le même des deux côtés : `ESSAI`, au début de `app.js`, reconnaît l'adresse. Les comptes, les invitations et les alertes n'existent que dans la vraie appli. Les deux partagent la connexion, mais l'essai ne supprime jamais un compte.
+
 ## Comptes et droits
 
 Personne ne peut s'inscrire seul. Un administrateur crée un lien d'invitation dans l'onglet « Comptes ». Le lien sert une fois et expire au bout de 7 jours (2 jours pour un nouveau mot de passe).
