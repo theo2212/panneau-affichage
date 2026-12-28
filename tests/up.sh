@@ -27,7 +27,7 @@ $Q -U postgres -d postgres <<'S'
 create schema net; create table net.appels (id serial primary key, url text, fait boolean default false);
 create function net.http_post(url text, body jsonb default '{}', params jsonb default '{}', headers jsonb default '{}', timeout_milliseconds int default 5000) returns bigint language sql as $$ insert into net.appels(url) values (url) returning id::bigint $$;
 S
-$Q -U postgres -d postgres -f $RACINE/supabase/schema.sql && $Q -U postgres -d postgres -f $RACINE/supabase/comptes.sql && $Q -U postgres -d postgres -f $RACINE/supabase/affiches.sql && $Q -U postgres -d postgres -f $RACINE/supabase/remarques.sql && $Q -U postgres -d postgres -f $RACINE/supabase/retirer.sql && $Q -U postgres -d postgres -f $RACINE/supabase/adresses.sql && { [ ! -f $RACINE/supabase/alertes.sql ] || $Q -U postgres -d postgres -f $RACINE/supabase/alertes.sql; } && $Q -U postgres -d postgres -f $T/base.sql || exit 1
+$Q -U postgres -d postgres -f $RACINE/supabase/schema.sql && $Q -U postgres -d postgres -f $RACINE/supabase/comptes.sql && $Q -U postgres -d postgres -f $RACINE/supabase/affiches.sql && $Q -U postgres -d postgres -f $RACINE/supabase/remarques.sql && $Q -U postgres -d postgres -f $RACINE/supabase/retirer.sql && $Q -U postgres -d postgres -f $RACINE/supabase/adresses.sql && { [ ! -f $RACINE/supabase/alertes.sql ] || $Q -U postgres -d postgres -f $RACINE/supabase/alertes.sql; } && $Q -U postgres -d postgres -f $RACINE/supabase/groupe.sql && $Q -U postgres -d postgres -f $T/base.sql || exit 1
 cat > pgrst.conf <<C
 db-uri = "postgres://authenticator@127.0.0.1:5544/postgres"
 db-schemas = "public"

@@ -1,5 +1,6 @@
 // Accepte une invitation : crée le compte, ou change le mot de passe.
-// Publique (verify_jwt = false) : le jeton du lien, à usage unique, fait foi. Il est vérifié dans la base.
+// Publique (verify_jwt = false) : le jeton du lien fait foi. Il est vérifié dans la base. Un lien personnel sert une fois.
+// Un lien de groupe sert à plusieurs personnes, mais les comptes créés n'ont aucun droit tant qu'un administrateur n'a pas répondu.
 const URL_ = Deno.env.get('SUPABASE_URL')!;
 const SITE = Deno.env.get('SITE') ?? 'https://panneau-affichage.onrender.com';
 const CLE = (() => {
@@ -69,7 +70,8 @@ Deno.serve(async (req: Request) => {
     const voulu = String(b.identifiant ?? '').trim().toLowerCase();
     let m = mauvais(mdp, voulu);
     if (m) throw new Refus(400, m);
-    const p = await rpc('srv_prendre', { jeton, identifiant: voulu || null });
+    const p = await rpc('srv_prendre', { jeton, identifiant: voulu || null, nom: String(b.nom ?? '').slice(0, 200) });
+    const suite = p.jeton ?? jeton; // lien de groupe : l'inscription a son propre jeton
     let neuf: string | null = null;
     try {
       m = mauvais(mdp, p.identifiant);
@@ -78,10 +80,10 @@ Deno.serve(async (req: Request) => {
         const u = await api('POST', '/auth/v1/admin/users', { email: p.identifiant + '@panneau-affichage.invalid', password: mdp, email_confirm: true });
         neuf = u.id;
       } else await api('PUT', '/auth/v1/admin/users/' + p.membre, { password: mdp });
-      await rpc('srv_finir', { jeton, utilisateur: neuf });
+      await rpc('srv_finir', { jeton: suite, utilisateur: neuf });
     } catch (e: any) {
       if (neuf) await api('DELETE', '/auth/v1/admin/users/' + neuf).catch(() => {});
-      await rpc('srv_rendre', { jeton }).catch(() => {});
+      await rpc('srv_rendre', { jeton: suite }).catch(() => {});
       if (e.code === 'weak_password') throw new Refus(400, 'Ce mot de passe est trop facile à deviner.');
       if (e.code === 'email_exists') throw new Refus(409, 'Cet identifiant est déjà pris.');
       throw e;

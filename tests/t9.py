@@ -39,7 +39,7 @@ with sync_playwright() as p:
     # ouvert dans Messenger
     m=tel(b,'fb',guide=True,user_agent=IPH.replace(' Safari/604.1','')+' [FBAN/MessengerForiOS]');inscrit(m,'Josette','responsable');T('dans une autre appli','ouverte dans une autre appli' in tx(m,'#in') and m.locator('#in .pas').count()==0,tx(m,'#in'))
     # ordinateur : pas d'écran d'installation, visite directe ; admin
-    o=tel(b,'pc',1280,800,False,guide=True);inscrit(o,'Admin','admin');T('ordinateur',not vis(o,'#in') and o.locator('#gd[open]').count()==1);L=visite(o);T('visite ordinateur',len(L)==5,L);o.click('#nav [data-v=aide]');W(o);T('aide admin',o.locator('.fos details').count()==16+len(AL) and "Inviter quelqu'un" in tx(o,'#ai'),o.locator('.fos details').count())
+    o=tel(b,'pc',1280,800,False,guide=True);inscrit(o,'Admin','admin');T('ordinateur',not vis(o,'#in') and o.locator('#gd[open]').count()==1);L=visite(o);T('visite ordinateur',len(L)==5,L);o.click('#nav [data-v=aide]');W(o);T('aide admin',o.locator('.fos details').count()==17+len(AL) and "Inviter un groupe WhatsApp" in tx(o,'#ai'),o.locator('.fos details').count())
     # nouveau mot de passe : pas d'écran d'installation
     g=sql("select prive.nouveau_lien('mdp','Gérard',null,(select id from prive.membres where identifiant='gerard'),null)").stdout.strip();a.goto('about:blank');a.goto(U+'#invitation='+g);W(a,700);a.fill('#np','autre-essai-local-9');a.click('#nb');W(a,1500);T('mot de passe : direct',vis(a,'#app') and not vis(a,'#in'))
     # petits écrans et passer

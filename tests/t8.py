@@ -27,7 +27,7 @@ with sync_playwright() as p:
     T('pas de débord',a.evaluate('document.documentElement.scrollWidth')<=390)
     # inviter
     def inviter(nom,role):
-        sous(a,'comptes');a.fill('#ivn',nom);a.select_option('#ivr',role);a.click('#ivf button')
+        sous(a,'comptes');vis(a,'#ivn') or a.click('#ivd1 summary');a.fill('#ivn',nom);a.select_option('#ivr',role);a.click('#ivf button')
         if role=='admin':a.click('#cfy')
         a.wait_for_selector('#lk[open]');l=a.input_value('#ivu');a.click('#ivc');W(a,150);T('copié',a.evaluate('navigator.clipboard.readText()')==l and toast(a)=='Lien copié.');a.click('#lk [data-fermer]');W(a,350);return l
     c=tel(b,'colleur');creer(c,inviter('Jean-Luc <b>','colleur'));T('id proposé',True);c.click('#who');W(c);T('compte',tx(c,'#act')=='Jean-Luc <b>' and tx(c,'#acp').replace('\u00a0',' ')=='Identifiant : jean.luc.b. Rôle : colleur.',tx(c,'#ac'));c.keyboard.press('Escape');W(c)

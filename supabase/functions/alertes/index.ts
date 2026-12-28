@@ -69,6 +69,7 @@ async function signature(k: { publique: string; privee: CryptoKey }, adresse: st
 
 function message(a: any) {
   if (a.type === 'essai') return { titre: 'Les alertes marchent', corps: 'Vous recevrez un message comme celui-ci quand une affiche sera arrachée ou recouverte dans vos villes.' };
+  if (a.type === 'demande') return { titre: 'Une personne attend votre accord', corps: `${a.par} a créé son compte. Touchez pour choisir ce qu'elle pourra faire.`, page: 'comptes' };
   const nb = a.nb ? ` Prévoir ${a.nb} affiche${a.nb > 1 ? 's' : ''}.` : '', par = a.par ? ` Signalé par ${a.par}.` : '';
   return a.type === 'arrachee'
     ? { titre: `${a.ville} : affiche arrachée`, corps: `${a.lieu}. L'affiche ${a.affiche} n'est plus là.${nb}${par}`, panneau: a.panneau }
