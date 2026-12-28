@@ -10,7 +10,7 @@ Sans étape de build : Render sert le dossier `public/`.
 - `public/polices/` : Figtree et Bricolage Grotesque (licence OFL). Icônes : Lucide (licence ISC).
 - `public/icones/` : l'icône de l'appli. C'est le logo du parti, utilisé à sa demande : il lui appartient et n'est pas libre de droits.
 - Tournées : l'ordre des panneaux est calculé dans la page (exact jusqu'à 12 panneaux, optimisé au-delà) avec les temps de route du service FOSSGIS (`routing.openstreetmap.de`, usage modéré, une requête par seconde), puis ouvert dans Google Maps. Google Maps accepte 9 arrêts par trajet, arrivée comprise : au-delà, le trajet est coupé en parties de même taille (`parties`). Chacun peut choisir sur son téléphone HERE WeGo, qui prend 50 arrêts d'un coup (`lienHere`).
-- `supabase/schema.sql`, puis `supabase/comptes.sql`, puis `supabase/affiches.sql`, puis `supabase/remarques.sql`, puis `supabase/retirer.sql`, puis `supabase/adresses.sql`, puis `supabase/alertes.sql` (avec l'extension `pg_net`), puis `supabase/groupe.sql`, puis `supabase/rgpd.sql` (avec l'extension `pg_cron`), puis `supabase/officiels.sql` : la base. Les données sont dans un schéma privé, accessible seulement par des fonctions SQL qui vérifient les droits de la personne connectée.
+- `supabase/schema.sql`, puis `supabase/comptes.sql`, puis `supabase/affiches.sql`, puis `supabase/remarques.sql`, puis `supabase/retirer.sql`, puis `supabase/adresses.sql`, puis `supabase/alertes.sql` (avec l'extension `pg_net`), puis `supabase/groupe.sql`, puis `supabase/rgpd.sql` (avec l'extension `pg_cron`), puis `supabase/officiels.sql`, puis `supabase/repartition.sql` : la base. Les données sont dans un schéma privé, accessible seulement par des fonctions SQL qui vérifient les droits de la personne connectée.
 - `supabase/functions/comptes/` : la fonction serveur qui crée un compte à partir d'une invitation, ou change un mot de passe oublié.
 
 ## Comptes et droits
@@ -40,7 +40,9 @@ L'ancien lien partagé (`#acces=<code>`) marche jusqu'à la première connexion 
 
 ## Affiches
 
-Une affiche est une photo ajoutée depuis le site, réduite sur le téléphone avant l'envoi (150 Ko au plus, sans lieu ni date de prise de vue) et gardée dans `prive.images`. Sans photo, le site dessine une feuille de couleur avec le sigle du parti.
+Une affiche est une photo ajoutée depuis le site, réduite sur le téléphone avant l'envoi (150 Ko au plus, sans lieu ni date de prise de vue) et gardée dans `prive.images`. Sans photo, le site dessine une feuille de couleur avec le sigle du parti. Un responsable peut supprimer un parti des choix pour tout le monde (`posters/parti-…` avec `off`) ; ses anciens collages restent.
+
+Un panneau peut attendre plusieurs affiches différentes : `na` donne le nombre de chacune, `nb` le total (ce qui manque dans `na` est « à répartir »). Un collage de plusieurs affiches d'un coup garde le détail dans `a`. Les deux partis de l'équipe sont dans `NOUS` (`app.js`) et `prive.amis()`.
 
 Les partis de `donnees.js` suivent une seule règle : au moins un député, ou un candidat déclaré à la présidentielle de 2027. Ils sont dans l'ordre alphabétique, avec une couleur de repère. Aucun logo ni affiche officielle n'est fourni avec le site.
 

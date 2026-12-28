@@ -15,7 +15,7 @@ with sync_playwright() as p:
     g.fill('#na','Angle rue Neuve et rue du Test');g.click('#sv');W(g,1000);d=doc('m-egly-2');T('corrigée','Adresse corrigée' in tx(g,'#tt') and d['p']=='Angle rue Neuve et rue du Test' and d['c']=='Égly' and 'la' not in d,(tx(g,'#tt'),d))
     nav('liste');L=tx(g,'#list');T('pas de doublon',g.locator('#list [data-id]').count()==n0 and g.locator('#list [data-id=m-egly-2]').count()==1 and 'rue du Test' in L and v not in L)
     g.reload();W(g,2000);nav('liste');g.click('#list [data-id=m-egly-2]');W(g);T('gardée','rue du Test' in tx(g,'#dlg'))
-    g.click('[data-a=mod]');W(g);g.fill('#fnb','4');g.click('#sv');W(g,900);d=doc('m-egly-2');T('nombre seul',d['nb']==4 and d['p'].endswith('Test') and 'Fiche enregistrée' in tx(g,'#tt'),d)
+    g.click('[data-a=mod]');W(g);[g.click('#fnr [data-p^="Rass"] [data-d="1"]') for _ in range(4)];g.click('#sv');W(g,900);d=doc('m-egly-2');T('nombre seul',d['nb']==4 and d['p'].endswith('Test') and 'Fiche enregistrée' in tx(g,'#tt'),d)
     nav('liste');g.click('#list [data-id=m-egly-2]');W(g);g.click('[data-a=mod]');W(g);g.select_option('#nc','Arpajon');g.click('#sv');W(g,900);T('ville',doc('m-egly-2')['c']=='Arpajon');g.click('#tu');W(g,900);T('annuler',doc('m-egly-2')['c']=='Égly',doc('m-egly-2'))
     # tournée
     nav('tour');g.click('#v-tour [data-t=villes]');W(g);g.click('#vll [data-vi="Lardy"]');g.click('#vll [data-vi="Égly"]');W(g,200);g.click('#vlg');W(g,5000);T('bilan',"km" in tx(g,'#ems') and 'min de route' in tx(g,'#ems'),tx(g,'#ems'))
