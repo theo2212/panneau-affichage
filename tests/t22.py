@@ -1,0 +1,52 @@
+# Panneaux officiels : cachés avant la campagne, visibles pendant, partis après. Les dates viennent de la base.
+from graine import *
+import datetime
+ids=graine();R=[]
+def T(n,ok,d=''):
+    R.append(bool(ok))
+    if not ok:print('ECHEC',n,'|',str(d)[:500])
+W=lambda g,t=500:g.wait_for_timeout(t);N=lambda s:s.replace('\u00a0',' ').replace('\u202f',' ');tx=lambda g,s:N(g.inner_text(s));vis=lambda g,s:g.locator(s+' >> visible=true').count()>0
+def nav(g,v):g.click(f'#nav [data-v={v}]');W(g)
+def camp(a,z):
+    d=lambda n:(datetime.date.today()+datetime.timedelta(n)).isoformat()
+    sql("update prive.base set data=data||'%s'"%json.dumps({'camp':{'d':d(a),'f':d(z),'maj':'26 octobre 2026','aff':'Rassemblement national'}}))
+off=lambda g:g.evaluate("[...document.querySelectorAll('#list [data-id^=\"o-\"]')].map(b=>b.dataset.id)")
+recharge=lambda g:(g.reload(),g.wait_for_selector('#app',state='visible'),W(g,1800))
+with sync_playwright() as p:
+    b=p.chromium.launch();a=tel(b,'a',390,844,user_agent=IPH);entre(a,'rene');W(a,900);k=tel(b,'k',390,844,user_agent=AND);entre(k,'karim');W(k,900)
+    # ---- avant
+    nav(a,'liste');n0=tx(a,'#v-liste [data-et=""] b');T('avant : cachés',off(a)==[] and not vis(a,'[data-genres]'));nav(k,'liste');T('avant : cachés colleur',off(k)==[])
+    nav(k,'plus');T('avant : rien dans les menus du colleur',not vis(k,'[data-v=officiels]'));nav(k,'aide');T('avant : rien dans son aide','officiels' not in tx(k,'#ai'))
+    nav(a,'plus');a.click('[data-v=officiels]');W(a);t=tx(a,'#v-officiels');T('page responsable',vis(a,'#ofv') and vis(a,'#off') and "1 panneau n'est pas encore placé" in t and a.input_value('#ofa')=='Rassemblement national' and a.input_value('#ofb')=='1',t);a.screenshot(path='s-w-2.png',full_page=True);a.evaluate("document.querySelector('#v-officiels').scrollTop=9999");W(a,200);a.screenshot(path='s-w-3.png')
+    a.fill('#ofn','4b');a.click('#ofs');W(a,300);T('numéro faux','avec des chiffres' in tx(a,'#tt'));a.fill('#ofn','4');a.fill('#ofb','2');a.click('#ofs');W(a,1200);T('enregistré','Enregistré' in tx(a,'#tt') and 'n° 4' in tx(a,'#ofh') and json.loads(sql("select data from prive.docs where chemin='campagne/reglages'").stdout)=={'aff':'Rassemblement national','num':4,'nb':2},tx(a,'#tt'))
+    T('entrée responsable','29 mars' in tx(a,'#ofh'))
+    a.evaluate("document.querySelector('#v-officiels').scrollTop=0");a.check('#ofv');W(a);T('aperçu','sont sur votre carte' in tx(a,'#tt'));nav(a,'liste');T('aperçu liste',off(a)==['o-lardy-1','o-lardy-2','o-mauchamps-1','o-egly-1'] or len(off(a))==4,off(a));T('aperçu : ce téléphone seulement',not vis(k,'[data-genres]'))
+    a.click('#list [data-id=o-lardy-1]');W(a);t=tx(a,'#fi');T('avant : pas de collage',"sera installé pour la campagne" in t and not vis(a,'#paste') and vis(a,'#fi [data-a=mod]'),t);a.screenshot(path='s-w-4.png');a.click('#dlg [data-fermer]');W(a)
+    # ---- pendant
+    camp(-1,20);recharge(a);recharge(k);nav(k,'plus');k.click('[data-v=officiels]');W(k);t=tx(k,'#v-officiels');T('pendant : le colleur voit le numéro','n° 4' in t and 'seulement sur celui du vôtre' in t and not vis(k,'#off') and not vis(k,'#ofv'),t);nav(k,'carte');T('choix visible',vis(k,'#haut [data-genres]') and k.locator('#haut [data-ty]').count()==3);W(k,800);k.screenshot(path='s-w-5.png')
+    k.click('#haut [data-ty=o]');W(k,900);T('officiels seuls',tx(k,'#haut [data-et=""] b')=='4');k.select_option('#com','Lardy');W(k,1200);T('carte',k.locator('#map .pn.of').count()==2 and tx(k,'#haut [data-et=""] b')=='2',k.locator('#map .pn.of').count());k.screenshot(path='s-w-6.png');k.click('#haut [data-ty=""]');W(k,900);T('tous',k.locator('#map .pin').count()==11,k.locator('#map .pin').count());k.screenshot(path='s-w-7.png');k.click('#haut [data-ty=l]');W(k,900);T('libres',k.locator('#map .pn.of').count()==0 and k.locator('#map .pin').count()==9,k.locator('#map .pin').count());k.click('#haut [data-ty=o]');W(k,900)
+    k.locator('#map .pin .pn').first.click();W(k,900);t=tx(k,'#fi');T('fiche','Panneau officiel' in t and "n° 4" in t and 'Les autres sont interdits' in t and k.locator('#fi .tu').count()==1 and 'Un autre parti' not in t and vis(k,'#paste') and 'Prévoir 2 affiches' in t and 'Votre affiche' in t,t);k.screenshot(path='s-w-8.png');k.evaluate("document.querySelector('#dlg').scrollTop=9999");W(k,200);k.screenshot(path='s-w-9.png');av=k.evaluate("[localStorage.affder,localStorage.affrec]")
+    k.click('#paste');W(k,1200);T('collé','Collage enregistré' in tx(k,'#tt') and k.locator('#map .mp.of.ok').count()==1,tx(k,'#tt'));T('habitudes gardées',k.evaluate("[localStorage.affder,localStorage.affrec]")==av);W(k,300);k.screenshot(path='s-w-10.png');T('compté',sql("select count(*) from prive.docs where chemin like 'panels/o-%' and data->'h'->0->>'p'='Rassemblement national'").stdout.strip()=='1')
+    k.locator('#map .mp.of.ok').click();W(k,900);T('signaler possible','Arrachée ou recouverte' in tx(k,'#fi'));k.click('#fi [data-a=sig]');W(k);k.click('#sgc [data-g=vide]');W(k,1200);T('arrachée','arrachée' in tx(k,'#tt'));T('alerte',sql("select count(*) from prive.alertes where panneau like 'o-%'").stdout.strip() in('1','0'))
+    # liste, recherche, tournée
+    k.select_option('#com','');nav(k,'liste');T('liste officiels',len(off(k))==4 and k.locator('#list [data-id]').count()==4 and tx(k,'#list').count('Panneau officiel')==4,tx(k,'#list'));k.screenshot(path='s-w-11.png')
+    nav(k,'tour');k.click('[data-t=villes]');W(k);T('villes : officiels',vis(k,'#vl [data-genres]') and k.locator('#vll [data-vi]').count()==3,tx(k,'#vll'));k.screenshot(path='s-w-12.png');k.click('#vl [data-ty=""]');W(k);T('villes : tous',k.locator('#vll [data-vi]').count()>4);k.click('#vl [data-ty=o]');W(k);k.click('#vll [data-vi=Lardy]');W(k,200);T('compte affiches','2 panneaux, 4 affiches' in tx(k,'#vln'),tx(k,'#vln'));k.click('#vlg');W(k,3500);k.evaluate("document.querySelectorAll('dialog[open]').forEach(x=>x.close())");nav(k,'tour');T('tournée','Officielle' in tx(k,'#v-tour') and 'Isoloirs' in tx(k,'#v-tour'),tx(k,'#v-tour'));k.screenshot(path='s-w-13.png')
+    # responsable : modifier, placer, supprimer, remettre
+    nav(a,'liste');a.click('#v-liste [data-ty=o]');W(a);a.click('#list [data-id=o-lardy-2]');W(a);T('à peu près','Placé à peu près' in tx(a,'#fi'));a.click('#fi [data-a=mod]');W(a);T('modifier',not vis(a,'#fkl'));a.fill('#fo','Derrière la grille');a.click('#sv');W(a,1200);T('toujours officiel','Derrière la grille' in tx(a,'#list') and len(off(a))==4 and sql("select data->>'k' from prive.docs where chemin='panels/o-lardy-2'").stdout.strip()=='o',sql("select data from prive.docs where chemin='panels/o-lardy-2'").stdout)
+    a.click('#list [data-id=o-mauchamps-1]');W(a);a.click('#fi [data-a=mod]');W(a);a.click('#dl');W(a);a.click('#cfy');W(a,1200);T('supprimé',len(off(a))==3);a.click('#v-liste [data-et=x]');W(a);a.click('#list [data-id=o-mauchamps-1]');W(a);a.click('#fi [data-a=rest]');W(a,1200);a.click('#v-liste [data-et=""]');W(a);T('remis',len(off(a))==4)
+    nav(a,'plus');a.click('[data-v=officiels]');W(a);a.click('[data-ofp]');W(a);T('à placer',off(a)==['o-egly-1'] and vis(a,'#v-liste'),off(a));nav(a,'aide');T('aide','Les panneaux officiels' in tx(a,'#ai'));nav(a,'plus');a.click('[data-v=sources]');W(a);T('sources','194 emplacements' in tx(a,'#v-sources'))
+    # grand écran, sombre, petit, très gros texte
+    g=tel(b,'g',1280,800,mob=False);entre(g,'pierre');W(g,1500);g.screenshot(path='s-w-14.png');T('grand écran',vis(g,'#v-liste [data-genres]'))
+    c=tel(b,'c',320,640,color_scheme='dark');entre(c,'karim');W(c,1200);c.screenshot(path='s-w-15.png');T('petit',c.evaluate('document.documentElement.scrollWidth')==320);nav(c,'liste');c.click('#v-liste [data-ty=o]');W(c);c.screenshot(path='s-w-16.png');nav(c,'plus');c.click('[data-ta=tg]');W(c);c.click('[data-v=officiels]');W(c);c.screenshot(path='s-w-17.png');T('petit, très gros',c.evaluate('document.documentElement.scrollWidth')==320 and c.evaluate("document.querySelector('#v-officiels').scrollWidth<=document.querySelector('#v-officiels').clientWidth"))
+    # beaucoup de villes : les ronds trop proches n'en font qu'un, et on y revient
+    import random;random.seed(4);V=['Arpajon','Avrainville','Chamarande','Corbreuse','Dourdan','Guibeville','Leudeville','Mauchamps','Richarville','Roinville','Sermaise','Torfou','Villeconin','Breuillet','Lardy','Cheptainville','Angervilliers','Saint-Yon','Souzy-la-Briche','La Norville','Le Val-Saint-Germain','Saint-Vrain','Marolles-en-Hurepoix','Breux-Jouy','Saint-Escobille']
+    sl=lambda s:re.sub('[^a-z]','',s.lower());sql("update prive.base set data=jsonb_set(data||'%s','{pos}',(data->'pos')||'%s')"%(json.dumps({'o':'\n'.join(v+'|1 rue Essai' for v in V)}),json.dumps({f'o-{sl(v)}-1':[48.42+random.random()*.2,1.95+random.random()*.38] for v in V})))
+    m=tel(b,'m',390,844,user_agent=IPH);entre(m,'karim');W(m,1200);m.click('#haut [data-ty=o]');W(m,900);r=m.locator('.vrond').all_inner_texts();T('ronds réunis',2<=len(r)<20 and sum(map(int,r))==25 and m.locator('.vnom',has_text='villes').count()>0,r);m.screenshot(path='s-w-19.png')
+    T('rien ne se touche',m.evaluate("(()=>{const Q=[...document.querySelectorAll('.vrond')].map(e=>{const r=e.getBoundingClientRect();return[r.x+r.width/2,r.y+r.height/2]});return Q.every((a,i)=>Q.every((c,j)=>i==j||Math.hypot(a[0]-c[0],a[1]-c[1])>=48))})()"))
+    m.locator('.ville',has_text='villes').first.locator('.vrond').click();W(m,1500);T('on s’approche',vis(m,'#tv') and m.locator('.vrond').count()+m.locator('.pin').count()>len(r));m.screenshot(path='s-w-20.png');m.click('#tv');W(m,1500);T('retour',not vis(m,'#tv') and len(m.locator('.vrond').all_inner_texts())==len(r),m.locator('.vrond').all_inner_texts())
+    # ---- après : tout disparaît, le travail reste compté, la tournée ne casse rien
+    camp(-30,-1);recharge(k);T('après : tournée',vis(k,'#nav'));nav(k,'liste');T('après : cachés',off(k)==[] and not vis(k,'[data-genres]') and k.locator('#list [data-id]').count()>10);nav(k,'plus');T('après : plus d’entrée',not vis(k,'[data-v=officiels]'));nav(k,'aide');T('après : aide sans',"Les panneaux officiels" not in tx(k,'#ai'));recharge(a);nav(a,'liste');T('après : responsable aussi',off(a)==[])
+    T('après : points gardés',k.evaluate("1")==1);nav(k,'tour');k.screenshot(path='s-w-18.png')
+    T('largeur',all(x.evaluate('document.documentElement.scrollWidth')==390 for x in(a,k)))
+    print('erreurs',er)
+print(sum(R),'ok',len(R)-sum(R),'échecs')

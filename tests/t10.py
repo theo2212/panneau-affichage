@@ -20,7 +20,7 @@ with sync_playwright() as p:
     T('pas de pastille',not vis(a,'#nbr'))
     # depuis Plus
     a.click('#nav [data-v=liste]');W(a);plus(a);T('vide',"Aucun message" in tx(a,'#rl') and 'assistant IA' in tx(a,'#v-remarques'));a.click('#rnew');W(a);a.screenshot(path='s-r-ecrire.png');a.click('#rqs');W(a,150);T('vide refusé',toast(a)=='Écrivez votre message.');a.fill('#rx','La carte est lente <img src=x onerror=alert(1)> ?');a.click('#rqs');W(a,800);T('envoyée',toast(a).startswith('C’est envoyé') and 'Envoyée' in tx(a,'#rl') and '<img src=x' in tx(a,'#rl') and a.locator('#rl img').count()==0 and not vis(a,'#rq'),tx(a,'#rl'));T('champ vidé',a.input_value('#rx')=='')
-    i=rid('lente');c=json.loads(sql(f"select contexte from prive.remarques_ouvertes where remarque='{i}'").stdout);T('contexte',c['vue']=='liste' and c['tel']=='iPhone' and c['version']=='21' and c['ecran']=='390x844' and c['appli']=='navigateur',c)
+    i=rid('lente');c=json.loads(sql(f"select contexte from prive.remarques_ouvertes where remarque='{i}'").stdout);T('contexte',c['vue']=='liste' and c['tel']=='iPhone' and c['version']=='22' and c['ecran']=='390x844' and c['appli']=='navigateur',c)
     T('pas à traiter pour soi',not vis(a,'#nbr'));maj(t);T('à traiter pour l’autre admin',tx(t,'#nbr')=='1');t.click('#nav [data-v=plus]');W(t,250);T('ligne plus','1 à traiter' in tx(t,'#v-plus'),tx(t,'#v-plus'));t.screenshot(path='s-r-plus.png')
     # réponse de l'assistant
     a.click('#nav [data-v=carte]');W(a);T('répondre',rep(i,'Merci. Je regarde la carte.\nSur quel téléphone ?',"'cours'").returncode==0);maj(a);T('annonce',toast(a)=='Vous avez une réponse.' and tx(a,'#tu')=='Lire' and tx(a,'#nbr')=='1',toast(a));a.screenshot(path='s-r-annonce.png')

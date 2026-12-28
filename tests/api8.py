@@ -1,0 +1,27 @@
+# Panneaux officiels, côté serveur : réglages du candidat, adresse connue des alertes, base.
+from api import *
+import api
+MP='essai-local-solide-42';J={}
+sql("delete from auth.users where true; delete from prive.docs where true; delete from prive.invitations where true")
+for n,r,i in(('Pierre','admin','pierre'),('René','responsable','rene'),('Karim','colleur','karim'),('Lucie','lecteur','lucie')):
+    j=sql(f"select prive.nouveau_lien('compte','{n}','{r}',null,null)").stdout.strip();s,_=fn({'action':'accepter','jeton':j,'identifiant':i,'mdp':MP});assert s==200,_
+    J[i]=login(i,MP)[1]['access_token']
+R=lambda q,f,a={}:rpc(f,a,J[q]);un=lambda q:sql(q).stdout.strip();E=lambda q,d,c='campagne/reglages':R(q,'app_ecrire',{'chemin':c,'data':d})
+ok={'aff':'Rassemblement national','num':4,'nb':2}
+s,d=E('rene',ok);T('responsable règle',s==200 and d==ok,(s,d))
+for q in('karim','lucie'):T('refusé '+q,E(q,ok)[0]==403)
+T('anonyme',rpc('app_ecrire',{'chemin':'campagne/reglages','data':ok})[0] in(401,403))
+s,d=E('pierre',{'aff':'Parti X','num':None,'nb':1,'pirate':'x'*50});T('numéro vide, champ en trop ignoré',s==200 and d=={'aff':'Parti X','nb':1},(s,d))
+for m in({'aff':'','nb':1},{'aff':'X'*81,'nb':1},{'aff':'X'},{'aff':'X','nb':0},{'aff':'X','nb':100},{'aff':'X','nb':'2; drop'},{'aff':'X','nb':1,'num':0},{'aff':'X','nb':1,'num':1000},{'aff':'X','nb':1,'num':'a'},{'aff':'X','nb':1.5},{}):T(f'refus {m}'[:60],E('pierre',m)[0]==400,E('pierre',m))
+T('inchangé',json.loads(un("select data from prive.docs where chemin='campagne/reglages'"))=={'aff':'Parti X','nb':1})
+for c in('campagne/autre','campagne/','campagne/reglages/x','campagnes/reglages','x/campagne/reglages'):T('chemin '+c,E('pierre',ok,c)[0]==400)
+T('effacer refusé',E('pierre',None)[0]==400,E('pierre',None))
+s,z=R('lucie','app_lire');T('tout le monde lit',z['docs']['campagne/reglages']['aff']=='Parti X' and z['base']['o'].startswith('Lardy|') and z['base']['camp']['d']=='2027-03-29',str(z)[:300])
+# l'adresse d'un panneau officiel
+T('ou_est',un("select ville||' / '||lieu from prive.ou_est('o-lardy-2','{}')")=="Lardy / École d'Essai – rue des Isoloirs" and un("select coalesce(ville,'-') from prive.ou_est('o-lardy-9','{}')") in('Lardy',),un("select * from prive.ou_est('o-lardy-9','{}')"))
+T('ou_est inconnu',un("select coalesce(ville,'-') from prive.ou_est('z-lardy-1','{}')")=='-' and un("select ville from prive.ou_est('m-lardy-1','{}')")=='Lardy')
+s,d=R('karim','app_coller',{'panneau':'o-lardy-1','affiche':'Rassemblement national'});T('coller',s==200 and d['h'][0]['n']=='Karim',(s,d))
+s,d=R('karim','app_mes_donnees');T('mes données',s==200 and 'rue Officielle' in json.dumps(d,ensure_ascii=False),(s,str(d)[:500]))
+s,d=R('rene','app_ecrire',{'chemin':'panels/o-lardy-1','data':{'k':'x','kp':'o'}});T('supprimer',s==200 and d['k']=='x' and len(d['h'])==1)
+T('autres chemins',R('rene','app_ecrire',{'chemin':'mairies/egly','data':{'s':'done','at':1}})[0]==200 and R('rene','app_ecrire',{'chemin':'panels/p-x1','data':{'c':'Égly','p':'x'}})[0]==200)
+print('ok',api.ok,'echecs',api.ko)

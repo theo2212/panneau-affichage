@@ -11,12 +11,17 @@ const peindre=(e,h)=>{h=fr(h);if(e._h===h)return false;e._h=h;e.innerHTML=h;retu
 const slug=s=>s.normalize('NFD').replace(/[^a-zA-Z]+/g,'').toLowerCase();
 const MA=MAIRIES;
 // Les adresses arrivent avec les collages, une fois connecté ; une copie reste sur le téléphone pour ouvrir l'appli sans réseau.
-let BASE=[],POSITIONS={},baseVue='';
-function poserBase(b){const t=JSON.stringify(b||null);if(t==baseVue)return false;baseVue=t;BASE=[];POSITIONS=b?.pos||{};
- for(const k of['m','s'])for(const l of String(b?.[k]||'').split('\n').filter(Boolean)){const[c,...a]=l.split('|');a.forEach((p,i)=>BASE.push({id:k+'-'+slug(c)+'-'+(i+1),c,p,k}))}return true}
+let BASE=[],POSITIONS={},baseVue='',CAMP=null;
+function poserBase(b){const t=JSON.stringify(b||null);if(t==baseVue)return false;baseVue=t;BASE=[];POSITIONS=b?.pos||{};CAMP=b?.camp||null;
+ for(const k of['m','s','o'])for(const l of String(b?.[k]||'').split('\n').filter(Boolean)){const[c,...a]=l.split('|');a.forEach((p,i)=>BASE.push({id:k+'-'+slug(c)+'-'+(i+1),c,p,k,o:k=='o'}))}return true}
+// Panneaux officiels (k = o) : ceux que la commune installe pour la présidentielle. Les dates sont dans la base (camp.d et camp.f, jours compris).
+// Avant l'ouverture de la campagne ils sont cachés, sauf pour un responsable qui veut les voir sur son téléphone. Après le second tour, ils disparaissent.
+const campagne=()=>{if(!CAMP?.d||!CAMP.f)return'';const t=Date.now();return t<Date.parse(CAMP.d+'T00:00')?'avant':t<=Date.parse(CAMP.f+'T23:59:59')?'ouverte':''};
+const parleOff=()=>campagne()=='ouverte'||campagne()=='avant'&&R()>2; // avant la campagne, un colleur n'en voit rien, même dans les menus
+const officiels=()=>{const c=campagne();return c=='ouverte'||c=='avant'&&R()>2&&!!lit('affoff',0)};
 const PA=PARTIS.split('\n').map(l=>{const[nom,sg,co]=l.split('|');return{nom,sg,co}}),PN=Object.fromEntries(PA.map(p=>[p.nom,p]));
 const COM=MA.map(m=>m.c).sort((a,b)=>a.localeCompare(b,'fr'));
-const K={m:'Confirmé par la mairie',v:'Vérifié sur place',s:'Non officiel, à confirmer',x:'Supprimé'};
+const K={m:'Confirmé par la mairie',v:'Vérifié sur place',s:'Non officiel, à confirmer',o:'Panneau officiel',x:'Supprimé'};
 const OFF={Lardy:1,Breuillet:1}; // communes dont la liste est déjà en ligne
 // Droits. Le serveur les vérifie à chaque action ; ici on ne fait que masquer les boutons inutiles.
 const NIV={attente:0,lecteur:1,colleur:2,responsable:3,admin:4};
@@ -26,17 +31,21 @@ const droit=i=>(ROL[i]||['?'])[0],R=()=>NIV[moi?.role]||1;
 // ---- État
 const lit=(k,d)=>{try{return JSON.parse(localStorage.getItem(k)||'null')??d}catch{return d}},pose=(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,JSON.stringify(v))}catch{}};
 let S=lit('affsess',null);if(!S?.r)S=null;
-let moi=S?lit('affmoi',null):null,CPT=null,ready=false,docs={},posters={},mair={},rem={};
+let moi=S?lit('affmoi',null):null,CPT=null,ready=false,docs={},posters={},mair={},rem={},regl={};
 if(S)poserBase(lit('affbase',null));
 let ls=lit('aff',{}),jours=+ls.days||14,vue={c:'carte',f:'liste',m:'mairies',a:'comptes'}[ls.vue]||ls.vue||'carte';
-const f={com:'',et:'',q:''};
+const f={com:'',et:'',q:'',ty:''}; // ville, état, mots cherchés, genre (l : libres, o : officiels)
 let cur=null,undo=null,tm,n=0,sw=null,g=null,mute=false,pick=null,tour=lit('afftour',null),busy=false;
 let map=null,mk={},fit=null,placing=null,me=null,tl=null,sel=null;
 const keep=()=>pose('aff',{vue,days:jours}),keepT=()=>pose('afftour',tour);
 const large=matchMedia('(min-width:900px)');
 
 // Une adresse corrigée dans l'appli (c et p dans la fiche) remplace celle de la liste de départ.
-const all=()=>{const B=new Set(BASE.map(b=>b.id)),su=d=>d?.c&&d?.p?{c:String(d.c),p:String(d.p)}:null;return[...BASE.map(b=>({...b,...su(docs[b.id])})),...Object.entries(docs).filter(([id,d])=>su(d)&&!B.has(id)).map(([id,d])=>({id,...su(d),k:'m'}))].map(b=>{const d=docs[b.id]||{},h=Array.isArray(d.h)?d.h:[];const q=Number.isFinite(d.la)&&Number.isFinite(d.lo)?[d.la,d.lo,d.ap?1:0]:POSITIONS[b.id];return{...b,k:K[d.k]?d.k:b.k,h:h.filter(e=>!e.r),hist:h,gone:!!d.gone,cv:d.cv?.p?d.cv:null,note:d.note||'',nb:Number.isInteger(d.nb)&&d.nb>0&&d.nb<100?d.nb:0,pos:q}})};
+const tous_=()=>{const B=new Set(BASE.map(b=>b.id)),su=d=>d?.c&&d?.p?{c:String(d.c),p:String(d.p)}:null;return[...BASE.map(b=>({...b,...su(docs[b.id])})),...Object.entries(docs).filter(([id,d])=>su(d)&&!B.has(id)).map(([id,d])=>({id,...su(d),k:'m'}))].map(b=>{const d=docs[b.id]||{},h=Array.isArray(d.h)?d.h:[];const q=Number.isFinite(d.la)&&Number.isFinite(d.lo)?[d.la,d.lo,d.ap?1:0]:POSITIONS[b.id];return{...b,k:K[d.k]?d.k:b.k,h:h.filter(e=>!e.r),hist:h,gone:!!d.gone,cv:d.cv?.p?d.cv:null,note:d.note||'',nb:Number.isInteger(d.nb)&&d.nb>0&&d.nb<100?d.nb:b.o?parOff():0,pos:q}})};
+const parOff=()=>Number.isInteger(regl.nb)&&regl.nb>0&&regl.nb<100?regl.nb:1; // affiches par panneau officiel
+const affOff=()=>String(regl.aff||CAMP?.aff||''); // l'affiche du candidat, la seule proposée sur un panneau officiel
+const all=()=>officiels()?tous_():tous_().filter(x=>!x.o);
+const genre=x=>!f.ty||!officiels()||(f.ty=='o')==!!x.o;
 const byId=()=>Object.fromEntries(all().map(x=>[x.id,x])),un=id=>all().find(x=>x.id==id);
 const state=x=>!x.h.length?'never':x.gone||x.cv||Date.now()-x.h[0].at>jours*864e5?'old':'ok';
 const ETAT={never:'À coller',old:'À refaire',ok:'En place'},etiq=s=>`<span class="ett ${s}">${ETAT[s]}</span>`;
@@ -59,15 +68,15 @@ const nonLu=m=>mienne(m)&&!!repR(m)&&repR(m).at>(m.lu||0),attend=m=>R()>2&&!mien
 let resp=lit('affresp',null),PTS=[],CLA=new Set(); // la personne responsable des données ; points des mois dont les noms sont effacés ; ceux qui ont choisi d'être classés
 let dem=0,demVu=0; // personnes inscrites avec le lien du groupe, qui attendent l'accord d'un administrateur
 const nbR=()=>{const L=Object.values(rem);return[L.filter(nonLu).length,L.filter(attend).length]};
-const dans=x=>!f.com||x.c==f.com;
+const dans=x=>(!f.com||x.c==f.com)&&genre(x);
 const passe=(x,e)=>e=='x'?x.k=='x':x.k!='x'&&(!e||(e=='np'?!x.pos:state(x)==e));
 const view=()=>{const q=vue=='liste'?norm(f.q.trim()):'';return all().filter(x=>dans(x)&&passe(x,f.et)&&(!q||norm([x.c,x.p,x.h[0]?.p||'',x.cv?.p||'',x.note].join(' ')).includes(q)))};
 const isDone=x=>!!(tour&&x.h[0]&&x.h[0].at>=tour.at);
 
 // Le petit panneau : vide = à coller, coché = à jour, flèche = à recoller, numéro = étape de la tournée.
-function panneau(s,o={}){const t=o.n?'num':s;
+function panneau(s,o={}){const t=(o.n?'num':s)+(o.o?' of':'');
  const d={ok:'<path class="ds" d="M12.500 16.500l5.200 5.200L28 10.800"/>',old:'<path class="ds" d="M26.500 12.500a7.600 7.600 0 1 0 1 6.500"/><path class="ds" d="M27.500 8v5.200h-5.200"/>',never:'<rect class="pa" x="9.500" y="9" width="21" height="14" rx="2"/>'}[s];
- return`<svg class="pn ${t}${o.x?' x':''}" viewBox="0 0 40 44" aria-hidden="true">${o.bord?'<path class="bl" d="M12 28v13M28 28v13" stroke-width="7" stroke-linecap="round"/><rect class="bl" x="3" y="3" width="34" height="26" rx="6" stroke-width="6"/>':''}<path class="pt" d="M12 28v13M28 28v13"/><rect class="pl" x="3" y="3" width="34" height="26" rx="6"/>${o.n?(o.n===true?'<path class="ds" d="M12.500 16.500l5.200 5.200L28 10.800"/>':`<text x="20" y="22">${o.n}</text>`):d}${o.q&&!o.n?'<circle class="qc" cx="36" cy="5" r="7"/><text class="qt" x="36" y="9">?</text>':''}</svg>`}
+ return`<svg class="pn ${t}${o.x?' x':''}" viewBox="0 0 40 44" aria-hidden="true">${o.bord?'<path class="bl" d="M12 28v13M28 28v13" stroke-width="7" stroke-linecap="round"/><rect class="bl" x="3" y="3" width="34" height="26" rx="6" stroke-width="6"/>':''}<path class="pt" d="M12 28v13M28 28v13"/><rect class="pl" x="3" y="3" width="34" height="26" rx="6"/>${o.o?'<path class="bo" d="M3 6.500V3a5 5 0 0 1 5-5h24a5 5 0 0 1 5 5v3.500z"/>':''}${o.n?(o.n===true?'<path class="ds" d="M12.500 16.500l5.200 5.200L28 10.800"/>':`<text x="20" y="22">${o.n}</text>`):d}${o.q&&!o.n?'<circle class="qc" cx="36" cy="5" r="7"/><text class="qt" x="36" y="9">?</text>':''}</svg>`}
 // Une affiche en image : sa photo si on l'a, sinon une feuille de couleur avec le sigle du parti.
 let imgs={};
 const poster=nom=>Object.values(posters).find(p=>p.name==nom),photo=nom=>imgs[poster(nom)?.im]||'';
@@ -77,12 +86,12 @@ function affiche(nom,im=photo(nom),parti=poster(nom)?.parti){if(im)return`<span 
  return`<span class="af"><svg viewBox="0 0 60 80" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><path fill="${c}" d="M0 0h60v80H0z"/><text ${k?'transform="translate(30 40) rotate(-90)"':'x="30" y="40"'} style="font-size:${z}px" fill="${e}">${esc(t)}</text></svg></span>`}
 // Ce qu'on voit sur le panneau en ce moment : l'affiche d'un autre, la dernière collée, ou rien.
 const vu=x=>x.cv?x.cv.p:x.h.length&&!x.gone?x.h[0].p:null;
-function repere(x,o={}){const s=state(x),v=o.n?null:vu(x);return v?`<span class="mp ${s}${o.x?' x':''}">${affiche(v)}${s=='never'?'':`<u>${ico(s=='ok'?'check':'rotate-cw')}</u>`}</span>`:panneau(s,o)}
+function repere(x,o={}){const s=state(x),v=o.n?null:vu(x);return v?`<span class="mp ${s}${o.x?' x':''}${x.o?' of':''}">${affiche(v)}${s=='never'?'':`<u>${ico(s=='ok'?'check':'rotate-cw')}</u>`}</span>`:panneau(s,{...o,o:x.o})}
 const flou=x=>x.k=='s'||!!x.pos?.[2];
 
 // ---- Navigation
-const SOUS=['classement','alertes','affiches','remarques','mairies','comptes','sources'],VUES=['carte','liste','tour','aide','plus',...SOUS];
-const permis=v=>VUES.includes(v)&&(v!='mairies'||R()>2)&&(v!='comptes'||R()>3);
+const SOUS=['classement','officiels','alertes','affiches','remarques','mairies','comptes','sources'],VUES=['carte','liste','tour','aide','plus',...SOUS];
+const permis=v=>VUES.includes(v)&&(v!='mairies'||R()>2)&&(v!='comptes'||R()>3)&&(v!='officiels'||parleOff());
 // Sur grand écran la carte est toujours là : son onglet devient la liste.
 const ici=v=>{v=permis(v)?v:'carte';return v=='carte'&&large.matches?'liste':v};
 let dv='carte'; // dernier écran utile, joint aux remarques
@@ -104,18 +113,21 @@ function draw(){
  // filtres
  const nb=e=>V.filter(x=>passe(x,e)).length,P=[['','Tous'],['never','À coller'],['old','À refaire'],['ok','En place'],...(R()>2&&nb('np')?[['np','Sans position']]:[]),...(R()>2&&nb('x')?[['x','Supprimés']]:[])];
  if(!P.some(p=>p[0]==f.et))f.et='';
- document.querySelectorAll('[data-puces]').forEach(z=>{const a=z.contains(document.activeElement);if(peindre(z,P.map(([k,t])=>`<button class="puce" data-et="${k}" aria-pressed="${k==f.et}"><b>${ready?nb(k):''}</b><span>${t}</span></button>`).join(''))&&a)z.querySelector('[aria-pressed=true]')?.focus()});
+ document.querySelectorAll('[data-puces]').forEach(z=>{const a=z.contains(document.activeElement);if(peindre(z,P.map(([k,t])=>`<button class="puce" data-et="${k}" aria-pressed="${k==f.et}"><b>${ready?nb(k):''}</b><span>${t}</span></button>`).join(''))&&a)z.querySelector('[aria-pressed=true]')?.focus()});genresUI();
  const C={};A.forEach(x=>{if(x.k!='x')C[x.c]=(C[x.c]||0)+1});if(f.com)C[f.com]??=0;
  peindre($('com'),'<option value="">Toutes les villes</option>'+Object.keys(C).sort((a,b)=>a.localeCompare(b,'fr')).map(c=>`<option value="${esc(c)}">${esc(c)} (${C[c]})</option>`).join(''));$('com').value=f.com;
- ({liste:listeUI,tour:tourUI,aide:aideUI,plus:plusUI,classement:classementUI,alertes:alertesUI,affiches:affichesUI,remarques:remarquesUI,mairies:mairiesUI,comptes:comptesUI})[vue]?.();
+ ({liste:listeUI,tour:tourUI,aide:aideUI,plus:plusUI,classement:classementUI,officiels:officielsUI,alertes:alertesUI,affiches:affichesUI,remarques:remarquesUI,mairies:mairiesUI,comptes:comptesUI})[vue]?.();
  basUI();pins();choixUI()}
+// Libres ou officiels : le choix n'apparaît que si les panneaux officiels sont affichés.
+function genresUI(){const o=officiels();if(!o)f.ty='';document.querySelectorAll('[data-genres]').forEach(z=>{z.hidden=!o;if(o)peindre(z,[['','Les deux'],['l','Libres'],['o','Officiels']].map(([k,t])=>`<button type="button" data-ty="${k}" aria-pressed="${k==f.ty}">${t}</button>`).join(''))})}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-ty]');if(!b)return;f.ty=b.dataset.ty;fit=null;draw();if($('vl').open)villesListe()});
 const initiales=()=>(moi?.nom||'').split(/[\s-]+/).filter(Boolean).slice(0,2).map(m=>m[0].toUpperCase()).join('')||'?';
 document.addEventListener('click',e=>{const b=e.target.closest('[data-et]');if(!b)return;f.et=b.dataset.et;if(f.et=='np'&&vue=='carte')aller('liste');else draw()});
 $('com').onchange=()=>{f.com=$('com').value;draw()};$('q').oninput=()=>{f.q=$('q').value;draw()};
 
 // ---- Liste
 function resume(x){const l=x.h[0];return x.cv?`<small>${l?'Recouverte par ':'Affiche d’un autre : '}${esc(x.cv.p)}, ${ago(x.cv.at)}</small>`:l?`<small>${esc(l.p)}, ${ago(l.at)}${x.gone?'. Arrachée':''}</small>`:''}
-function ligne(x){const c=pick&&x.k!='x',r=`<button class="r" ${c?`data-pk="${esc(x.id)}" aria-pressed="${pick.has(x.id)}"`:`data-id="${esc(x.id)}"`}>${repere(x,{x:x.k=='x'})}<span class="tx"><strong>${esc(x.p)}</strong>${x.k=='x'?'':etiq(state(x))}${resume(x)}${x.nb&&x.k!='x'&&state(x)!='ok'?`<small>Prévoir ${s_(x.nb,'affiche')}</small>`:''}${x.k=='s'?'<small>Adresse à vérifier sur place</small>':''}${x.note?`<small>${esc(x.note)}</small>`:''}</span>${c?`<span class="co">${ico('check')}</span>`:ico('chevron-right')}</button>`;
+function ligne(x){const c=pick&&x.k!='x',r=`<button class="r" ${c?`data-pk="${esc(x.id)}" aria-pressed="${pick.has(x.id)}"`:`data-id="${esc(x.id)}"`}>${repere(x,{x:x.k=='x'})}<span class="tx"><strong>${esc(x.p)}</strong>${x.k=='x'?'':etiq(state(x))}${x.o?'<small class="of">Panneau officiel</small>':''}${resume(x)}${x.nb&&x.k!='x'&&state(x)!='ok'?`<small>Prévoir ${s_(x.nb,'affiche')}</small>`:''}${x.k=='s'?'<small>Adresse à vérifier sur place</small>':''}${x.note?`<small>${esc(x.note)}</small>`:''}</span>${c?`<span class="co">${ico('check')}</span>`:ico('chevron-right')}</button>`;
  return c||x.k=='x'||R()<3?r:`<div class="sw" data-sw="${esc(x.id)}"><button class="sd" tabindex="-1" aria-hidden="true">Supprimer</button>${r}</div>`}
 function listeUI(){$('tv2').hidden=!f.com;$('tv2n').textContent=f.com;const G={};view().forEach(x=>(G[x.c]??=[]).push(x));
  if(peindre($('list'),Object.keys(G).sort((a,b)=>a.localeCompare(b,'fr')).map(c=>`<h2 class="gt">${esc(c)}<span>${G[c].length}</span></h2><div class="groupe">${G[c].map(ligne).join('')}</div>`).join('')||`<p class="vide">${f.et=='old'?'Rien à refaire pour le moment.':f.et=='ok'?"Aucune affiche en place pour l'instant.":f.et=='never'?'Tous les panneaux ont déjà une affiche.':ready?'Aucun panneau trouvé. Essayez un autre mot ou une autre ville.':'Chargement…'}</p>`))sw=null}
@@ -147,8 +159,8 @@ function pins(){
   map.F=[ign('GEOGRAPHICALGRIDSYSTEMS.PLANIGNV2','png').addTo(map),ign('ORTHOIMAGERY.ORTHOPHOTOS','jpeg')];
   map.attributionControl.setPrefix(false);const zo=()=>{const z=map.getZoom();$('map').classList.toggle('z13',z>=13&&z<15);$('map').classList.toggle('z15',z>=15)};map.on('zoomend',()=>{zo();pins()});new ResizeObserver(()=>map.invalidateSize()).observe($('map'))}
  map.invalidateSize();
- const V=view(),on={},gr=parVille(V);villes(gr);$('tv').hidden=!f.com||!!tour&&!pick;
- for(const x of V){if(!x.pos||gr)continue;on[x.id]=1;const s=state(x),num=!pick&&tour?tour.ids.indexOf(x.id)+1:0,ch=!!pick?.has(x.id),loin=!pick&&tour&&!num,nn=ch?true:num&&!isDone(x)?num:0,v=vu(x),sig=[s,flou(x),x.pos,nn,loin,sel==x.id,x.k,v,v&&photo(v)].join();
+ const V=view(),on={},gr=parVille(V);villes(gr);if(f.com||loupe!=null&&map.getZoom()<=loupe)loupe=null;$('tv').hidden=!f.com&&loupe==null||!!tour&&!pick;
+ for(const x of V){if(!x.pos||gr)continue;on[x.id]=1;const s=state(x),num=!pick&&tour?tour.ids.indexOf(x.id)+1:0,ch=!!pick?.has(x.id),loin=!pick&&tour&&!num,nn=ch?true:num&&!isDone(x)?num:0,v=vu(x),sig=[s,flou(x),x.pos,nn,loin,sel==x.id,x.k,x.o,v,v&&photo(v)].join();
   if(mk[x.id]&&mk[x.id].sig!=sig){mk[x.id].remove();delete mk[x.id]}
   if(!mk[x.id]){const m=mk[x.id]=L.marker([x.pos[0],x.pos[1]],{icon:L.divIcon({className:'pin'+(sel==x.id?' sel':'')+(loin?' loin':''),iconSize:[90,120],iconAnchor:[45,117],html:`<span class="tp">${repere(x,{n:nn,bord:true,x:x.k=='x'})}</span>`}),title:lab(x),alt:lab(x),riseOnHover:true});
    m.on('click',()=>pick?choose(x.id):open(x.id)).addTo(map);m.sig=sig;m.setZIndexOffset(sel==x.id?2000:nn?500:0)}}
@@ -159,17 +171,24 @@ function pins(){
 let vm=[];
 function parVille(V){if(f.com||tour&&!pick||placing||sel||map.getZoom()>=13)return null;const G={};for(const x of V)if(x.pos)(G[x.c]??=[]).push(x);return Object.keys(G).length>1?G:null}
 function villes(G){vm.forEach(m=>m.remove());vm=[];if(!G)return;
- const L_=Object.entries(G).map(([c,X])=>{const la=X.reduce((a,x)=>a+x.pos[0],0)/X.length,lo=X.reduce((a,x)=>a+x.pos[1],0)/X.length,q=map.latLngToContainerPoint([la,lo]);return{c,X,la,lo,x:q.x,y:q.y}}).sort((a,b)=>b.X.length-a.X.length);
+ const L_=Object.entries(G).map(([c,X])=>{const la=X.reduce((a,x)=>a+x.pos[0],0)/X.length,lo=X.reduce((a,x)=>a+x.pos[1],0)/X.length,q=map.latLngToContainerPoint([la,lo]);return{c,X,la,lo,x:q.x,y:q.y,V:[c]}}).sort((a,b)=>b.X.length-a.X.length);
+ const foule=L_.length>20;if(foule)reunir(L_);
  // le nom se met du côté où il ne cache rien
- const pres=Math.min(...L_.flatMap((a,i)=>L_.slice(i+1).map(b=>Math.hypot(a.x-b.x,a.y-b.y)))),D=pres<54?20:28,mots=c=>{const i=c.length>14?c.lastIndexOf('-',Math.ceil(c.length/2)+2):-1;return i>0?[c.slice(0,i+1),c.slice(i+1)]:[c]};
+ const pres=Math.min(...L_.flatMap((a,i)=>L_.slice(i+1).map(b=>Math.hypot(a.x-b.x,a.y-b.y)))),D=foule?24:pres<54?20:28,mots=c=>{const i=c.length>14?c.lastIndexOf('-',Math.ceil(c.length/2)+2):-1;return i>0?[c.slice(0,i+1),c.slice(i+1)]:[c]};
  const cache=(a,b)=>Math.max(0,Math.min(a[2],b[2])-Math.max(a[0],b[0]))*Math.max(0,Math.min(a[3],b[3])-Math.max(a[1],b[1])),ronds=L_.map(v=>[v.x-D,v.y-D,v.x+D,v.y+D]);
-for(const v of L_){const w=v.w=mots(v.c),l=Math.max(...w.map(m=>m.length))*9.4+8,h=w.length*20+2,{x,y}=v,q=D*.72;
+for(const v of L_){const w=v.w=v.V.length>1?[v.V.length+' villes']:mots(v.c),l=Math.max(...w.map(m=>m.length))*9.4+8,h=w.length*20+2,{x,y}=v,q=D*.72;
   v.P={b:[x-l/2,y+D,x+l/2,y+D+h],h:[x-l/2,y-D-h,x+l/2,y-D],d:[x+D,y-h/2,x+D+l,y+h/2],g:[x-D-l,y-h/2,x-D,y+h/2],bd:[x+q,y+q,x+q+l,y+q+h],bg:[x-q-l,y+q,x-q,y+q+h],hd:[x+q,y-q-h,x+q+l,y-q],hg:[x-q-l,y-q-h,x-q,y-q]};v.k='b'}
  const W_=map.getSize(),gene=(v,k)=>{const R_=v.P[k];return L_.reduce((a,o,i)=>a+(o==v?0:3*cache(R_,ronds[i])+cache(R_,o.P[o.k])),0)+40*Math.max(0,4-R_[0],R_[2]-W_.x+4)};
  for(let t=0;t<4;t++)for(const v of L_)v.k=Object.keys(v.P).reduce((m,k)=>gene(v,k)<gene(v,m)-20?k:m,'b');
  for(const v of L_){const w=v.w,k=v.k,n=v.X.length,ch=pick?v.X.filter(x=>pick.has(x.id)).length:0,fini=v.X.every(x=>state(x)=='ok');
-  vm.push(L.marker([v.la,v.lo],{icon:L.divIcon({className:'ville '+(D<28?'petit ':'')+k+(ch?' ch':fini?' fini':''),iconSize:[2*D,2*D],iconAnchor:[D,D],html:`<span class="vrond">${ch?`${ch}/${n}`:n}</span><span class="vnom">${w.map(esc).join('<br>')}</span>`}),title:`${v.c}, ${px(n)}`,alt:`${v.c}, ${px(n)}`,riseOnHover:true}).on('click',()=>{f.com=v.c;draw()}).addTo(map))}}
-$('tv').onclick=$('tv2').onclick=()=>{f.com='';draw()};
+  vm.push(L.marker([v.la,v.lo],{icon:L.divIcon({className:'ville '+(D<28?'petit ':'')+k+(ch?' ch':fini?' fini':''),iconSize:[2*D,2*D],iconAnchor:[D,D],html:`<span class="vrond">${ch?`${ch}/${n}`:n}</span><span class="vnom">${w.map(esc).join('<br>')}</span>`}),title:`${v.V.join(', ')}, ${px(n)}`,alt:`${v.V.join(', ')}, ${px(n)}`,riseOnHover:true}).on('click',()=>{if(v.V.length<2){f.com=v.c;return draw()}
+   // plusieurs villes sous le même rond : on s'approche, le bouton « Voir toutes les villes » ramène au départ
+   loupe??=map.getZoom();const B=L.latLngBounds(v.X.map(x=>[x.pos[0],x.pos[1]]));const h=$('haut').offsetHeight+90,b=$('bas').offsetHeight+44,z=map.getZoom();map.getBoundsZoom(B,false,L.point(68,h+b))>z?map.fitBounds(B,{paddingTopLeft:[34,h],paddingBottomRight:[34,b],maxZoom:14}):map.setView(B.getCenter(),z+1)}).addTo(map))}}
+// Pendant la campagne, les 47 communes ont des panneaux : les ronds qui se toucheraient n'en font qu'un, avec le nombre de villes.
+let loupe=null;
+function reunir(T){for(;;){let m=66,p=null;for(let i=0;i<T.length;i++)for(let j=i+1;j<T.length;j++){const d=Math.hypot(T[i].x-T[j].x,T[i].y-T[j].y);if(d<m){m=d;p=[i,j]}}
+ if(!p)return;const[i,j]=p,a=T[i],b=T[j],n=a.V.length,k=b.V.length,moy=c=>(a[c]*n+b[c]*k)/(n+k);T[i]={c:a.c,X:[...a.X,...b.X],V:[...a.V,...b.V],la:moy('la'),lo:moy('lo'),x:moy('x'),y:moy('y')};T.splice(j,1)}}
+$('tv').onclick=$('tv2').onclick=()=>{f.com='';if(loupe!=null){loupe=null;fit='?'}draw()};
 const cadre=B=>{if(map&&B?.length)map.fitBounds(B,{paddingTopLeft:[34,$('haut').offsetHeight+44],paddingBottomRight:[34,$('bas').offsetHeight+44],maxZoom:16})};
 function line(){if(!map)return;const k=!pick&&tour?.geo?tour.at+'':'';if(tl&&tl.k!=k){tl.remove();tl=null}if(k&&!tl){tl=L.layerGroup([L.polyline(tour.geo,{color:'#fff',weight:9,opacity:.9,interactive:false}),L.polyline(tour.geo,{color:'#2743B5',weight:5,opacity:.85,interactive:false,dashArray:tour.road?null:'8 10'}),...(tour.start?[L.circleMarker(tour.start,{radius:8,color:'#fff',weight:3,fillColor:'#2743B5',fillOpacity:1,interactive:false})]:[])]).addTo(map);tl.k=k}}
 $('fond').onclick=()=>{if(!map)return;const s=!map.hasLayer(map.F[1]);map.removeLayer(map.F[s?0:1]);map.addLayer(map.F[s?1:0]);$('map').classList.toggle('sat',s);$('fond').setAttribute('aria-pressed',s)};
@@ -227,18 +246,19 @@ let aff=null,tous=false,ote=false; // affiche choisie dans la fiche ; grille de 
 const CACHE=()=>lit('affcache',[]); // affiches que cette personne ne veut plus voir proposées, sur ce téléphone seulement
 const tuile=(nom,ch)=>`<label class="tu"><input type="radio" name="aff" value="${esc(nom)}" ${ch?'checked':''}>${affiche(nom)}<span class="co">${ico('check')}</span><b>${esc(nom)}</b></label>`;
 const courantes=()=>{const C={};for(const x of all())for(const e of x.h)if(PN[e.p])C[e.p]=(C[e.p]||0)+1;return Object.keys(C).sort((a,b)=>C[b]-C[a])};
-function grille(){const H=CACHE(),N=names().filter(p=>!H.includes(p)),rec=[...new Set([...lit('affrec',[]).filter(p=>PN[p]),...courantes()])].filter(p=>!H.includes(p)).slice(0,3),a=[...N,...rec],b=[...names().filter(p=>H.includes(p)),...PA.map(p=>p.nom).filter(p=>!rec.includes(p))];
+function grille(){if(un(cur)?.o){const m=affOff();aff=m;$('gaf').innerHTML=m?`<div class="tus">${tuile(m,true)}</div>`:'';$('paste').hidden=false;$('paste').disabled=!m;$('paste').textContent="J'ai collé ici";return}
+ const H=CACHE(),N=names().filter(p=>!H.includes(p)),rec=[...new Set([...lit('affrec',[]).filter(p=>PN[p]),...courantes()])].filter(p=>!H.includes(p)).slice(0,3),a=[...N,...rec],b=[...names().filter(p=>H.includes(p)),...PA.map(p=>p.nom).filter(p=>!rec.includes(p))];
  if(!a.length)ote=false;$('paste').hidden=ote;
  if(ote)return $('gaf').innerHTML=`<p class="doux">Touchez l'affiche à enlever de la liste.</p><div class="tus">${a.map(m=>`<button type="button" class="tu ot" data-ote="${esc(m)}" aria-label="Enlever ${esc(m)}">${affiche(m)}<span class="co">${ico('x')}</span><b>${esc(m)}</b></button>`).join('')}</div><button type="button" class="sec" data-a="otfin">Terminé</button>`;
  $('gaf').innerHTML=`<div class="tus">${a.map(m=>tuile(m,m==aff)).join('')}${R()>2?`<button type="button" class="tu" data-a="neuf"><span class="vi">${ico('camera')}</span><b>Mon affiche en photo</b></button>`:''}${tous?'':`<button type="button" class="tu" data-a="tous"><span class="vi">${ico('layout-grid')}</span><b>Tous les partis</b></button>`}</div>${tous?`<h3 class="st">Tous les partis</h3><div class="tus">${b.map(m=>tuile(m,m==aff)).join('')}</div>`:''}${a.length?`<button type="button" class="lien" data-a="oter">Enlever une affiche de la liste</button>`:''}`;
  $('paste').disabled=!aff;$('paste').textContent=aff?"J'ai collé ici":'Choisissez une affiche'}
-function fiche(){const x=un(cur);if(!x)return;const G=R(),s=state(x),l=x.h[0],del=x.k=='x',v=vu(x),colle=G>1&&!del;
+function fiche(){const x=un(cur);if(!x)return;const G=R(),s=state(x),l=x.h[0],del=x.k=='x',v=vu(x),tot=x.o&&campagne()=='avant',colle=G>1&&!del&&!tot;
  const inf=[x.k=='s'?'Adresse à vérifier sur place : la mairie ne l’a pas confirmée.':'',!x.pos?'Pas encore placé sur la carte.':x.pos[2]?'Placé à peu près sur la carte : regardez aux alentours.':''].filter(Boolean).join(' ');
- $('fi').innerHTML=fr(`<div class="ft"><div><h2 id="fit">${esc(x.p)}</h2><p>${esc(x.c)}</p></div></div>
+ $('fi').innerHTML=fr(`<div class="ft"><div><h2 id="fit">${esc(x.p)}</h2><p>${esc(x.c)}</p>${x.o?'<p class="of">Panneau officiel</p>':''}</div></div>
  ${del?'<div class="vu"><p><b>Panneau supprimé</b></p></div>':`<div class="vu ${s}">${v?affiche(v):''}<p>${etiq(s)}${x.cv?`<b>${esc(x.cv.p)}</b>${l?'A recouvert votre affiche':'Affiche d’un autre'}, ${ago(x.cv.at)}.${l?`<br>Dessous : ${esc(l.p)}, collée ${ago(l.at)}${par(l)}.`:''}`:l?`<b>${esc(l.p)}</b>${x.gone?'Arrachée. Elle avait été collée':'Collée'} ${ago(l.at)}${par(l)}.`:''}<span id="nbp"></span></p></div>${colle&&(l||x.cv)?`<button class="ret" data-a="ret">${ico('trash-2')}Retirer cette affiche</button>`:''}`}
- ${inf||x.note?`<p class="fe">${esc(inf)}${inf&&x.note?'<br>':''}${esc(x.note)}</p>`:''}${remOf(x.id).map(m=>`<p class="fe"><b>Remarque${par(m)} :</b> ${esc(m.t)}</p>`).join('')}
- <div class="acs"><a class="ac" href="${esc(route(x))}" target="_blank" rel="noopener">${ico('navigation')}Y aller</a>${colle?`<button class="ac" data-a="sig">${ico('flag')}${l?'Arrachée ou recouverte':'Un autre parti a collé'}</button>`:''}${G>2&&!del?`<button class="ac" data-a="mod">${ico('pencil')}Modifier le panneau</button>`:''}</div>
- ${del?(G>2?'<button class="go" data-a="rest">Remettre ce panneau</button>':''):!colle?'':`<form id="cof"><h3 class="st">Quelle affiche avez-vous collée ?</h3><div id="gaf"></div>
+ ${tot&&!del?`<p class="fe">Ce panneau sera installé pour la campagne. Vous pourrez y coller à partir du <b>${jour(CAMP.d+'T12:00')}</b>.</p>`:x.o&&!del?`<p class="fe">Collez seulement sur l'emplacement de votre candidat${regl.num?` : c'est le <b>n° ${esc(regl.num)}</b>`:''}. Les autres sont interdits.</p>`:''}${inf||x.note?`<p class="fe">${esc(inf)}${inf&&x.note?'<br>':''}${esc(x.note)}</p>`:''}${remOf(x.id).map(m=>`<p class="fe"><b>Remarque${par(m)} :</b> ${esc(m.t)}</p>`).join('')}
+ <div class="acs"><a class="ac" href="${esc(route(x))}" target="_blank" rel="noopener">${ico('navigation')}Y aller</a>${colle&&(l||!x.o)?`<button class="ac" data-a="sig">${ico('flag')}${l?'Arrachée ou recouverte':'Un autre parti a collé'}</button>`:''}${G>2&&!del?`<button class="ac" data-a="mod">${ico('pencil')}Modifier le panneau</button>`:''}</div>
+ ${del?(G>2?'<button class="go" data-a="rest">Remettre ce panneau</button>':''):!colle?'':`<form id="cof"><h3 class="st">${x.o?'Votre affiche':'Quelle affiche avez-vous collée ?'}</h3><div id="gaf"></div>
  <label class="ch" id="fdl" hidden>Date et heure du collage<input id="fd" type="datetime-local"></label>
  <button type="button" class="lien" data-a="date">Collé à un autre moment ?</button></form>`}
  ${del?'':G>2?`<div class="nb"><span id="nbt">Affiches à prévoir</span><button type="button" class="rond" data-a="moins" aria-label="Une affiche de moins">−</button><output id="nbv" aria-labelledby="nbt"></output><button type="button" class="rond" data-a="plus" aria-label="Une affiche de plus">+</button></div>`:x.nb?`<div class="nb"><span>Affiches à prévoir</span><b>${x.nb}</b></div>`:''}
@@ -270,9 +290,9 @@ $('fi').onclick=async e=>{const o=e.target.closest('[data-ote]')?.dataset.ote;if
  if(a=='tous'){tous=true;grille();$('gaf').querySelector('.st').scrollIntoView({block:'start',behavior:'smooth'})}
  if(a=='neuf'){$('dlg').close();editeAff(null,id)}
  if(a=='un'){const quand=x.hist[0].at,z=await ecrire('app_retirer',{panneau:id,quand});if(z)fait(id,z.doc,'Ligne effacée.',()=>ecrire('app_retirer',{panneau:id,quand,remettre:true}))}};
-$('fi').onsubmit=async e=>{e.preventDefault();const id=cur,m=aff,v=$('fd').value,at=v?new Date(v).getTime():null;if(!m)return;if(at>Date.now()+6e4)return say('Cette date est dans le futur.');
+$('fi').onsubmit=async e=>{e.preventDefault();const id=cur,x_=un(id),m=aff,v=$('fd').value,at=v?new Date(v).getTime():null;if(!m)return;if(at>Date.now()+6e4)return say('Cette date est dans le futur.');
  await occupe('paste','Enregistrement…',async()=>{const av=(docs[id]?.h||[]).map(h=>h.at),z=await ecrire('app_coller',{panneau:id,affiche:m,quand:at});if(!z)return;
-  pose('affder',m);pose('affcache',CACHE().filter(p=>p!=m));if(PN[m])pose('affrec',[m,...lit('affrec',[]).filter(p=>p!=m)].slice(0,3));const q=z.doc.h.find(h=>h.by==moi.id&&!av.includes(h.at))?.at;fait(id,z.doc,()=>'Collage enregistré.'+(finPartie(id)||encore(at)),()=>ecrire('app_retirer',{panneau:id,quand:q}))})};
+  if(!x_?.o){pose('affder',m);pose('affcache',CACHE().filter(p=>p!=m))}if(PN[m]&&!x_?.o)pose('affrec',[m,...lit('affrec',[]).filter(p=>p!=m)].slice(0,3));const q=z.doc.h.find(h=>h.by==moi.id&&!av.includes(h.at))?.at;fait(id,z.doc,()=>'Collage enregistré.'+(finPartie(id)||encore(at)),()=>ecrire('app_retirer',{panneau:id,quand:q}))})};
 // Signaler : arrachée, recouverte par un autre parti, ou de nouveau en place
 let sid=null;
 function signale(id){const x=un(id);if(!x)return;sid=id;$('sg0p').textContent=lab(x);const l=x.h.length;
@@ -284,19 +304,19 @@ $('sgc').onclick=async e=>{const b=e.target.closest('[data-g],[data-c]');if(!b)r
 // ---- Ajouter ou modifier un panneau
 let edi=null,ng=null; // panneau modifié ou « new » ; position du nouveau panneau s'il vient de la carte
 $('nc').innerHTML=`<option value="">Choisissez la ville</option>${COM.map(c=>`<option>${esc(c)}</option>`).join('')}`;
-function edite(id){const x=id&&un(id);edi=x?id:'new';ng=null;$('edt').textContent=x?'Modifier le panneau':'Nouveau panneau';$('edp').textContent=x?lab(x):'';$('eda').hidden=!x;$('fkl').hidden=false;$('edi0').hidden=!!x;$('fk').value=x?x.k:'m';$('fo').value=x?x.note:'';$('fnb').value=x?.nb||'';$('na').value=x?x.p:'';$('nc').value=x?x.c:f.com;$('edv').hidden=true;$('sv').textContent=x?'Enregistrer':'Ajouter ce panneau';fnbUI();$('ed').showModal();$('ed').scrollTop=0}
+function edite(id){const x=id&&un(id);edi=x?id:'new';ng=null;$('edt').textContent=x?'Modifier le panneau':'Nouveau panneau';$('edp').textContent=x?lab(x):'';$('eda').hidden=!x;$('fkl').hidden=!!x?.o;$('edi0').hidden=!!x;$('fk').value=x&&!x.o?x.k:'m';$('fo').value=x?x.note:'';$('fnb').value=x?.nb||'';$('na').value=x?x.p:'';$('nc').value=x?x.c:f.com;$('edv').hidden=true;$('sv').textContent=x?'Enregistrer':'Ajouter ce panneau';fnbUI();$('ed').showModal();$('ed').scrollTop=0}
 // Devant le panneau : la position est connue, il reste à dire combien d'affiches il faut.
 const metres=(x,q)=>km([x.pos[0],x.pos[1]],[q.la,q.lo])*1000;
 function neuf(q,a){edite();ng=q;$('edp').textContent='Placé sur la carte.';$('fkl').hidden=$('edi0').hidden=true;$('na').value=a?.p||'';$('nc').value=a?.c||'';fnbUI();
  // le même panneau est peut-être déjà noté : positions précises à 40 m, approximatives à 150 m
- const pr=all().filter(x=>x.pos&&x.k!='x').map(x=>[metres(x,q),x]).filter(([m,x])=>m<=(x.pos[2]?150:40)).sort((a,b)=>a[0]-b[0])[0];
+ const pr=all().filter(x=>x.pos&&x.k!='x'&&!x.o).map(x=>[metres(x,q),x]).filter(([m,x])=>m<=(x.pos[2]?150:40)).sort((a,b)=>a[0]-b[0])[0];
  const h=pr?`<b>Déjà sur la carte, tout près :</b> ${esc(lab(pr[1]))}.<button type="button" class="mini" data-deja="${esc(pr[1].id)}">C'est ce panneau</button>`:a&&!a.c?`<b>Vous êtes à ${esc(a.v)}</b>, hors des ${COM.length} communes suivies. Si c'est une erreur, choisissez la ville.`:!a?"Adresse introuvable. Écrivez l'adresse ou un repère.":'';
  $('edv').innerHTML=fr(h);$('edv').hidden=!h}
 $('edv').onclick=e=>{const i=e.target.closest('[data-deja]')?.dataset.deja,x=i&&un(i),q=ng;if(!x)return;if(x.pos?.[2]&&q)return save(i,{la:q.la,lo:q.lo,ap:false},'Position corrigée.');$('ed').close();open(i)};
 function fnbUI(){const v=parseInt($('fnb').value)||0;$('fnm').disabled=v<1;$('fnq').disabled=v>98;$('fnh').textContent=ng?"À remplir : combien d'affiches faut-il pour ce panneau ?":v?'':'Laissez vide si vous ne savez pas.'}
 $('fnb').oninput=fnbUI;for(const[i,d]of[['fnm',-1],['fnq',1]])$(i).onclick=()=>{$('fnb').value=Math.max(0,Math.min(99,(parseInt($('fnb').value)||0)+d))||'';fnbUI()};
 $('new').onclick=()=>edite();
-$('edf').onsubmit=async e=>{e.preventDefault();const k=$('fk').value,note=$('fo').value.trim(),nb=Math.min(99,Math.max(0,parseInt($('fnb').value)||0))||null;
+$('edf').onsubmit=async e=>{e.preventDefault();const k=edi!='new'&&un(edi)?.o?'o':$('fk').value,note=$('fo').value.trim(),nb=Math.min(99,Math.max(0,parseInt($('fnb').value)||0))||null;
  const p=$('na').value.replace(/[\s|]+/g,' ').trim(),c=$('nc').value,q=ng,x=edi!='new'&&un(edi);
  if(x){if(!p){$('na').focus();return say("Indiquez l'adresse du panneau.")}const v=c||x.c;if(p==x.p&&v==x.c)return save(x.id,{k,note,nb},'Fiche enregistrée.');
   // adresse corrigée : le repère ne bouge que s'il était absent ou approximatif
@@ -398,10 +418,12 @@ function emMaj(){const T=emT(),n=somme(T),q=T.filter(x=>!x.nb).length,k=T.length
 $('emc').onclick=e=>{const b=e.target.closest('[data-d]'),x=b&&un(b.closest('[data-em]').dataset.em);if(x)nombre(x,+b.dataset.d,emMaj)};
 // Des villes entières : on prend ce qui est à coller ou à refaire, ou tout si la ville est en ordre.
 let vs=new Set();
-const parVilles=()=>{const G={};for(const x of all())if(x.k!='x'&&x.pos)(G[x.c]??=[]).push(x);return Object.keys(G).sort((a,b)=>a.localeCompare(b,'fr')).map(c=>{const X=G[c],T=X.filter(x=>state(x)!='ok'),a=X.filter(x=>state(x)=='never').length;return{c,X:T.length?T:X,t:[a?a+' à coller':'',T.length-a?T.length-a+' à refaire':''].filter(Boolean).join(', ')||'Tout est en place'}})};
+const parVilles=()=>{const G={};for(const x of all())if(x.k!='x'&&x.pos&&genre(x))(G[x.c]??=[]).push(x);return Object.keys(G).sort((a,b)=>a.localeCompare(b,'fr')).map(c=>{const X=G[c],T=X.filter(x=>state(x)!='ok'),a=X.filter(x=>state(x)=='never').length;return{c,X:T.length?T:X,t:[a?a+' à coller':'',T.length-a?T.length-a+' à refaire':''].filter(Boolean).join(', ')||'Tout est en place'}})};
 const rangV=(v,t,s)=>`<button type="button" class="r" data-vi="${esc(v)}" aria-pressed="false"><span class="co">${ico('check')}</span><span class="tx"><strong>${esc(t)}</strong><small>${esc(s)}</small></span></button>`;
 function choisirVilles(){if(!ready)return say('Chargement en cours. Réessayez dans un instant.');const A=parVilles();if(!A.length)return say('Aucun panneau placé sur la carte.');vs=new Set(A.some(v=>v.c==f.com)?[f.com]:[]);
- $('vll').innerHTML=fr((A.length>1?rangV('','Toutes les villes',px(A.reduce((n,v)=>n+v.X.length,0))):'')+A.map(v=>rangV(v.c,v.c,v.t)).join(''));$('vlb').checked=$('pback').checked;villesUI();$('vl').showModal();$('vl').scrollTop=0}
+ villesListe();$('vlb').checked=$('pback').checked;$('vl').showModal();$('vl').scrollTop=0}
+function villesListe(){const A=parVilles();vs=new Set([...vs].filter(c=>A.some(v=>v.c==c)));genresUI();
+ $('vll').innerHTML=fr((A.length>1?rangV('','Toutes les villes',px(A.reduce((n,v)=>n+v.X.length,0))):'')+A.map(v=>rangV(v.c,v.c,v.t)).join(''));villesUI()}
 const prisV=()=>parVilles().filter(v=>vs.has(v.c));
 function villesUI(){const A=parVilles(),X=prisV().flatMap(v=>v.X),n=X.length;$('vll').querySelectorAll('[data-vi]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.vi?vs.has(b.dataset.vi):A.every(v=>vs.has(v.c))));
  $('vlg').disabled=!n;$('vlg').textContent=n?'Calculer le trajet':'Cochez une ville';$('vln').textContent=n?`${s_(vs.size,'ville')}, ${px(n)}${X.every(x=>x.nb)?', '+s_(somme(X),'affiche'):''}`:''}
@@ -462,18 +484,31 @@ const TAILLES=[['','Normal'],['g','Grand'],['tg','Très grand']];let taille=lit(
 const grossir=()=>{if(taille)document.documentElement.dataset.t=taille;else delete document.documentElement.dataset.t};grossir();
 function plusUI(){const[lu0,tr]=nbR(),t=MA.filter(m=>!finie(m)).length,l=(v,i,x,d,c)=>`<button class="r" data-v="${v}"><span class="ic">${ico(i)}</span><span class="tx"><strong>${x}</strong><small>${d}</small></span>${c||''}${ico('chevron-right')}</button>`;
  peindre($('v-plus'),`<header class="tete"><h1>Plus</h1></header><button class="r profil" data-compte><span class="moi">${esc(initiales())}</span><span class="tx"><strong>${esc(moi?.nom||'Mon compte')}</strong><small>Mon compte et mon mot de passe</small></span>${ico('chevron-right')}</button>
- <div class="groupe">${l('classement','trophy','Classement des colleurs','Qui a collé le plus ce mois-ci')}${l('alertes','bell','Mes alertes','Être prévenu quand une affiche est arrachée ou recouverte')}${l('remarques','message-square-text','Proposer une amélioration','Poser une question, donner une idée',lu0?`<b class="nv">${s_(lu0,'réponse')}</b>`:tr?`<b class="nv">${tr} à traiter</b>`:'')}${l('affiches','image','Affiches',R()>2?'Ajouter vos affiches en photo':'Voir les affiches et les partis')}${R()>2?l('mairies','landmark','Mairies',t?`${s_(t,'mairie')} à suivre`:'Toutes ont répondu'):''}${R()>3?l('comptes','users-round','Comptes',"Inviter des personnes, choisir leurs droits",dem?`<b class="nv">${s_(dem,'demande')}</b>`:''):''}</div>
+ <div class="groupe">${l('classement','trophy','Classement des colleurs','Qui a collé le plus ce mois-ci')}${parleOff()?l('officiels','flag','Panneaux officiels',campagne()=='avant'?`Pour la présidentielle, à partir du ${jour(CAMP.d+'T12:00')}`:'Les règles et votre affiche'):''}${l('alertes','bell','Mes alertes','Être prévenu quand une affiche est arrachée ou recouverte')}${l('remarques','message-square-text','Proposer une amélioration','Poser une question, donner une idée',lu0?`<b class="nv">${s_(lu0,'réponse')}</b>`:tr?`<b class="nv">${tr} à traiter</b>`:'')}${l('affiches','image','Affiches',R()>2?'Ajouter vos affiches en photo':'Voir les affiches et les partis')}${R()>2?l('mairies','landmark','Mairies',t?`${s_(t,'mairie')} à suivre`:'Toutes ont répondu'):''}${R()>3?l('comptes','users-round','Comptes',"Inviter des personnes, choisir leurs droits",dem?`<b class="nv">${s_(dem,'demande')}</b>`:''):''}</div>
  <h2 class="gt">Réglages</h2><div class="groupe"><div class="r taille"><span class="ic">${ico('a-large-small')}</span><span class="tx"><strong>Taille du texte</strong></span><div class="ta" role="group" aria-label="Taille du texte">${TAILLES.map(([k,n])=>`<button data-ta="${k}" aria-pressed="${k==taille}">${n}</button>`).join('')}</div></div>
  <label class="r regl"><span class="ic">${ico('timer-reset')}</span><span class="tx"><strong>Affiche à refaire après</strong></span><select id="days">${[7,14,21,30].map(j=>`<option value="${j}" ${j==jours?'selected':''}>${j} jours</option>`).join('')}</select></label></div>
  <div class="groupe"><button class="r" data-vd><span class="ic">${ico('shield-check')}</span><span class="tx"><strong>Vos données</strong><small>Ce que l'appli garde sur vous, et comment l'effacer</small></span>${ico('chevron-right')}</button>${l('sources','info',"D'où vient la liste",'Sources et règles à respecter')}</div><p class="pied">Les 47 communes de la 3e circonscription de l'Essonne, et Ollainville.</p>`)}
 $('v-plus').addEventListener('click',e=>{const k=e.target.closest('[data-ta]')?.dataset.ta;if(k===undefined)return;taille=k;pose('afftaille',k||null);grossir();draw()});
 $('v-plus').addEventListener('change',e=>{if(e.target.id=='days'){jours=+e.target.value;keep();draw()}});
+// ---- Panneaux officiels de la présidentielle
+function officielsUI(){const Z=$('v-officiels'),c=campagne();if(!c)return;const T=tous_().filter(x=>x.o&&x.k!='x'),g=R()>2,np=T.filter(x=>!x.pos).length,V=new Set(T.map(x=>x.c)).size,d=t=>jour(t+'T12:00');
+ if(!Z._ok){Z._ok=1;Z.innerHTML=`<header class="tete"><button class="retour" data-retour>${ico('chevron-left')}Retour</button><h1>Panneaux officiels</h1></header><div id="ofh"></div><form id="off" hidden><h2 class="gt">Votre candidat</h2><div class="groupe bloc"><label class="ch">Votre affiche<select id="ofa"></select></label><label class="ch">Numéro de son emplacement<input id="ofn" inputmode="numeric" maxlength="3" autocomplete="off"></label><p class="doux">Laissez vide tant que vous ne le connaissez pas. Il s'affichera sur chaque fiche.</p><label class="ch">Affiches à prévoir par panneau<input id="ofb" inputmode="numeric" maxlength="2" autocomplete="off"></label><button class="go" id="ofs">Enregistrer</button></div></form>`}
+ peindre($('ofh'),`${c=='avant'?`<p class="info">Ils arriveront tout seuls sur la carte le <b>${d(CAMP.d)}</b>, jour où la campagne officielle commence.</p>`:`<p class="info">Ils sont sur la carte, avec une bande violette, jusqu'au <b>${d(CAMP.f)}</b>.</p>`}
+ <div class="groupe bloc ofl">${panneau('never',{o:1})}<p>Ce sont les panneaux que chaque commune installe pour l'élection. Il y en a <b>${T.length}</b> dans ${s_(V,'commune')}${CAMP.maj?`, d'après la liste de la préfecture du ${esc(CAMP.maj)}`:''}.</p></div>
+ ${g&&c=='avant'?`<div class="groupe bloc"><label class="bascule"><span><b>Les voir dès maintenant</b></span><input type="checkbox" role="switch" id="ofv" ${lit('affoff',0)?'checked':''}></label><p class="doux">Sur ce téléphone seulement, pour vérifier leur place. Les autres ne les voient pas encore.</p></div>`:''}
+ ${g&&np?`<div class="groupe bloc"><p><b>${px(np)} ${np>1?'ne sont pas encore placés':"n'est pas encore placé"} sur la carte.</b></p><p class="doux">L'adresse de la préfecture ne suffit pas pour les trouver. Ouvrez leur fiche, puis « Modifier le panneau » pour les placer.</p>${officiels()?'<button type="button" class="sec" data-ofp>Voir ces panneaux</button>':''}</div>`:''}
+ <h2 class="gt">Les règles</h2><div class="groupe bloc"><ul class="regles"><li>Chaque candidat a son emplacement. Collez <b>seulement sur celui du vôtre</b>${regl.num?`, le <b>n° ${esc(regl.num)}</b>`:''}.</li><li>Les panneaux d'affichage libre restent autorisés pendant toute la campagne.</li><li>Partout ailleurs, une affiche pour l'élection est interdite. L'amende peut aller jusqu'à 9 000 €.</li></ul></div>`);
+ $('off').hidden=!g;if(!g||$('off').contains(document.activeElement))return;const N=[...new Set([affOff(),...names(),...PA.map(p=>p.nom)])].filter(Boolean);peindre($('ofa'),N.map(n=>`<option>${esc(n)}</option>`).join(''));$('ofa').value=affOff();$('ofn').value=regl.num||'';$('ofb').value=parOff()}
+$('v-officiels').onchange=e=>{if(e.target.id!='ofv')return;pose('affoff',e.target.checked?1:null);fit=null;draw();say(e.target.checked?'Les panneaux officiels sont sur votre carte.':'Les panneaux officiels sont cachés.')};
+$('v-officiels').addEventListener('click',e=>{if(e.target.closest('[data-ofp]')){f.com='';f.ty='o';f.et='np';aller('liste')}});
+$('v-officiels').addEventListener('submit',e=>{e.preventDefault();const num=$('ofn').value.trim(),nb=$('ofb').value.trim();if(num&&!/^[1-9]\d{0,2}$/.test(num)){$('ofn').focus();return say("Le numéro s'écrit avec des chiffres, par exemple 4.")}if(!/^[1-9]\d?$/.test(nb)){$('ofb').focus();return say("Indiquez combien d'affiches il faut par panneau, par exemple 1.")}
+ occupe('ofs','Enregistrement…',async()=>{const z=await put('campagne/reglages',{aff:$('ofa').value,num:num?+num:null,nb:+nb});if(!z)return;regl=z.doc||{};document.activeElement?.blur();draw();say('Enregistré. Tout le monde verra ces informations.')})});
 // ---- Classement : un panneau collé = un point, une fois par jour et par personne.
 // Une affiche retirée dans la journée était une erreur : elle ne compte pas. Retirée plus tard, le travail a été fait.
 let per='mois';
 const debut=(k=0)=>{const d=new Date();return new Date(d.getFullYear(),d.getMonth()+k,1).getTime()};
 function points(p){const a=p=='tout'?0:debut(p=='avant'?-1:0),b=p=='avant'?debut():Infinity,M={},vus=new Set();
- for(const x of all())for(const e of x.hist){if(!e.by||!e.n||!CLA.has(e.by)||e.at<a||e.at>=b||e.r&&e.r-e.at<864e5)continue;
+ for(const x of tous_())for(const e of x.hist){if(!e.by||!e.n||!CLA.has(e.by)||e.at<a||e.at>=b||e.r&&e.r-e.at<864e5)continue;
   const j=[x.id,e.by,new Date(e.at).toDateString()].join();if(vus.has(j))continue;vus.add(j);const m=M[e.by]??={id:e.by,k:0,d:0};m.k++;if(e.at>m.d){m.d=e.at;m.n=String(e.n)}}
  for(const q of PTS){const t=new Date(+q.m.slice(0,4),+q.m.slice(5)-1,1).getTime();if(t<a||t>=b)continue;const m=M[q.id]??={id:q.id,k:0,d:0};m.k+=q.k;if(q.d>m.d){m.d=q.d;m.n=String(q.n)}}
  const T=Object.values(M).sort((a,b)=>b.k-a.k||a.n.localeCompare(b.n,'fr'));T.forEach((m,i)=>m.r=i&&T[i-1].k==m.k?T[i-1].r:i+1);return T}
@@ -704,6 +739,7 @@ function aideUI(){const g=R(),S_=[
  ['Proposer une amélioration','message-square-text','<p>Ouvrez <b>Plus</b>, puis <b>« Proposer une amélioration »</b>.</p><p>La réponse arrive au même endroit. Un rond rouge vous prévient. Vous pouvez répondre à votre tour.</p><p>Un souci sur un panneau ? Écrivez-le au même endroit, avec son adresse.</p>'],
  g>3&&["Inviter un groupe WhatsApp",'users-round',liste(['Ouvrez <b>Plus</b>, puis <b>Comptes</b>.','Touchez <b>« Envoyer le lien au groupe »</b>, puis <b>« Ouvrir WhatsApp »</b>.','Choisissez votre groupe et envoyez. Chacun crée son compte avec le même lien.','Les noms arrivent dans <b>Comptes</b>. Touchez un nom et <b>choisissez ses droits</b>.'])+"<p>Tant que vous n'avez pas choisi, la personne ne voit rien. Si vous ne la connaissez pas, touchez <b>« Refuser cette personne »</b>.</p><p>Pour une seule personne, vous pouvez aussi utiliser <b>« Inviter une seule personne »</b>, juste en dessous.</p>"],
  g>3&&["Changer les droits de quelqu'un",'users-round',liste(['Ouvrez <b>Plus</b>, puis <b>Comptes</b>.','Touchez le nom de la personne.','Choisissez son rôle, puis <b>« Enregistrer »</b>.'])+`<p><b>Colleur</b> : ${ROL.colleur[1]}</p><p><b>Lecture seule</b> : ${ROL.lecteur[1]}</p><p><b>Responsable</b> : ${ROL.responsable[1]}</p><p><b>Administrateur</b> : ${ROL.admin[1]}</p><p>Seul un administrateur peut changer les droits. Personne ne peut changer les siens.</p>`],
+ ...(parleOff()?[['Les panneaux officiels','flag',`<p>Ce sont les panneaux que chaque commune installe pour la présidentielle. ${campagne()=='avant'?`Ils arriveront tout seuls sur la carte le ${jour(CAMP.d+'T12:00')}.`:'Ils ont une bande violette sur la carte.'}</p>`+liste([g>1&&"Touchez le panneau, collez votre affiche, puis touchez <b>« J'ai collé ici »</b>.",'Collez seulement sur l’emplacement de votre candidat.','Pour ne voir que les libres ou que les officiels, touchez <b>« Libres »</b> ou <b>« Officiels »</b> en haut de la carte.'])]]:[]),
  ['Vos données et votre compte','shield-check',"<p>Votre nom reste écrit deux semaines sur vos collages, puis l'appli l'efface. Le classement, facultatif, garde seulement votre total.</p>"+liste(['Ouvrez <b>Plus</b>, puis <b>« Vos données »</b>.','Pour savoir ce que l’appli garde, touchez <b>« Voir mes données »</b>.','Pour tout arrêter, touchez <b>« Supprimer mon compte »</b>.'])+"<p>Un compte qui n'est pas ouvert pendant 6 mois est supprimé tout seul.</p>"+(g>3?"<p>Chaque personne donne son accord en créant son compte. Dans <b>Comptes</b>, touchez son nom pour voir la date.</p>":'')],
  ['Mot de passe oublié','key-round',g>3?'<p>Ouvrez Plus, puis Comptes. Touchez la personne, puis <b>« Nouveau mot de passe »</b> et envoyez-lui le lien.</p><p>Pour vous-même, demandez à un autre administrateur.</p>':"<p>Demandez à votre administrateur un lien de nouveau mot de passe. Il suffit de l'ouvrir et d'en choisir un autre.</p>"],
  ['Ça ne marche pas','info',"<p>Vérifiez que le téléphone a du réseau, puis fermez l'appli et rouvrez-la. Rien de ce qui a été enregistré n'est perdu.</p>"]].filter(Boolean);
@@ -835,8 +871,8 @@ const calme=()=>!document.hidden&&!sw&&!g&&!placing&&!document.querySelector('di
 async function load(){
  if(!S)return;const k=++n;
  try{const z=await api('app_lire');if(k!=n||ready&&(sw||g))return;moi=z.moi;pose('affmoi',moi);garderResp(z.resp);if(moi.accord===false)return accorder();if(moi.role=='attente')return attendre();if(!$('at').hidden||!$('od').hidden){ecran(null);fit=null}dem=z.demandes||0;PTS=z.points||[];CLA=new Set(z.classes||[]);
-  const o={panels:{},posters:{},mairies:{},remarques:{}};for(const p in z.docs){const[c,i]=p.split('/');if(o[c])o[c][i]=z.docs[p]}
-  docs=o.panels;posters=o.posters;mair=o.mairies;rem=o.remarques;if(z.base&&poserBase(z.base)){pose('affbase',z.base);fit=null}const un1=!ready;ready=true;info();draw();if($('fl').open)filUI();photos();reinscrire();if(vise_)montrer();else{if(un1)guideSi();annonce()}}
+  const o={panels:{},posters:{},mairies:{},remarques:{},campagne:{}};for(const p in z.docs){const[c,i]=p.split('/');if(o[c])o[c][i]=z.docs[p]}
+  docs=o.panels;posters=o.posters;mair=o.mairies;rem=o.remarques;regl=o.campagne.reglages||{};if(z.base&&poserBase(z.base)){pose('affbase',z.base);fit=null}const un1=!ready;ready=true;info();draw();if($('fl').open)filUI();photos();reinscrire();if(vise_)montrer();else{if(un1)guideSi();annonce()}}
  catch(e){if(!e.out&&k==n)info('Pas de connexion. Nouvel essai automatique.')}}
 if(inv){ecran('nf');invitation()}
 else if(S&&moi?.accord===false){accorder();load()}

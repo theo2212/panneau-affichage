@@ -304,3 +304,9 @@ body.pick #nav{display:grid;visibility:hidden}
 #nr{margin-top:20px}#od p{margin-top:12px}#od .lien{margin-top:4px}#odn{margin-top:10px!important}#odx{margin-top:16px!important}#at .lien{margin-top:10px}
 #vdc h3,#mdc h3{margin:24px 0 6px;font:700 19px/1.25 var(--titre)}#vdc p+p{margin-top:10px}#vdc ul,#mdc ul{padding-left:22px;display:grid;gap:8px}#vdc>.doux{margin-top:24px}#mdc li{overflow-wrap:anywhere}#mdc h3:first-child{margin-top:8px}.vda{display:grid;gap:4px;margin-top:14px}#md .bas .go{width:100%}
 .case small{display:block;margin-top:4px;font-size:16px;font-weight:400;color:var(--doux)}#od .case{margin-top:18px}
+#v-officiels .info{margin-bottom:14px}
+/* Panneaux officiels : une bande violette en haut, partout la même */
+:root{--off:light-dark(#7034B8,#C49BFF)}.pn .bo{fill:#7034B8;stroke:#fff;stroke-width:1.4}.pn.of.never .pl,.pn.of.never .pt{stroke:#7034B8}.mp.of{border-top:7px solid #7034B8;border-radius:4px 4px 6px 6px}
+.r small.of,.ft p.of{color:var(--off)!important;font-weight:650}.ft p.of::before,.r small.of::before{content:"";display:inline-block;width:14px;height:8px;margin-right:7px;border-radius:2px;background:#7034B8;vertical-align:1px}
+.genres{margin:12px 14px 0}#haut .genres{margin-bottom:0;box-shadow:var(--ombre);background:var(--carte)}#haut .genres [aria-pressed=true]{background:var(--teinte);color:var(--encre);box-shadow:none}.genres [data-ty=o][aria-pressed=true],#haut .genres [data-ty=o][aria-pressed=true]{background:#7034B8;color:#fff}.genres+.puces{padding-top:9px}.vue .genres{margin:12px 0 0}.feuille .genres{margin:0 0 14px}
+.ofl{display:flex;gap:16px;align-items:center}.ofl .pn{width:46px;height:51px}.regles{padding-left:22px;display:grid;gap:10px}#off .ch+.ch,#off .doux+.ch{margin-top:16px}#off .go{margin-top:18px}
