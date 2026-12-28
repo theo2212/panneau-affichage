@@ -16,7 +16,7 @@ with sync_playwright() as p:
     T('titres de partie',g.locator('.etapes .tpart').count()==3);T('expliqué','Google Maps prend 9 arrêts' in N(g.inner_text('.ppi')))
     k=0
     while g.locator('.parts li.la strong').inner_text().strip()=='Partie 1' and k<9:
-        g.click('#v-tour .suiv [data-id]');W(g,600);g.click('#paste');W(g,900);k+=1
+        g.click('#v-tour .suiv [data-coller]');W(g,600);g.click('#paste');W(g,900);k+=1
         if k==1:T('continuer','Continuer la partie 1' in N(g.inner_text('.parts li.la a')) and arrets(href(g,'.parts li.la a'))==A[0]-1)
     T('partie finie',k==A[0] and 'Partie 1 terminée, passez à la partie 2' in N(g.inner_text('#tt')) and 'Démarrer la partie 2' in N(g.inner_text('.parts li.la a')) and 'Terminée' in g.inner_text('.parts li.fini') and href(g,'.parts li.la a')==L[1],(k,g.inner_text('#tt')))
     nav('carte');T('carte',N(g.inner_text('#bas a.go')).strip().replace('\n',' ')=='Démarrer la partie 2' and href(g,'#bas a.go')==L[1],g.inner_text('#bas'))

@@ -12,11 +12,8 @@ W=lambda g,t=450:g.wait_for_timeout(t);vis=lambda g,s:g.locator(s+' >> visible=t
 toast=lambda g:N(g.inner_text('#tt')) if vis(g,'#toast') else ''
 maj=lambda g:(g.evaluate("document.dispatchEvent(new Event('visibilitychange'))"),W(g,700))
 def fiche(g,i):g.click('#nav [data-v=liste]');W(g,250);g.click(f'#list [data-id="{i}"]');W(g)
-def choix(g,p):
-    if not g.locator(f'#gaf input[value="{p}"]').count():g.click('#gaf [data-a=tous]');W(g,300)
-    g.locator(f'#gaf input[value="{p}"]').evaluate("e=>e.scrollIntoView({block:'center'})");W(g,200);g.locator(f'#gaf .tu:has(input[value="{p}"])').click()
+choix=pose
 def colle(g,i,p):fiche(g,i);choix(g,p);g.click('#paste');W(g,900)
-def _x(g,i,p):fiche(g,i);g.locator(f'#gaf input[value="{p}"]').check(force=True);g.click('#paste');W(g,900)
 R1='#list [data-id=m-lardy-1]'
 with sync_playwright() as p:
     b=p.chromium.launch();a,k,l=tel(b,'pierre',user_agent=IPH),tel(b,'karim',320,568,user_agent=IPH),tel(b,'lucette',user_agent=AND)
@@ -30,7 +27,7 @@ with sync_playwright() as p:
     fiche(k,'m-lardy-4');k.click('[data-a=sig]');W(k);k.locator('[data-c="Horizons"]').click();W(k,900);fiche(k,'m-lardy-4');T('bouton sur affiche vue',vis(k,'[data-a=ret]'));k.screenshot(path='s-e-320.png');k.click('[data-a=ret]');W(k,200);k.click('#cfy');W(k,900);T('retirée','À coller' in tx(k,'#list [data-id=m-lardy-4]'),tx(k,'#list [data-id=m-lardy-4]'));k.click('#tu');W(k,900);T('remise','Affiche d’un autre' in tx(k,'#list [data-id=m-lardy-4]'))
     # un colleur retire celle d'un autre, on recolle ensuite avec une date passée
     maj(a);colle(a,'m-lardy-2','Horizons');maj(k);fiche(k,'m-lardy-2');k.click('[data-a=ret]');W(k,200);k.click('#cfy');W(k,900);maj(a);T('vu par les autres','À coller' in tx(a,'#list [data-id=m-lardy-2]'))
-    fiche(a,'m-lardy-2');choix(a,'Les Républicains');a.click('[data-a=date]');a.fill('#fd',(datetime.datetime.now()-datetime.timedelta(days=2)).strftime('%Y-%m-%dT%H:%M'));a.click('#paste');W(a,900);T('recollée avant le retrait','2 j' in tx(a,'#list [data-id=m-lardy-2]') or '1 j' in tx(a,'#list [data-id=m-lardy-2]'),tx(a,'#list [data-id=m-lardy-2]'));a.click('#tu');W(a,900);T('annuler ce collage','À coller' in tx(a,'#list [data-id=m-lardy-2]'),tx(a,'#list [data-id=m-lardy-2]'))
+    fiche(a,'m-lardy-2');choix(a,'Les Républicains');a.click('#fdb');a.fill('#fd',(datetime.datetime.now()-datetime.timedelta(days=2)).strftime('%Y-%m-%dT%H:%M'));a.click('#paste');W(a,900);T('recollée avant le retrait','2 j' in tx(a,'#list [data-id=m-lardy-2]') or '1 j' in tx(a,'#list [data-id=m-lardy-2]'),tx(a,'#list [data-id=m-lardy-2]'));a.click('#tu');W(a,900);T('annuler ce collage','À coller' in tx(a,'#list [data-id=m-lardy-2]'),tx(a,'#list [data-id=m-lardy-2]'))
     maj(l);fiche(l,'m-lardy-4');T('lecteur : pas de bouton',not vis(l,'[data-a=ret]') and 'Horizons' in tx(l,'#fi'))
     # filtre et carte
     a.click('#nav [data-v=carte]');W(a,600);T('carte sans affiche',a.locator('.pin .mp, .pin img').count()>=0);a.click('#nav [data-v=aide]');W(a);T('aide','Retirer une affiche' in tx(a,'#ai'))

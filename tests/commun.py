@@ -41,6 +41,20 @@ def osrm(r):
     j={'code':'Ok','durations':[[d(a,b) for b in P] for a in P]} if '/table/' in r.request.url else {'code':'Ok','routes':[{'distance':7300,'duration':960,'legs':[{'distance':7300/(len(P)-1),'duration':960/(len(P)-1)} for _ in P[1:]],'geometry':{'coordinates':[c for a,b in zip(P,P[1:]) for c in (a,((a[0]+b[0])/2+.001,(a[1]+b[1])/2),b)]}}]}
     r.fulfill(status=200,headers={'access-control-allow-origin':'*','content-type':'application/json'},body=json.dumps(j))
 er=[]
+# « J'ai collé » ouvre la feuille des affiches. Un essai qui valide sans rien choisir remplit le panneau avec la première affiche proposée.
+from playwright.sync_api import Page
+_clic=Page.click
+def clic(g,s,**k):
+    if s=='#paste':
+        if not g.locator('#co[open]').count():_clic(g,'#fi [data-a=coller]');g.wait_for_timeout(300)
+        n=0
+        while g.is_disabled('#paste') and n<100:_clic(g,'#gaf [data-co] >> nth=0');n+=1
+    return _clic(g,s,**k)
+Page.click=clic
+def pose(g,p):
+    if not g.locator('#co[open]').count():_clic(g,'#fi [data-a=coller]');g.wait_for_timeout(300)
+    if not g.locator(f'#gaf [data-co="{p}"]').count():_clic(g,'#gaf [data-g=tous]');g.wait_for_timeout(300)
+    g.locator(f'#gaf [data-co="{p}"]').evaluate("e=>e.scrollIntoView({block:'center'})");g.wait_for_timeout(150);_clic(g,f'#gaf [data-co="{p}"]')
 IPH='Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.1 Mobile/15E148 Safari/604.1'
 AND='Mozilla/5.0 (Linux; Android 16; Pixel 9) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Mobile Safari/537.36'
 def tel(b,nom='tel',w=390,h=844,mob=True,guide=False,appli=False,**k):

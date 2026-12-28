@@ -1,6 +1,6 @@
--- Combien d'affiches de chaque sorte. À lancer après officiels.sql.
--- Fiche d'un panneau : « nb » est le total, « na » le détail, par exemple {"Rassemblement national": 2, "Identité-Libertés": 1}.
--- Ce qui n'est pas dans « na » reste « à répartir ». Collage de plusieurs affiches d'un coup : « p » est la principale, « a » le détail.
+-- Plusieurs affiches sur un panneau. À lancer après officiels.sql.
+-- « nb » est le nombre d'affiches qui tiennent sur le panneau. Un collage de plusieurs affiches garde la principale dans « p »
+-- et le nombre de chacune dans « a ».
 
 create function prive.detail_ok(j jsonb) returns boolean
 language plpgsql immutable set search_path = '' as $$
@@ -30,7 +30,7 @@ begin
   end if;
   if jsonb_typeof(data) = 'null' then data := null; end if;
   -- Un colleur peut indiquer le nombre d'affiches d'un panneau, et rien d'autre.
-  if chemin not like 'remarques/%' and not coalesce(chemin like 'panels/%' and data ?| array['nb', 'na'] and data - 'nb' - 'na' = '{}'::jsonb, false) then m := prive.moi(3); end if;
+  if chemin not like 'remarques/%' and not coalesce(chemin like 'panels/%' and data ? 'nb' and data - 'nb' = '{}'::jsonb, false) then m := prive.moi(3); end if;
   perform pg_advisory_xact_lock(hashtext(chemin));
   select d.data into v from prive.docs d where d.chemin = app_ecrire.chemin;
 
@@ -49,16 +49,14 @@ begin
         raise exception using errcode = 'PT400', message = 'Demande invalide.';
       end if;
     end if;
-    if jsonb_typeof(data -> 'na') <> 'null' and not prive.detail_ok(data -> 'na') then
-      raise exception using errcode = 'PT400', message = 'Demande invalide.';
-    end if;
     n := jsonb_strip_nulls(coalesce(v, '{}') || (data - 'h' - 'hx'));
     return prive.ranger(chemin, n);
   elsif chemin like 'campagne/%' then
-    if length(coalesce(data ->> 'aff', '')) not between 1 and 80 or coalesce(data ->> 'nb', '') !~ '^[1-9][0-9]?$' or coalesce(data ->> 'num', '1') !~ '^[1-9][0-9]{0,2}$' then
+    -- Sans affiche choisie (« aff » vide), chacun colle ce qu'il veut sur les panneaux officiels.
+    if length(coalesce(data ->> 'aff', '')) > 80 or coalesce(data ->> 'nb', '') !~ '^[1-9][0-9]?$' or coalesce(data ->> 'num', '1') !~ '^[1-9][0-9]{0,2}$' then
       raise exception using errcode = 'PT400', message = 'Demande invalide.';
     end if;
-    return prive.ranger(chemin, jsonb_strip_nulls(jsonb_build_object('aff', data ->> 'aff', 'num', (data ->> 'num')::int, 'nb', (data ->> 'nb')::int)));
+    return prive.ranger(chemin, jsonb_strip_nulls(jsonb_build_object('aff', nullif(data ->> 'aff', ''), 'num', (data ->> 'num')::int, 'nb', (data ->> 'nb')::int)));
   elsif chemin like 'remarques/%' then
     if v is not null and m.role = 'colleur' and v ->> 'by' is distinct from m.id::text then
       raise exception using errcode = 'PT403', message = 'Cette remarque n''est pas la vôtre.';

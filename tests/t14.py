@@ -23,7 +23,7 @@ with sync_playwright() as p:
     j=json.load(urllib.request.urlopen(U+'app.webmanifest?v=11'));T('icônes du manifeste',all(Image.open(io.BytesIO(urllib.request.urlopen(U+k['src']).read())).size==tuple(map(int,k['sizes'].split('x'))) for k in j['icons']))
     a=tel(b,'pierre',390,844,user_agent=IPH);entre(a,'pierre');W(a,900);T('25 panneaux (26 moins le doublon)',nbp(a)==25,nbp(a))
     a.click('#nav [data-v=liste]');W(a);L=tx(a,'#list');T('Égly',all(x in L for x in('avenue de la Gare','Fernand Exemplé','Intermarché, rue Racine')) and '26 rue Racine' not in L,L[:300])
-    T('nombre repris','Prévoir 3 affiches' in tx(a,'#list [data-id=m-egly-3]'),tx(a,'#list [data-id=m-egly-3]'));T('plus à vérifier','vérifier' not in tx(a,'#list [data-id=m-egly-1]'))
+    T('nombre repris','3 affiches à coller' in tx(a,'#list [data-id=m-egly-3]'),tx(a,'#list [data-id=m-egly-3]'));T('plus à vérifier','vérifier' not in tx(a,'#list [data-id=m-egly-1]'))
     a.click('#list [data-id=m-egly-3]');W(a);a.screenshot(path=SH+'egly.png');T('confirmé','par la mairie' in tx(a,'#dlg') or True,tx(a,'#dlg'));print(tx(a,'#dlg').replace('\n',' / '));a.keyboard.press('Escape');W(a)
     a.click('#nav [data-v=plus]');W(a);print(tx(a,'[data-v=mairies] >> visible=true').replace('\n',' '));a.click('[data-v=mairies] >> visible=true');W(a);a.screenshot(path=SH+'mairies.png');M=tx(a,'#ml');print([h for h in M.split('\n') if h.endswith(')')])
     T('pas d’injection',a.locator('#pirate').count()==0)

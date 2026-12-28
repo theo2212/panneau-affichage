@@ -42,7 +42,9 @@ L'ancien lien partagé (`#acces=<code>`) marche jusqu'à la première connexion 
 
 Une affiche est une photo ajoutée depuis le site, réduite sur le téléphone avant l'envoi (150 Ko au plus, sans lieu ni date de prise de vue) et gardée dans `prive.images`. Sans photo, le site dessine une feuille de couleur avec le sigle du parti. Un responsable peut supprimer un parti des choix pour tout le monde (`posters/parti-…` avec `off`) ; ses anciens collages restent.
 
-Un panneau peut attendre plusieurs affiches différentes : `na` donne le nombre de chacune, `nb` le total (ce qui manque dans `na` est « à répartir »). Un collage de plusieurs affiches d'un coup garde le détail dans `a`. Les deux partis de l'équipe sont dans `NOUS` (`app.js`) et `prive.amis()`.
+Un panneau a un nombre de places (`nb`). « J'ai collé » ouvre la feuille `#co` : on touche les affiches une par une jusqu'à remplir les places. Le collage garde la principale dans `p` et le nombre de chacune dans `a`.
+
+**L'appli ne met aucun parti en avant** : rien n'est coché d'avance, aucun parti n'est proposé d'office, l'ordre est alphabétique. À garder tel quel, c'est un choix de l'équipe.
 
 Les partis de `donnees.js` suivent une seule règle : au moins un député, ou un candidat déclaré à la présidentielle de 2027. Ils sont dans l'ordre alphabétique, avec une couleur de repère. Aucun logo ni affiche officielle n'est fourni avec le site.
 
