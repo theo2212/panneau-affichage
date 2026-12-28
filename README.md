@@ -10,7 +10,7 @@ Sans étape de build : Render sert le dossier `public/`.
 - `public/polices/` : Figtree et Bricolage Grotesque (licence OFL). Icônes : Lucide (licence ISC).
 - `public/icones/` : l'icône de l'appli. C'est le logo du parti, utilisé à sa demande : il lui appartient et n'est pas libre de droits.
 - Tournées : l'ordre des panneaux est calculé dans la page (exact jusqu'à 12 panneaux, optimisé au-delà) avec les temps de route du service FOSSGIS (`routing.openstreetmap.de`, usage modéré, une requête par seconde), puis ouvert dans Google Maps. Google Maps accepte 9 arrêts par trajet, arrivée comprise : au-delà, le trajet est coupé en parties de même taille (`parties`). Chacun peut choisir sur son téléphone HERE WeGo, qui prend 50 arrêts d'un coup (`lienHere`).
-- `supabase/schema.sql`, puis `supabase/comptes.sql`, puis `supabase/affiches.sql`, puis `supabase/remarques.sql`, puis `supabase/retirer.sql`, puis `supabase/adresses.sql`, puis `supabase/alertes.sql` (avec l'extension `pg_net`), puis `supabase/groupe.sql`, puis `supabase/rgpd.sql` (avec l'extension `pg_cron`), puis `supabase/officiels.sql`, puis `supabase/repartition.sql` : la base. Les données sont dans un schéma privé, accessible seulement par des fonctions SQL qui vérifient les droits de la personne connectée.
+- `supabase/schema.sql`, puis `supabase/comptes.sql`, puis `supabase/affiches.sql`, puis `supabase/remarques.sql`, puis `supabase/retirer.sql`, puis `supabase/adresses.sql`, puis `supabase/alertes.sql` (avec l'extension `pg_net`), puis `supabase/groupe.sql`, puis `supabase/rgpd.sql` (avec l'extension `pg_cron`), puis `supabase/officiels.sql`, puis `supabase/repartition.sql`, puis `supabase/lieux.sql` : la base. Les données sont dans un schéma privé, accessible seulement par des fonctions SQL qui vérifient les droits de la personne connectée.
 - `supabase/functions/comptes/` : la fonction serveur qui crée un compte à partir d'une invitation, ou change un mot de passe oublié.
 
 ## Vraie appli et version d'essai
@@ -62,6 +62,10 @@ Un panneau a un nombre de places (`nb`). « J'ai collé » ouvre la feuille `#co
 **L'appli ne met aucun parti en avant** : rien n'est coché d'avance, aucun parti n'est proposé d'office, l'ordre est alphabétique. À garder tel quel, c'est un choix de l'équipe.
 
 Les partis de `donnees.js` suivent une seule règle : au moins un député, ou un candidat déclaré à la présidentielle de 2027. Ils sont dans l'ordre alphabétique, avec une couleur de repère. Aucun logo ni affiche officielle n'est fourni avec le site.
+
+## Photo de l'endroit
+
+Un colleur peut ajouter une photo de l'endroit sur la fiche d'un panneau (`app_photo_lieu`, `supabase/lieux.sql`). Elle est réduite sur le téléphone (150 Ko au plus, sans lieu ni date de prise de vue), gardée dans `prive.images` et désignée par `ph` dans la fiche du panneau. On ne garde pas qui l'a prise. Elle n'est téléchargée que si on ouvre la fiche, puis reste sur le téléphone (cache `lieux`). 600 photos au plus, affiches comprises, soit moins de 90 Mo. Une photo remplacée ou supprimée quitte la base la nuit, après un jour.
 
 ## Aide et première ouverture
 

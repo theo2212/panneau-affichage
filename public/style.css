@@ -321,3 +321,9 @@ body.pick #nav{display:grid;visibility:hidden}
 /* Version d'essai : un bandeau orange toujours visible, pour ne jamais la confondre avec la vraie */
 .essai{--hs:calc(env(safe-area-inset-top,0px) + 28px)}.essai::before{content:"VERSION D'ESSAI";position:fixed;z-index:5000;inset:0 0 auto;height:var(--hs);padding-top:env(safe-area-inset-top,0px);display:grid;place-items:center;background:#C2410C;color:#fff;font:700 15px/1 Figtree,sans-serif;letter-spacing:.04em;pointer-events:none}
 .info+.profil{margin-top:12px}
+/* Photo de l'endroit */
+.fichier{position:relative;cursor:pointer}.fichier input{position:absolute;inset:0;width:100%;height:100%;min-height:0;margin:0;opacity:0;cursor:pointer;font-size:18px}
+.lieu{position:relative;display:block;width:100%;height:150px;margin-top:14px;border-radius:16px;overflow:hidden;background:var(--nulf)}.lieu .vl{display:block;width:100%;height:100%;object-fit:cover}.lieu>span:last-child{position:absolute;left:10px;bottom:10px;display:flex;align-items:center;gap:7px;padding:7px 12px;border-radius:12px;background:rgb(23 29 58/.78);color:#fff;font-size:16px;font-weight:650}.lieu .i{width:18px;height:18px}
+#lic{margin-top:14px;min-height:200px;border-radius:16px;overflow:hidden;background:var(--nulf);display:grid;place-items:center}#lic img{display:block;max-width:100%;max-height:60dvh;object-fit:contain}.vl.att{width:100%;height:100%;min-height:150px;background:linear-gradient(100deg,transparent 30%,var(--teinte) 50%,transparent 70%) 0/220% 100%;animation:att 1.2s linear infinite}@keyframes att{to{background-position:-220% 0}}@media(prefers-reduced-motion:reduce){.vl.att{animation:none}}
+#lia .fichier{display:flex;align-items:center;gap:8px;min-height:48px;padding:0 16px;border-radius:14px;background:var(--nulf);font-size:17px;font-weight:600}
+@media(max-width:350px){#fi .nb{flex-wrap:wrap}#fi .nb>span{flex:1 0 100%}}
