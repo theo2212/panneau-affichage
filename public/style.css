@@ -129,6 +129,7 @@ body.placer :is(#haut,#outils,#bas,#ici),body.vise #haut{visibility:hidden}
 .et{flex:none;padding:3px 10px;border-radius:9px;font-size:15.5px;font-weight:650;background:var(--nulf);color:var(--doux)}.et.ok{background:var(--okf);color:var(--ok)}.et.sent{background:var(--teinte);color:var(--bleu)}
 .off strong{color:var(--doux)}
 .profil{border-radius:20px;margin-bottom:16px;padding:14px 16px}.profil .moi{box-shadow:none}.profil strong{font:700 20px/1.2 var(--titre)}
+@media(max-width:350px){.regl{flex-wrap:wrap}.regl .tx{min-width:9em}}
 .regl select{width:auto;min-height:44px;border:0;background-color:transparent;padding:0 34px 0 0;color:var(--bleu);font-weight:600;background-position:right 4px center}
 
 /* Tournée */
@@ -298,3 +299,8 @@ body.pick #nav{display:grid;visibility:hidden}
 /* Mes alertes */
 .ajv{position:relative;color:var(--bleu)}.ajv select{flex:1;border:0;background-color:transparent;padding-left:0;min-height:46px;font-size:18px;font-weight:650;color:var(--bleu)}#alc .mini.bad{font-size:17px}.altel p{line-height:1.5}.altel .sec{width:100%;margin-top:16px}.altel .lien{margin-top:8px}.etl{display:flex;gap:12px;align-items:center;color:var(--ok)}.etl .i{width:28px;height:28px;stroke-width:3}
 #dem .groupe{margin-bottom:16px}#dem .groupe>*+*::before,#dml .groupe>*+*::before{left:14px!important}#dml .groupe{border-radius:0;background:none}#wab{display:flex;margin-top:20px}#wac{width:100%;margin-top:10px}#wan{margin:14px 0 0}#dmn{width:100%;margin-top:8px}#at .sec{margin-top:12px}#at .go{margin-top:8px}
+/* Vos données : l'accord, le texte, les données de la personne */
+.case{display:flex;gap:14px;align-items:flex-start;margin-top:10px;padding:16px;border:1.5px solid var(--trait);border-radius:16px;background:var(--carte);font-size:17.5px;font-weight:600;line-height:1.35;cursor:pointer}.case input{flex:none;width:28px;height:28px;margin:0;accent-color:var(--bleu)}.case:has(:checked){border-color:var(--bleu)}
+#nr{margin-top:20px}#od p{margin-top:12px}#od .lien{margin-top:4px}#odn{margin-top:10px!important}#odx{margin-top:16px!important}#at .lien{margin-top:10px}
+#vdc h3,#mdc h3{margin:24px 0 6px;font:700 19px/1.25 var(--titre)}#vdc p+p{margin-top:10px}#vdc ul,#mdc ul{padding-left:22px;display:grid;gap:8px}#vdc>.doux{margin-top:24px}#mdc li{overflow-wrap:anywhere}#mdc h3:first-child{margin-top:8px}.vda{display:grid;gap:4px;margin-top:14px}#md .bas .go{width:100%}
+.case small{display:block;margin-top:4px;font-size:16px;font-weight:400;color:var(--doux)}#od .case{margin-top:18px}

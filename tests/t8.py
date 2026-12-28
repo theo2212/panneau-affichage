@@ -16,13 +16,13 @@ with sync_playwright() as p:
     def creer(g,l,ident=None,mdp=MP):
         g.goto('about:blank');g.goto(l);W(g,600)
         if ident:g.fill('#nu',ident)
-        g.fill('#np',mdp);g.click('#nb');g.wait_for_selector('#app',state='visible');g.wait_for_selector('#msg',state='hidden');W(g,500)
+        g.fill('#np',mdp);g.check('#nc1');g.click('#nb');g.wait_for_selector('#app',state='visible');g.wait_for_selector('#msg',state='hidden');W(g,500)
     def sous(g,v):nav(g,'plus');g.click(f'#v-plus [data-v={v}]');W(g,500)
     # connexion
     z=tel(b,'anon');z.goto(U+'#acces=vieuxcode');W(z);T('ancien lien expliqué',"L'ancien lien" in tx(z,'#lm') and not vis(z,'#app'));z.goto('about:blank');z.goto(U);W(z);T('connexion',vis(z,'#lf') and not vis(z,'#lm'))
     z.click('#lb');T('vides',vis(z,'#lm'));z.fill('#lu','papa');z.fill('#lp','pas-le-bon-mdp');z.click('#lb');W(z,700);T('faux mdp',tx(z,'#lm')=='Identifiant ou mot de passe incorrect.' and tx(z,'#lb')=='Se connecter',tx(z,'#auth'))
     # invitation admin
-    a=tel(b,'papa');a.goto(lienadm('Papa','admin'));W(a,800);T('invit',tx(a,'#ni').startswith('Bonjour Papa') and a.input_value('#nu')=='papa');a.fill('#np','court');a.click('#nb');T('court',vis(a,'#nm'));a.click('[data-eye=np]');T('voir',a.get_attribute('#np','type')=='text');a.fill('#np',MP);a.click('#nb');a.wait_for_selector('#app',state='visible');W(a,900)
+    a=tel(b,'papa');a.goto(lienadm('Papa','admin'));W(a,800);T('invit',tx(a,'#ni').startswith('Bonjour Papa') and a.input_value('#nu')=='papa');a.fill('#np','court');a.click('#nb');T('court',vis(a,'#nm'));a.click('[data-eye=np]');T('voir',a.get_attribute('#np','type')=='text');a.fill('#np',MP);a.check('#nc1');a.click('#nb');a.wait_for_selector('#app',state='visible');W(a,900)
     T('entré','#' not in a.url and nbp(a)==23,(a.url,nbp(a),toast(a)));T('pas de visite si déjà vue',a.locator('#gd[open]').count()==0)
     T('pas de débord',a.evaluate('document.documentElement.scrollWidth')<=390)
     # inviter

@@ -32,8 +32,8 @@ Z=[];th=[threading.Thread(target=lambda k:Z.append(fn({'action':'accepter','jeto
 T('rien ne traîne',sql("select count(*) from prive.invitations where role='attente' and utilisee is null").stdout.strip()=='0');T('autant de comptes que de membres',sql("select (select count(*) from auth.users)=(select count(*) from prive.membres)").stdout.strip()=='t')
 # en attente : se connecter, voir son nom, rien d'autre
 sql("insert into prive.docs(chemin,data) values('panels/m-lardy-1','{\"note\":\"secret\"}'),('remarques/r-1','{\"t\":\"secret\",\"id\":\"m-lardy-1\"}')")
-s,t=login('gerard',MP);T('connexion',s==200);J['gerard']=t['access_token'];s,z=R('gerard','app_lire');T('ne lit que son nom',s==200 and set(z)=={'moi','docs'} and z['docs']=={} and z['moi']['role']=='attente',z)
-F=[l.split('|') for l in sql("select p.proname, coalesce(array_to_string(p.proargnames,','),''), coalesce(array_to_string(p.proargtypes::regtype[],','),'') from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='public' and p.proname like 'app_%' and p.proname<>'app_lire' order by 1").stdout.strip().split('\n')]
+s,t=login('gerard',MP);T('connexion',s==200);J['gerard']=t['access_token'];s,z=R('gerard','app_lire');T('ne lit que son nom',s==200 and set(z)=={'moi','docs','resp'} and z['docs']=={} and z['moi']['role']=='attente',z)
+F=[l.split('|') for l in sql("select p.proname, coalesce(array_to_string(p.proargnames,','),''), coalesce(array_to_string(p.proargtypes::regtype[],','),'') from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='public' and p.proname like 'app_%' and p.proname not in ('app_lire','app_accord','app_mes_donnees','app_partir') order by 1").stdout.strip().split('\n')]
 V={'text':'x','uuid':X,'boolean':True,'bigint':1,'jsonb':{},'text[]':[],'integer':1};T('fonctions trouvées',len(F)>=22,len(F))
 for f,a,ty in F:
     arg=dict(zip([x for x in a.split(',') if x],[V.get(x) for x in ty.split(',') if x]))

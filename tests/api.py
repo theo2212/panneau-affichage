@@ -14,7 +14,7 @@ def req(m,p,b=None,t=None,key=PK):
     return s,d
 def sql(q):return subprocess.run(['psql','-h','127.0.0.1','-p','5544','-U','postgres','-d','postgres','-Atc',q],capture_output=True,text=True)
 rpc=lambda f,a={},t=None:req('POST','/rest/v1/rpc/'+f,a,t)
-fn=lambda b:req('POST','/functions/v1/comptes',b)
+fn=lambda b:req('POST','/functions/v1/comptes',{'accord':1,'classement':True,**b}) # les deux cases cochées à l'inscription
 def login(i,p):return req('POST','/auth/v1/token?grant_type=password',{'email':i+'@panneau-affichage.invalid','password':p})
 ok=ko=0
 def T(n,c,x=''):
@@ -28,7 +28,7 @@ if __name__=='__main__':
     sql("insert into prive.acces values (encode(sha256(convert_to('vieuxcode','UTF8')),'hex'))")
     T('ancien lien ok',rpc('affichage_lire',{'code':'vieuxcode'})[0]==200)
     T('verif bidon',fn({'action':'verifier','jeton':'0'*48})[0]==410); T('verif mauvais format',fn({'action':'verifier','jeton':'x'})[0]==410)
-    s,d=fn({'action':'verifier','jeton':j});T('verif',s==200 and d=={'nom':'Papa','role':'admin','type':'compte','identifiant':None},(s,d))
+    s,d=fn({'action':'verifier','jeton':j});T('verif',s==200 and d=={'nom':'Papa','role':'admin','type':'compte','identifiant':None,'resp':{'nom':'Mme Exemple','mail':'contact@exemple.fr'}},(s,d))
     # inscription libre fermée
     s,d=req('POST','/auth/v1/signup',{'email':'pirate@exemple.fr','password':'motlongdetest1'});T('signup ferme',s>=400,(s,d))
     s,d=req('POST','/auth/v1/signup',{'email':'papa@panneau-affichage.invalid','password':'motlongdetest1'});T('signup ferme 2',s>=400,(s,d));T('0 user',sql('select count(*) from auth.users').stdout.strip()=='0')

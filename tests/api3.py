@@ -23,7 +23,7 @@ v=L(c)[i2];T('non lu',v['f'][-1]['at']>v['lu']);T('lu',G(c,i2,'lu')[0]==200 and 
 T('réglée',G(r,i2,'ok')[1]['ok'] is True);s,z=P(c,'Toujours pas',i2);T('auteur rouvre',z['doc']['ok'] is False and len(z['doc']['f'])==2,z)
 T('geste inconnu',G(c,i2,'x')[0]==400);T('id inconnu',P(c,'x','r-zz')[0]==409 and G(c,'r-zz','ok')[0]==409);T('id tordu',P(a,'x','../panels/m-lardy-1')[0]==409)
 # assistant
-o=sql("select remarque,auteur,role,attend_une_reponse,en_cours from prive.remarques_ouvertes").stdout.split();T('vue',o==[f'{i1}|Lec|lecteur|t|f',f'{i2}|Col|colleur|t|f'],o)
+o=sql("select remarque,auteur,role,attend_une_reponse,en_cours from prive.remarques_ouvertes").stdout.split();T('vue',o==[f'{i1}|lecteur|lecteur|t|f',f'{i2}|colleur|colleur|t|f'],o)
 x=sql(f"select prive.repondre('{i2}','C''est <b>corrigé</b>.','cours')");T('répondre',x.returncode==0,x.stderr);v=L(c)[i2];T('réponse signée',v['f'][-1]['ia'] is True and v['f'][-1]['n']=='Claude' and v['cours'] and not v['ok'] and 'by' not in v['f'][-1],v)
 o=sql(f"select attend_une_reponse,en_cours from prive.remarques_ouvertes where remarque='{i2}'").stdout.strip();T('plus en attente',o=='f|t',o)
 sql(f"select prive.repondre('{i2}','Fini.','ok')");T('réglée par assistant',L(c)[i2]['ok'] and not L(c)[i2]['cours'] and i2 not in sql("select remarque from prive.remarques_ouvertes").stdout)

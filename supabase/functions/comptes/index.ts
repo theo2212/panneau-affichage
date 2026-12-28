@@ -1,5 +1,6 @@
 // Accepte une invitation : crée le compte, ou change le mot de passe.
 // Publique (verify_jwt = false) : le jeton du lien fait foi. Il est vérifié dans la base. Un lien personnel sert une fois.
+// Pas de compte sans accord : « accord » est le numéro du texte affiché à côté de la case cochée.
 // Un lien de groupe sert à plusieurs personnes, mais les comptes créés n'ont aucun droit tant qu'un administrateur n'a pas répondu.
 const URL_ = Deno.env.get('SUPABASE_URL')!;
 const SITE = Deno.env.get('SITE') ?? 'https://panneau-affichage.onrender.com';
@@ -74,13 +75,14 @@ Deno.serve(async (req: Request) => {
     const suite = p.jeton ?? jeton; // lien de groupe : l'inscription a son propre jeton
     let neuf: string | null = null;
     try {
+      if (p.type === 'compte' && !Number.isInteger(b.accord)) throw new Refus(400, 'Cochez la case pour donner votre accord. Si vous ne la voyez pas, rechargez la page.');
       m = mauvais(mdp, p.identifiant);
       if (m) throw new Refus(400, m);
       if (p.type === 'compte') {
         const u = await api('POST', '/auth/v1/admin/users', { email: p.identifiant + '@panneau-affichage.invalid', password: mdp, email_confirm: true });
         neuf = u.id;
       } else await api('PUT', '/auth/v1/admin/users/' + p.membre, { password: mdp });
-      await rpc('srv_finir', { jeton: suite, utilisateur: neuf });
+      await rpc('srv_finir', { jeton: suite, utilisateur: neuf, accord: p.type === 'compte' ? b.accord : null, classement: b.classement === true });
     } catch (e: any) {
       if (neuf) await api('DELETE', '/auth/v1/admin/users/' + neuf).catch(() => {});
       await rpc('srv_rendre', { jeton: suite }).catch(() => {});
